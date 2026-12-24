@@ -39,7 +39,7 @@ enum CoderSampler {
             let start = startTime(pid) ?? 0
             let uid = ownerUID(pid) ?? UInt32.max
             let project = workingDirectory(pid).flatMap(gitRoot(for:)).map(CoderDiagnostics.projectName(forRoot:))
-            for port in listeningTCPPorts(pid) {
+            for (socketIndex, port) in listeningTCPPorts(pid).enumerated() {
                 ports.append(
                     ListeningPort(
                         port: port,
@@ -47,7 +47,8 @@ enum CoderSampler {
                         processName: name,
                         project: project,
                         startTime: start,
-                        ownerUID: uid
+                        ownerUID: uid,
+                        socketIndex: socketIndex
                     )
                 )
             }

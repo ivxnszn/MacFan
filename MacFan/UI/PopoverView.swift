@@ -73,7 +73,7 @@ struct PopoverView: View {
                         systemPulse
                         if !model.capability.canControl { capabilityBanner }
                         modeSelector
-                        if model.capability.canControl { boostBar }
+                        if model.capability.canAttemptControl { boostBar }
                         if settings.showPopoverFanBank { fanSummary }
                     }
                     .padding(.horizontal, 12)

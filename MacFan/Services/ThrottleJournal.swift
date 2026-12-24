@@ -39,11 +39,24 @@ final class ThrottleJournal: ObservableObject {
         }
     }
 
-    var slowedSeconds: TimeInterval {
-        let closed = episodes.reduce(0) { $0 + $1.duration() }
-        let open = openEpisode?.duration() ?? 0
+    /// Recent slowdown only. Lifetime totals would keep saying a build was
+    /// slowed long after the episode ended, and sleep must not be counted.
+    func slowedSeconds(now: Date = .now, window: TimeInterval = 24 * 60 * 60) -> TimeInterval {
+        let cutoff = now.addingTimeInterval(-window)
+        let closed = episodes.reduce(0.0) { total, episode in
+            let end = episode.endedAt ?? now
+            guard end >= cutoff else { return total }
+            let start = max(episode.startedAt, cutoff)
+            return total + max(0, end.timeIntervalSince(start))
+        }
+        let open = openEpisode.map { episode -> TimeInterval in
+            let start = max(episode.startedAt, cutoff)
+            return max(0, now.timeIntervalSince(start))
+        } ?? 0
         return closed + open
     }
+
+    var slowedSeconds: TimeInterval { slowedSeconds() }
 
     var summary: String {
         CoderDiagnostics.throttleSummary(slowedSeconds: slowedSeconds)

@@ -66,6 +66,18 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertFalse(CoolBurstRequest.consume(defaults: defaults))
     }
 
+    func testListeningPortIdentitySeparatesSocketsOnTheSamePort() {
+        let first = ListeningPort(port: 3000, pid: 12, processName: "node", project: "demo", startTime: 10, ownerUID: 501, socketIndex: 0)
+        let second = ListeningPort(port: 3000, pid: 12, processName: "node", project: "demo", startTime: 10, ownerUID: 501, socketIndex: 1)
+        XCTAssertNotEqual(first.id, second.id)
+    }
+
+    func testFirmwareLimitedStillAllowsAnExplicitControlAttempt() {
+        XCTAssertTrue(ControlCapability.firmwareLimited.canAttemptControl)
+        XCTAssertFalse(ControlCapability.firmwareLimited.canControl)
+        XCTAssertFalse(ControlCapability.helperUnavailable.canAttemptControl)
+    }
+
     func testHardwareProfileSchemaRejectsPersonalOrBrokenFiles() {
         let good = MacHardwareProfile(
             schemaVersion: 1,

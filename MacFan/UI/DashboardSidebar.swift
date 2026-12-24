@@ -392,7 +392,7 @@ struct DashboardSidebar: View {
     /// Ultra-compact quick actions using micros. Icon-forward, high-signal, premium feel.
     /// Aligned to DesignSystem: tight capsules, pressables, accents, haptics.
     private var quickActions: some View {
-        let canControl = model.capability.canControl
+        let canControl = model.capability.canAttemptControl
         let hasPending = model.pendingMode != nil
         let burstActive = model.coolBurstUntil != nil
 

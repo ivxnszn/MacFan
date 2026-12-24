@@ -654,6 +654,7 @@ final class AppModel: ObservableObject {
     }
 
     func handleSleep() {
+        throttleJournal.closeOpenEpisode()
         queueSystemRestore(silent: true, forceHardware: true)
     }
 

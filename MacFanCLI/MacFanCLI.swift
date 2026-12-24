@@ -122,14 +122,17 @@ enum MacFanCLI {
     /// so a person can still smoke-test the server by hand. All reads use one
     /// file handle so a framed body is not lost in the stdio line buffer.
     private static var stdinBuffer = Data()
+    private static var replyWithContentLength = false
 
     private static func readMCPMessage() -> [String: Any]? {
         guard let first = readStdinLine() else { return nil }
         if first.hasPrefix("{"),
            let data = first.data(using: .utf8),
            let message = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            replyWithContentLength = false
             return message
         }
+        replyWithContentLength = true
         var length: Int?
         var header = first
         while true {
@@ -174,9 +177,14 @@ enum MacFanCLI {
     }
 
     private static func writeMCPMessage(_ message: [String: Any]) {
-        guard let body = try? JSONSerialization.data(withJSONObject: message) else { return }
-        let header = "Content-Length: \(body.count)\r\n\r\n"
-        FileHandle.standardOutput.write(Data(header.utf8))
-        FileHandle.standardOutput.write(body)
+        guard var body = try? JSONSerialization.data(withJSONObject: message) else { return }
+        if replyWithContentLength {
+            let header = "Content-Length: \(body.count)\r\n\r\n"
+            FileHandle.standardOutput.write(Data(header.utf8))
+            FileHandle.standardOutput.write(body)
+        } else {
+            body.append(0x0a)
+            FileHandle.standardOutput.write(body)
+        }
     }
 }

@@ -60,6 +60,10 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
     }
 
     var canControl: Bool { self == .ready }
+    /// A helper that has not preflighted yet is reported as firmware-limited
+    /// because capability polls must not spin the fans. Explicit Max, Smart,
+    /// Manual, and Cool Burst may still be attempted.
+    var canAttemptControl: Bool { self == .ready || self == .firmwareLimited }
     var isMonitoringOnly: Bool { !canControl }
 
     /// Short label used in headers / status: "Monitoring only", "Checking…", or empty for ready.

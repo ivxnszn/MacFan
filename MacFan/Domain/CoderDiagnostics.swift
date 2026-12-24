@@ -134,13 +134,14 @@ enum ProjectEnergyGrouping {
 }
 
 struct ListeningPort: Equatable, Sendable, Codable, Identifiable {
-    var id: String { "\(pid)-\(port)-\(startTime)" }
+    var id: String { "\(pid)-\(port)-\(startTime)-\(socketIndex)" }
     var port: Int
     var pid: Int32
     var processName: String
     var project: String?
     var startTime: TimeInterval
     var ownerUID: UInt32
+    var socketIndex: Int = 0
 }
 
 struct ThrottleEpisode: Equatable, Sendable, Codable, Identifiable {
