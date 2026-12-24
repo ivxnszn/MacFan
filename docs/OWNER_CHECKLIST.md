@@ -25,6 +25,7 @@ A battery temperature near 20 °C should read about 2930 if MacFan's scaling is 
 - Start a real build (`xcodebuild`, `swift build`, or `cargo build`) and confirm Machine shows that project, a build replay, and any thermal slowdown.
 - Confirm `macfan --json` matches the running app.
 - Confirm `macfan mcp` answers `thermal_status` and never offers fan control.
+- Run the Cool Burst shortcut once. It should ask for authentication, then start the burst in the running app. A `defaults write` of `macfan.coolBurstRequestedAt` must not start a burst.
 - Stop a local development server from Machine only after the confirmation dialog.
 
 ## 1.0 measurements
@@ -37,5 +38,5 @@ A battery temperature near 20 °C should read about 2930 if MacFan's scaling is 
 ## Island secrets
 
 - Click the salamander.
-- Type `volcano` while the island is focused.
+- Type `volcano`. The caption should appear once, even if the island is not focused.
 - At 11:11, the caption stays under the island and does not cover the temperature.

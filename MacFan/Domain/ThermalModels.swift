@@ -13,7 +13,7 @@ enum FanMode: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
         case .system: LocalizedCopy.text("System")
         case .smartBoost: LocalizedCopy.text("Smart Boost")
         case .max: LocalizedCopy.text("Max")
-        case .expert: LocalizedCopy.text("Expert")
+        case .expert: LocalizedCopy.text("Manual")
         }
     }
 

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
@@ -22,7 +23,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
             defer: false
         )
         window.identifier = Self.windowIdentifier
-        window.title = "MacFan — Thermal History"
+        window.title = "MacFan"
         // Preserve enough room for the denser control rail and the analytical
         // canvas. Below this width both surfaces begin competing for text and
         // chart space, which makes the app feel like a miniature utility.
@@ -32,13 +33,33 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
         window.center()
         super.init()
         window.delegate = self
+        settings.$language
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self, self.isContentAttached else { return }
+                self.attachContent()
+            }
+            .store(in: &languageObservers)
+    }
+
+    private var languageObservers = Set<AnyCancellable>()
+
+    private func attachContent() {
+        window.title = "MacFan"
+        window.contentView = NSHostingView(
+            rootView: DashboardView(router: router)
+                .environmentObject(model)
+                .environmentObject(settings)
+                .environment(\.locale, settings.locale)
+        )
+        isContentAttached = true
     }
 
     func show(tab: DashboardTab? = nil) {
         if let tab { router.selectedTab = tab }
         if !isContentAttached {
-            window.contentView = NSHostingView(rootView: DashboardView(router: router).environmentObject(model).environmentObject(settings).environment(\.locale, settings.locale))
-            isContentAttached = true
+            attachContent()
         }
         NSApp.activate(ignoringOtherApps: true)
         if window.isMiniaturized { window.deminiaturize(nil) }
@@ -205,14 +226,14 @@ struct DashboardView: View {
             }
         }
         .confirmationDialog(
-            "Unlock Expert controls?",
+            "Unlock Manual controls?",
             isPresented: $showExpertConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Unlock Expert", role: .destructive) { model.unlockExpert() }
+            Button("Unlock Manual", role: .destructive) { model.unlockExpert() }
             Button("Keep protected", role: .cancel) { }
         } message: {
-            Text("Expert controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point.")
+            Text("Manual controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point.")
         }
         .confirmationDialog(
             "Clear all local history?",
@@ -346,7 +367,7 @@ struct DashboardView: View {
                     .fill(Color.white.opacity(0.05))
                     .frame(height: 1)
                     .padding(.top, 12)
-                Text("ANALYSIS").macFanSectionLabel()
+                Text("Details").macFanSectionLabel()
                 SupportingAnalyticsRow(history: model.history, range: model.selectedRange)
                     .equatable()
             }
@@ -361,8 +382,7 @@ struct DashboardView: View {
                 SensorsView(session: model.sensorSession)
                 SystemUsageView(
                     viewModel: systemSession,
-                    isActive: model.isDashboardVisible,
-                    onShowBattery: { }
+                    isActive: model.isDashboardVisible
                 )
                 BatteryInsightsTab(viewModel: systemSession, isActive: model.isDashboardVisible)
                 CoderDiagnosticsView(
@@ -525,6 +545,7 @@ struct DashboardView: View {
                 .accessibilityIdentifier("dashboard-tab-\(tab.rawValue)")
                 .accessibilityLabel(tab.title)
                 .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
+                .keyboardShortcut(tab == .now ? "1" : tab == .history ? "2" : "3", modifiers: .command)
             }
         }
         .padding(3)

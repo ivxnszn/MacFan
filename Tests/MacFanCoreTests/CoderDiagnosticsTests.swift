@@ -59,13 +59,6 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertEqual(second.first?.energyNanojoules, 3_000)
     }
 
-    func testCoolBurstRequestIsConsumedOnce() {
-        let defaults = UserDefaults(suiteName: "macfan-coolburst-\(UUID().uuidString)")!
-        CoolBurstRequest.request(defaults: defaults)
-        XCTAssertTrue(CoolBurstRequest.consume(defaults: defaults))
-        XCTAssertFalse(CoolBurstRequest.consume(defaults: defaults))
-    }
-
     func testListeningPortIdentitySeparatesSocketsOnTheSamePort() {
         let first = ListeningPort(port: 3000, pid: 12, processName: "node", project: "demo", startTime: 10, ownerUID: 501, socketIndex: 0)
         let second = ListeningPort(port: 3000, pid: 12, processName: "node", project: "demo", startTime: 10, ownerUID: 501, socketIndex: 1)

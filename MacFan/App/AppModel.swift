@@ -350,9 +350,7 @@ final class AppModel: ObservableObject {
         enqueueHistoryRecord(for: nextSnapshot)
         requestVisibleHistoryReloads(force: false)
         refreshCoderDiagnostics(snapshot: nextSnapshot)
-        if pendingMode == nil, CoolBurstRequest.consume() {
-            startCoolBurst()
-        }
+        MacFanIntentBridge.consumePending()
     }
 
     func terminateListeningPort(_ port: ListeningPort) {
@@ -435,7 +433,7 @@ final class AppModel: ObservableObject {
         // available even while a slower verified Max/Manual write is pending.
         guard mode == .system || pendingMode == nil else { return }
         guard mode != .expert || isExpertUnlocked else {
-            presentToast("Unlock Expert controls in the dashboard first")
+            presentToast("Unlock Manual controls in the dashboard first")
             return
         }
         // Intentionally do not guard on capability.canControl here for Max/Smart:
@@ -684,7 +682,7 @@ final class AppModel: ObservableObject {
                 FanCurvePoint(temperature: 95, rpm: fan.maximumRPM)
             ]).validated(minimumRPM: fan.minimumRPM, maximumRPM: fan.maximumRPM)
         }
-        presentToast("Expert controls unlocked — hardware limits still apply")
+        presentToast("Manual controls unlocked — hardware limits still apply")
     }
 
     func clearHistory() {

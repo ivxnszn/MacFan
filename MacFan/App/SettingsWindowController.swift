@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 extension Notification.Name {
@@ -12,11 +13,17 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private let settings: AppSettings
     private var window: NSWindow?
+    private var languageObservers = Set<AnyCancellable>()
 
     init(model: AppModel, settings: AppSettings) {
         self.model = model
         self.settings = settings
         super.init()
+        settings.$language
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.attachContent() }
+            .store(in: &languageObservers)
     }
 
     func show() {
@@ -27,20 +34,25 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                 backing: .buffered,
                 defer: false
             )
-            window.title = "MacFan Settings"
             window.isReleasedWhenClosed = false
             window.delegate = self
-            window.contentView = NSHostingView(
-                rootView: SettingsView()
-                    .environmentObject(model)
-                    .environmentObject(settings)
-                    .environment(\.locale, settings.locale)
-            )
             window.center()
             self.window = window
         }
+        attachContent()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    private func attachContent() {
+        guard let window else { return }
+        window.title = LocalizedCopy.text("MacFan Settings")
+        window.contentView = NSHostingView(
+            rootView: SettingsView()
+                .environmentObject(model)
+                .environmentObject(settings)
+                .environment(\.locale, settings.locale)
+        )
     }
 }
 

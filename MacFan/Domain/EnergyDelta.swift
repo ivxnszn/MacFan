@@ -24,20 +24,3 @@ enum EnergyDelta {
         return adjusted
     }
 }
-
-enum CoolBurstRequest {
-    static let defaultsKey = "macfan.coolBurstRequestedAt"
-
-    static func request(now: Date = .now, defaults: UserDefaults = .standard) {
-        defaults.set(now.timeIntervalSince1970, forKey: defaultsKey)
-    }
-
-    /// Accepts a request that is still fresh, then clears it so one shortcut
-    /// cannot start a second burst after a relaunch.
-    static func consume(now: Date = .now, defaults: UserDefaults = .standard, maxAge: TimeInterval = 30) -> Bool {
-        let stamp = defaults.double(forKey: defaultsKey)
-        guard stamp > 0 else { return false }
-        defaults.removeObject(forKey: defaultsKey)
-        return now.timeIntervalSince1970 - stamp <= maxAge
-    }
-}

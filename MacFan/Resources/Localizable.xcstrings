@@ -10544,6 +10544,166 @@
           }
         }
       }
+    },
+    "Choose how much supporting context appears on Now. Core temperature and cooling controls always remain visible.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how much supporting context appears on Now. Core temperature and cooling controls always remain visible."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez le contexte affiché sur Maintenant. La température et les commandes de refroidissement restent visibles."
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails"
+          }
+        }
+      }
+    },
+    "Unlock Manual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Manual"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller Manuel"
+          }
+        }
+      }
+    },
+    "Unlock Manual controls in the dashboard first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Manual controls in the dashboard first"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillez d’abord les contrôles Manuel dans le tableau de bord"
+          }
+        }
+      }
+    },
+    "Unlock Manual controls?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Manual controls?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller les contrôles Manuel ?"
+          }
+        }
+      }
+    },
+    "Manual controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les contrôles Manuel peuvent remplacer le comportement des ventilateurs de macOS. MacFan borne toujours chaque cible aux limites matérielles découvertes et exige un point haut au régime maximal."
+          }
+        }
+      }
+    },
+    "Manual controls unlocked — hardware limits still apply": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual controls unlocked — hardware limits still apply"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrôles Manuel déverrouillés — les limites matérielles s’appliquent toujours"
+          }
+        }
+      }
+    },
+    "Smart Boost, Max, and Manual are ready.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Boost, Max, and Manual are ready."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Boost, Max et Manuel sont prêts."
+          }
+        }
+      }
+    },
+    "Helper verified. Fan tweaks (Smart, Max, Manual, Cool Burst) are enabled. Safety restore on quit or loss of connection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper verified. Fan tweaks (Smart, Max, Manual, Cool Burst) are enabled. Safety restore on quit or loss of connection."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistant vérifié. Les réglages (Smart, Max, Manuel, Cool Burst) sont actifs. Retour automatique à la fermeture ou en cas de perte de connexion."
+          }
+        }
+      }
+    },
+    "Battery, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie, %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -103,7 +103,7 @@ struct SettingsView: View {
                                 .foregroundStyle(Color.macFanPrimary)
                         }
                     } else {
-                        Text("Helper verified. Fan tweaks (Smart, Max, Expert, Cool Burst) are enabled. Safety restore on quit or loss of connection.")
+                        Text("Helper verified. Fan tweaks (Smart, Max, Manual, Cool Burst) are enabled. Safety restore on quit or loss of connection.")
                             .macFanCallout()
                             .foregroundStyle(Color.macFanSecondary)
                     }
@@ -153,7 +153,7 @@ struct SettingsView: View {
                 Toggle("Show fan response chart", isOn: $settings.showDashboardRPMChart)
                 Toggle("Show inline insights", isOn: $settings.showDashboardInlineInsights)
                 Toggle("Show supporting analytics", isOn: $settings.showDashboardSupportingAnalytics)
-                Text("Choose how much supporting context appears on Overview. Core temperature and cooling controls always remain visible.")
+                Text("Choose how much supporting context appears on Now. Core temperature and cooling controls always remain visible.")
                     .macFanCaption()
                     .foregroundStyle(.secondary)
             }

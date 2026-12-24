@@ -171,14 +171,12 @@ private enum SystemChartMetric: String, CaseIterable, Identifiable {
 struct SystemUsageView: View {
     @ObservedObject private var viewModel: SystemUsageViewModel
     let isActive: Bool
-    let onShowBattery: () -> Void
     @State private var chartMetric: SystemChartMetric = .cpu
     @State private var showsTechnicalDetails = false
 
-    init(viewModel: SystemUsageViewModel, isActive: Bool = true, onShowBattery: @escaping () -> Void = {}) {
+    init(viewModel: SystemUsageViewModel, isActive: Bool = true) {
         self.viewModel = viewModel
         self.isActive = isActive
-        self.onShowBattery = onShowBattery
     }
 
     private var usage: SystemUsage? { viewModel.usage }
@@ -320,8 +318,7 @@ struct SystemUsageView: View {
                 percent: usage?.batteryPercent,
                 flowState: usage?.batteryFlowState ?? .unknown,
                 signedWatts: usage?.batterySignedWatts,
-                health: usage?.batteryHealthPercent,
-                action: onShowBattery
+                health: usage?.batteryHealthPercent
             )
             SecondarySystemCard(
                 title: "Storage",
@@ -564,7 +561,8 @@ private struct SystemBatteryLink: View {
     let flowState: BatteryFlowState
     let signedWatts: Double?
     let health: Double?
-    let action: () -> Void
+    // Battery detail already sits below this card on Machine, so the card
+    // reports the reading instead of promising a separate workspace.
 
     private var tint: Color {
         switch flowState {
@@ -592,40 +590,33 @@ private struct SystemBatteryLink: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 13) {
-                Image(systemName: batterySymbol)
-                    .macFanTitle2().foregroundStyle(tint)
-                    .frame(width: 38, height: 38)
-                    .background(tint.opacity(0.11), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Battery").macFanSubhead().foregroundStyle(Color.macFanSecondary)
-                    HStack(alignment: .lastTextBaseline, spacing: 5) {
-                        Text(percent.map { "\(Int($0.rounded()))%" } ?? "—")
-                            .macFanNumber(24, weight: .semibold)
-                            .foregroundStyle(Color.macFanPrimary)
-                            .macFanLiveNumberTransition()
-                        if let health {
-                            Text("· \(Int(health.rounded()))% health")
-                                .macFanCaption().foregroundStyle(Color.macFanMuted)
-                        }
+        HStack(spacing: 13) {
+            Image(systemName: batterySymbol)
+                .macFanTitle2().foregroundStyle(tint)
+                .frame(width: 38, height: 38)
+                .background(tint.opacity(0.11), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Battery").macFanSubhead().foregroundStyle(Color.macFanSecondary)
+                HStack(alignment: .lastTextBaseline, spacing: 5) {
+                    Text(percent.map { "\(Int($0.rounded()))%" } ?? "—")
+                        .macFanNumber(24, weight: .semibold)
+                        .foregroundStyle(Color.macFanPrimary)
+                        .macFanLiveNumberTransition()
+                    if let health {
+                        Text("· \(Int(health.rounded()))% health")
+                            .macFanCaption().foregroundStyle(Color.macFanMuted)
                     }
-                    Text(flowText).macFanCaption().foregroundStyle(tint).lineLimit(1)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 5) {
-                    Text("Open workspace").macFanCaption().foregroundStyle(Color.macFanBlue)
-                    Image(systemName: "chevron.right").macFanCaption().foregroundStyle(Color.macFanMuted)
-                }
+                Text(flowText).macFanCaption().foregroundStyle(tint).lineLimit(1)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
-            .background(Color.white.opacity(0.028), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
-            .contentShape(Rectangle())
+            Spacer()
         }
-        .buttonStyle(MacFanPressableStyle())
-        .accessibilityLabel("Open Battery workspace, \(flowText)")
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
+        .background(Color.white.opacity(0.028), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Battery, \(flowText)")
     }
 }
 

@@ -11,6 +11,7 @@ Work toward 1.0 stays on review branches. It is not a published release.
 - Dashboard reduced to Now, History, and Machine, with English and French copy.
 - Local coder diagnostics, `macfan --json`, a read-only MCP server, and App Intents.
 - Quiet island secrets that never cover a live temperature.
+- Cool Burst from Shortcuts requires authentication and no longer starts from a preference or a distributed notification.
 
 ## [0.1.2] — 2026-07-15
 

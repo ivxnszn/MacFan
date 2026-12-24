@@ -76,7 +76,10 @@ final class StatusItemController: NSObject {
         // Unit/format preference changes re-render with the current telemetry.
         settings.objectWillChange
             .receive(on: RunLoop.main)
-            .sink { [weak self] in self?.renderStatusItem() }
+            .sink { [weak self] in
+                self?.renderStatusItem()
+                self?.refreshPopoverLocaleIfShown()
+            }
             .store(in: &subscriptions)
         model.$listeningPorts
             .receive(on: RunLoop.main)
@@ -128,6 +131,11 @@ final class StatusItemController: NSObject {
         image.size = NSSize(width: 28, height: 16)
         image.isTemplate = false
         return image
+    }
+
+    private func refreshPopoverLocaleIfShown() {
+        guard popover.isShown else { return }
+        popover.contentViewController = makePopoverContent()
     }
 
     private func showPopover() {

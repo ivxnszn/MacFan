@@ -292,7 +292,7 @@ struct DashboardSidebar: View {
 
             // Two readable lines beat a single clipped sentence. The full
             // capability detail remains available through the card's help text.
-            Text(cap.canControl ? "Smart Boost, Max, and Expert are ready." : "Monitoring stays active; fan control is unavailable.")
+            Text(cap.canControl ? "Smart Boost, Max, and Manual are ready." : "Monitoring stays active; fan control is unavailable.")
                 .macFanBody()
                 .foregroundStyle(Color.macFanSecondary)
                 .lineLimit(2)
