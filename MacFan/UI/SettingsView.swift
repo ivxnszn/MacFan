@@ -119,7 +119,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("settings-check-status")
-                    .help("Immediately re-probe the helper and preflight. Use after installing the helper or removing a competing controller.")
+                    .help("Re-reads whether the helper is installed and whether fan control has already been verified. This does not spin the fans.")
 
                     Button {
                         if !ControlSetupLauncher.openInstallerInTerminal(
@@ -176,7 +176,7 @@ struct SettingsView: View {
                 Button("Clear local history", role: .destructive) { showClearHistoryConfirmation = true }
             }
             Section("Safety") {
-                Text("Fan writes use MacFan’s restricted, root-owned local helper and remain disabled until hardware preflight succeeds. Quitting MacFan or losing its connection restores Auto.")
+                Text("Fan writes use MacFan’s restricted, root-owned local helper and stay off until an explicit hardware check succeeds. Quitting MacFan or losing its connection restores Auto.")
                     .macFanCaption()
             }
         }

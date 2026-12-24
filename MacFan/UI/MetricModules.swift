@@ -61,7 +61,7 @@ struct OverviewModules: View {
                 Text("Live metrics")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                Text("\(Self.overviewModules.count) active")
+                Text(LocalizedCopy.format("%d active", Self.overviewModules.count))
                     .macFanChartTick()
                     .foregroundStyle(Color.macFanMuted)
                     .padding(.horizontal, 8)
@@ -110,11 +110,11 @@ struct OverviewModules: View {
         MetricModuleCard(
             icon: "cpu",
             iconTint: .macFanSecondary,
-            label: "Processor Load",
+            label: LocalizedCopy.text("Processor Load"),
             value: usage.map { String(format: "%.1f", $0.cpuTotalPercent) } ?? "—",
             unit: "%",
-            sub: usage.map { "\($0.perCorePercent.count) cores active" } ?? "Sampling…",
-            badge: usage.map { $0.thermalStateRaw == 0 ? "Nominal" : $0.thermalStateTitle } ?? "…",
+            sub: usage.map { LocalizedCopy.format("%d cores active", $0.perCorePercent.count) } ?? LocalizedCopy.text("Sampling…"),
+            badge: usage.map { $0.thermalStateRaw == 0 ? LocalizedCopy.text("Nominal") : $0.thermalStateTitle } ?? "…",
             badgeTone: (usage?.thermalStateRaw ?? 0) >= 2 ? .warn : .ok,
             visualization: {
                 MiniBars(values: (usage?.perCorePercent ?? []).prefix(12).map { $0 / 100 })
@@ -128,11 +128,11 @@ struct OverviewModules: View {
         return MetricModuleCard(
             icon: "memorychip",
             iconTint: .macFanSecondary,
-            label: "Memory",
+            label: LocalizedCopy.text("Memory"),
             value: usage.map { String(format: "%.1f", $0.memoryPercent) } ?? "—",
             unit: "%",
-            sub: usage.map { "\(SystemUsageView.gigabytes($0.memoryUsedBytes)) / \(SystemUsageView.gigabytes($0.memoryTotalBytes)) GB" } ?? "Sampling…",
-            badge: swap > 0 ? "\(Int(Double(swap) / 1_048_576)) MB swap" : "No swap",
+            sub: usage.map { "\(SystemUsageView.gigabytes($0.memoryUsedBytes)) / \(SystemUsageView.gigabytes($0.memoryTotalBytes)) GB" } ?? LocalizedCopy.text("Sampling…"),
+            badge: swap > 0 ? LocalizedCopy.format("%d MB swap", Int(Double(swap) / 1_048_576)) : LocalizedCopy.text("No swap"),
             badgeTone: swap > 0 ? .warn : .ok,
             visualization: {
                 ArcGauge(fraction: (usage?.memoryPercent ?? 0) / 100, from: .macFanBlue, to: .macFanCyan)
@@ -148,11 +148,11 @@ struct OverviewModules: View {
         return MetricModuleCard(
             icon: "network",
             iconTint: .macFanSecondary,
-            label: "Network Activity",
+            label: LocalizedCopy.text("Network Activity"),
             value: down == nil ? "—" : formatRate(total),
             unit: down == nil ? "" : " kb/s",
-            sub: down == nil ? "measuring…" : "↓ \(formatRate(down ?? 0)) · ↑ \(formatRate(up ?? 0)) kb/s",
-            badge: "All interfaces",
+            sub: down == nil ? LocalizedCopy.text("measuring…") : "↓ \(formatRate(down ?? 0)) · ↑ \(formatRate(up ?? 0)) kb/s",
+            badge: LocalizedCopy.text("All interfaces"),
             badgeTone: .neutral,
             visualization: {
                 MirrorBars(pairs: networkTrail)
@@ -166,10 +166,10 @@ struct OverviewModules: View {
         return MetricModuleCard(
             icon: "internaldrive",
             iconTint: .macFanSecondary,
-            label: "Disk",
+            label: LocalizedCopy.text("Disk"),
             value: usage.map { total > 0 ? String(format: "%.1f", $0.diskPercent) : "—" } ?? "—",
             unit: total > 0 ? "%" : "",
-            sub: usage.flatMap { total > 0 ? "\(SystemUsageView.gigabytes($0.diskUsedBytes)) / \(SystemUsageView.gigabytes(total)) GB" : nil } ?? "capacity unavailable",
+            sub: usage.flatMap { total > 0 ? "\(SystemUsageView.gigabytes($0.diskUsedBytes)) / \(SystemUsageView.gigabytes(total)) GB" : nil } ?? LocalizedCopy.text("capacity unavailable"),
             badge: FileManager.default.displayName(atPath: "/"),
             badgeTone: .neutral,
             visualization: {

@@ -32,6 +32,13 @@ enum LocalizedCopy {
         #endif
     }
 
+    /// Formats a catalog string after the in-app language lookup.
+    /// `Text(someString)` does not localize, so interpolated labels must
+    /// resolve the format here before they reach the view.
+    static func format(_ key: String, _ arguments: CVarArg...) -> String {
+        String(format: text(key), locale: locale, arguments: arguments)
+    }
+
     #if canImport(Darwin)
     private static func languageCode(for locale: Locale) -> String {
         let identifier = locale.identifier.lowercased()

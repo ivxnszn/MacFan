@@ -449,7 +449,7 @@ final class AppModel: ObservableObject {
         // available even while a slower verified Max/Manual write is pending.
         guard mode == .system || pendingMode == nil else { return }
         guard mode != .expert || isExpertUnlocked else {
-            presentToast("Unlock Manual controls in the dashboard first")
+            presentToast(LocalizedCopy.text("Unlock Manual controls in the dashboard first"))
             return
         }
         // Intentionally do not guard on capability.canControl here for Max/Smart:
@@ -499,7 +499,7 @@ final class AppModel: ObservableObject {
                 } else {
                     smartBoostStatus = .inactive
                 }
-                if mode != .smartBoost { presentToast("\(mode.title) is active") }
+                if mode != .smartBoost { presentToast(LocalizedCopy.format("%@ is active", mode.title)) }
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -520,9 +520,9 @@ final class AppModel: ObservableObject {
         smartBoostPolicy = .comfort
         if capability == .ready || capability == .firmwareLimited {
             activate(.smartBoost)
-            presentToast("Keeping your Mac cool — fans ramp at \(Int(SmartBoostPolicy.comfort.triggerCelsius))°C")
+            presentToast(LocalizedCopy.format("Keeping your Mac cool — fans ramp at %d°C", Int(SmartBoostPolicy.comfort.triggerCelsius)))
         } else {
-            presentToast("Comfort cooling armed — starts once control is ready")
+            presentToast(LocalizedCopy.text("Comfort cooling armed — starts once control is ready"))
         }
     }
 
@@ -616,13 +616,13 @@ final class AppModel: ObservableObject {
         modeRequestTask = nil
         if !context.silent {
             if case .accepted? = restoreResult {
-                presentToast("MacFan released fan control to macOS")
+                presentToast(LocalizedCopy.text("MacFan released fan control to macOS"))
             } else if let restoreFailureMessage {
-                presentToast("Auto requested — \(restoreFailureMessage)")
+                presentToast(LocalizedCopy.format("Auto requested — %@", restoreFailureMessage))
             } else if context.hadVerifiedControl {
-                presentToast("Auto requested — the helper watchdog is confirming release")
+                presentToast(LocalizedCopy.text("Auto requested — the helper is confirming the return to macOS"))
             } else {
-                presentToast("Monitoring only — \(capability.whyMessage)")
+                presentToast(LocalizedCopy.format("Monitoring only — %@", capability.whyMessage))
             }
         }
     }
@@ -669,7 +669,7 @@ final class AppModel: ObservableObject {
                 let deadline = Date.now.addingTimeInterval(coolBurstDuration)
                 coolBurstUntil = deadline
                 scheduleCoolBurstExpiry(at: deadline, expectedGeneration: generation)
-                presentToast("Cool Burst engaged for 10 minutes")
+                presentToast(LocalizedCopy.text("Cool Burst engaged for 10 minutes"))
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -712,7 +712,7 @@ final class AppModel: ObservableObject {
                 FanCurvePoint(temperature: 95, rpm: fan.maximumRPM)
             ]).validated(minimumRPM: fan.minimumRPM, maximumRPM: fan.maximumRPM)
         }
-        presentToast("Manual controls unlocked — hardware limits still apply")
+        presentToast(LocalizedCopy.text("Manual controls unlocked — hardware limits still apply"))
     }
 
     func clearHistory() {
@@ -738,7 +738,7 @@ final class AppModel: ObservableObject {
             thermalTrail = []
             lastDashboardHistoryRefresh = .now
             lastPopoverTrailRefresh = .now
-            presentToast("Local thermal history cleared")
+            presentToast(LocalizedCopy.text("Local thermal history cleared"))
         }
     }
 
@@ -968,7 +968,7 @@ final class AppModel: ObservableObject {
             let context = beginSystemRestore(silent: true, forceHardware: true)
             await performSystemRestore(context)
             guard context.generation == controlRequestGeneration else { return }
-            presentToast("Cool Burst complete — back to System")
+            presentToast(LocalizedCopy.text("Cool Burst complete — back to System"))
             maybeArmComfortCoolingAfterLaunch()
         }
     }
@@ -1047,7 +1047,7 @@ final class AppModel: ObservableObject {
                 smartBoostStatus = .boosting
                 verifiedMacFanTargets = confirmedTargets
                 if capability != .ready { capability = .ready }
-                presentToast("Smart Boost engaged Max")
+                presentToast(LocalizedCopy.text("Smart Boost engaged Max"))
             case .unavailable(let nextCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: nextCapability,
@@ -1064,7 +1064,7 @@ final class AppModel: ObservableObject {
             case .accepted:
                 smartBoostStatus = .armed
                 verifiedMacFanTargets = [:]
-                presentToast("Smart Boost cooled down — armed in System")
+                presentToast(LocalizedCopy.text("Smart Boost cooled down — armed in System"))
             case .unavailable(let nextCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: nextCapability,

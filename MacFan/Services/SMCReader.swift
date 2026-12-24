@@ -300,10 +300,10 @@ private struct SMCDiscovery: Sendable {
     }
 
     private static func sensorName(for key: String) -> String {
-        if key == "TRDX" || key.hasPrefix("TG") || key.hasPrefix("Tg") { return "GPU thermal" }
-        if key.hasPrefix("TP") || key.hasPrefix("Tp") || key.hasPrefix("TC") || key.hasPrefix("Te") { return "CPU thermal" }
-        if key.hasPrefix("TB") { return "Battery" }
-        return "Thermal \(key)"
+        if key == "TRDX" || key.hasPrefix("TG") || key.hasPrefix("Tg") { return LocalizedCopy.text("GPU thermal") }
+        if key.hasPrefix("TP") || key.hasPrefix("Tp") || key.hasPrefix("TC") || key.hasPrefix("Te") { return LocalizedCopy.text("CPU thermal") }
+        if key.hasPrefix("TB") { return LocalizedCopy.text("Battery") }
+        return LocalizedCopy.format("Thermal %@", key)
     }
 }
 
@@ -431,9 +431,9 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
         let left = 3_100 + sin(phase * .pi * 2) * 380
         let right = 3_160 + cos(phase * .pi * 2) * 360
         let sensors = [
-            SensorReading(key: "TC0P", name: "CPU thermal", celsius: temperature),
-            SensorReading(key: "TG0P", name: "GPU thermal", celsius: temperature - 2.5),
-            SensorReading(key: "TB0T", name: "Battery", celsius: 34)
+            SensorReading(key: "TC0P", name: LocalizedCopy.text("CPU thermal"), celsius: temperature),
+            SensorReading(key: "TG0P", name: LocalizedCopy.text("GPU thermal"), celsius: temperature - 2.5),
+            SensorReading(key: "TB0T", name: LocalizedCopy.text("Battery"), celsius: 34)
         ]
         return ThermalSnapshot(
             timestamp: .now,
@@ -445,7 +445,7 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
                 FanReading(id: 1, name: "Right fan", actualRPM: right, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil)
             ],
             sensors: sensors,
-            sourceStatus: "UI test fixture · local and isolated"
+            sourceStatus: LocalizedCopy.text("UI test fixture · local and isolated")
         )
     }
 

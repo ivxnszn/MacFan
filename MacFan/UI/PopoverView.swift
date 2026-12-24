@@ -144,18 +144,18 @@ struct PopoverView: View {
         }
         var label: String {
             switch self {
-            case .cool: "Running cool"
-            case .steady: "Working steadily"
-            case .hard: "Working hard"
-            case .pressure: "Under thermal pressure"
+            case .cool: LocalizedCopy.text("Running cool")
+            case .steady: LocalizedCopy.text("Working steadily")
+            case .hard: LocalizedCopy.text("Working hard")
+            case .pressure: LocalizedCopy.text("Under thermal pressure")
             }
         }
         var detail: String {
             switch self {
-            case .cool: "Light load, temps in check"
-            case .steady: "Moderate load, good headroom"
-            case .hard: "Heavy load — fans are working"
-            case .pressure: "macOS is throttling to cool"
+            case .cool: LocalizedCopy.text("Light load, temps in check")
+            case .steady: LocalizedCopy.text("Moderate load, good headroom")
+            case .hard: LocalizedCopy.text("Heavy load — fans are working")
+            case .pressure: LocalizedCopy.text("macOS is throttling to cool")
             }
         }
         var color: Color {
@@ -658,13 +658,13 @@ struct PopoverView: View {
     }
 
     private var fanSummaryText: String {
-        guard let averageFanRPM else { return "Fans —" }
-        return averageFanRPM < 1 ? "Fans idle" : "\(Int(averageFanRPM.rounded())) RPM"
+        guard let averageFanRPM else { return LocalizedCopy.text("Fans —") }
+        return averageFanRPM < 1 ? LocalizedCopy.text("Fans idle") : "\(Int(averageFanRPM.rounded())) RPM"
     }
 
     private var fanBankStatus: String {
-        guard !model.snapshot.fans.isEmpty else { return "Waiting" }
-        let suffix = model.activeMode == .system ? "Automatic" : model.activeMode.uiTitle
+        guard !model.snapshot.fans.isEmpty else { return LocalizedCopy.text("Waiting") }
+        let suffix = model.activeMode == .system ? LocalizedCopy.text("Automatic") : model.activeMode.uiTitle
         return "\(model.snapshot.fans.count) · \(suffix)"
     }
 
@@ -682,10 +682,10 @@ struct PopoverView: View {
     }
 
     private var thermalTrendText: String {
-        guard let delta = thermalDelta, trailDuration >= 60 else { return "Collecting trend" }
+        guard let delta = thermalDelta, trailDuration >= 60 else { return LocalizedCopy.text("Collecting trend") }
         let minutes = max(1, Int((trailDuration / 60).rounded()))
-        if abs(delta) < 1.5 { return "Steady · \(minutes) min" }
-        return "\(Int(abs(delta).rounded()))° \(delta > 0 ? "warmer" : "cooler") · \(minutes) min"
+        if abs(delta) < 1.5 { return LocalizedCopy.format("Steady · %d min", minutes) }
+        return LocalizedCopy.format("%d° %@ · %d min", Int(abs(delta).rounded()), LocalizedCopy.text(delta > 0 ? "warmer" : "cooler"), minutes)
     }
 
     private var thermalTrendColor: Color {
@@ -709,7 +709,7 @@ struct PopoverView: View {
     }
 
     private func modeIcon(_ mode: FanMode) -> String {
-        guard mode != .system, !model.capability.canControl else { return mode.uiIcon }
+        guard mode != .system, !model.capability.canAttemptControl else { return mode.uiIcon }
         return "lock.fill"
     }
 

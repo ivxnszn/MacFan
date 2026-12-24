@@ -1,6 +1,182 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%.1f GB of swap in use": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.1f GB of swap in use"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.1f Go de swap utilisés"
+          }
+        }
+      }
+    },
+    "%@ above %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ above %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ au-dessus de %@"
+          }
+        }
+      }
+    },
+    "%@ is active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is active"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est actif"
+          }
+        }
+      }
+    },
+    "%d MB swap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d MB swap"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Mo de swap"
+          }
+        }
+      }
+    },
+    "%d active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d active"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d actives"
+          }
+        }
+      }
+    },
+    "%d cores active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d cores active"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d cœurs actifs"
+          }
+        }
+      }
+    },
+    "%d fans": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d fans"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ventilateurs"
+          }
+        }
+      }
+    },
+    "%d sensors": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d sensors"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d capteurs"
+          }
+        }
+      }
+    },
+    "%d%% effort · %d fans": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% effort · %d fans"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d %% d’effort · %d ventilateurs"
+          }
+        }
+      }
+    },
+    "%ds ago": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%ds ago"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "il y a %d s"
+          }
+        }
+      }
+    },
+    "%d° %@ · %d min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d° %@ · %d min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d° %@ · %d min"
+          }
+        }
+      }
+    },
     "0 watts": {
       "localizations": {
         "en": {
@@ -444,7 +620,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’assistant d’une autre app de ventilation est installé (ex. Macs Fan Control). MacFan reste en surveillance pour éviter un conflit."
+            "value": "Le service d’une autre app de ventilation est installé (ex. Macs Fan Control). MacFan reste en surveillance pour éviter un conflit."
           }
         }
       }
@@ -588,7 +764,23 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Armé · démarre quand le contrôle est prêt"
+            "value": "Armé · démarre dès que le contrôle est prêt"
+          }
+        }
+      }
+    },
+    "Arms at %d°C, requests Max only while hot, then eases back to Auto %d min after it cools %d°C.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arms at %d°C, requests Max only while hot, then eases back to Auto %d min after it cools %d°C."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’arme à %d °C, demande Max seulement tant que c’est chaud, puis revient à Auto %d min après une baisse de %d °C."
           }
         }
       }
@@ -657,6 +849,22 @@
         }
       }
     },
+    "Auto on exit · safety restore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto on exit · safety restore"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto à la sortie · retour sûr"
+          }
+        }
+      }
+    },
     "Auto on exit · watchdog protected": {
       "localizations": {
         "en": {
@@ -673,6 +881,22 @@
         }
       }
     },
+    "Auto requested — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto requested — %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto demandé — %@"
+          }
+        }
+      }
+    },
     "Auto requested — \\(restoreFailureMessage)": {
       "localizations": {
         "en": {
@@ -685,6 +909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auto demandé — \\(restoreFailureMessage)"
+          }
+        }
+      }
+    },
+    "Auto requested — the helper is confirming the return to macOS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto requested — the helper is confirming the return to macOS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto demandé — le service confirme le retour à macOS"
           }
         }
       }
@@ -977,6 +1217,22 @@
         }
       }
     },
+    "Battery, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batterie, %@"
+          }
+        }
+      }
+    },
     "Behavior": {
       "localizations": {
         "en": {
@@ -1025,6 +1281,22 @@
         }
       }
     },
+    "Below threshold": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below threshold"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sous le seuil"
+          }
+        }
+      }
+    },
     "Biggest change": {
       "localizations": {
         "en": {
@@ -1069,6 +1341,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boost"
+          }
+        }
+      }
+    },
+    "Build replay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build replay"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay de build"
           }
         }
       }
@@ -1185,6 +1473,22 @@
         }
       }
     },
+    "CPU crossed %d°C, but recorded fan speed stayed under 90%% of maximum. A brief episode may not need full speed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU crossed %d°C, but recorded fan speed stayed under 90%% of maximum. A brief episode may not need full speed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le CPU a dépassé %d °C, mais la vitesse enregistrée est restée sous 90 %% du maximum. Un épisode bref peut ne pas exiger le plein régime."
+          }
+        }
+      }
+    },
     "CPU crossed \\(Int(hotThresholdCelsius))°C, but recorded fan speed stayed under 90% of maximum. A brief episode may not need full speed.": {
       "localizations": {
         "en": {
@@ -1261,6 +1565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tendance de température CPU"
+          }
+        }
+      }
+    },
+    "CPU thermal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU thermal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermique CPU"
           }
         }
       }
@@ -1457,6 +1777,38 @@
         }
       }
     },
+    "Choose Max or Cool Burst to run the hardware check. If that check fails, repair the helper.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Max or Cool Burst to run the hardware check. If that check fails, repair the helper."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez Max ou Cool Burst pour lancer la vérification matérielle. Si elle échoue, réparez le service."
+          }
+        }
+      }
+    },
+    "Choose how much supporting context appears on Now. Core temperature and cooling controls always remain visible.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how much supporting context appears on Now. Core temperature and cooling controls always remain visible."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez le contexte affiché sur Maintenant. La température et les commandes de refroidissement restent visibles."
+          }
+        }
+      }
+    },
     "Choose how much supporting context appears on Overview. Core temperature and cooling controls always remain visible.": {
       "localizations": {
         "en": {
@@ -1484,7 +1836,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer"
+            "value": "Sous le seuil"
           }
         }
       }
@@ -1585,6 +1937,22 @@
         }
       }
     },
+    "Click to try control. The hardware check runs only after an explicit request.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to try control. The hardware check runs only after an explicit request."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquer pour essayer le contrôle. La vérification matérielle ne part qu’après une demande explicite."
+          }
+        }
+      }
+    },
     "Click to try full blast/control. May acquire helper. See status banner for why limited.": {
       "localizations": {
         "en": {
@@ -1629,6 +1997,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer les détails"
+          }
+        }
+      }
+    },
+    "Coder diagnostics": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coder diagnostics"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics codeur"
           }
         }
       }
@@ -1836,7 +2220,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintien au frais armé — démarre dès que le contrôle est prêt"
+            "value": "Refroidissement confort armé — démarre dès que le contrôle est prêt"
           }
         }
       }
@@ -2012,7 +2396,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le contrôle est requis pour Smart Boost."
+            "value": "Le contrôle des ventilateurs est requis pour Smart Boost."
           }
         }
       }
@@ -2124,7 +2508,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rafale froide terminée — retour au Système"
+            "value": "Cool Burst terminé — retour à Système"
           }
         }
       }
@@ -2140,7 +2524,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rafale froide engagée pour 10 minutes"
+            "value": "Cool Burst engagé pour 10 minutes"
           }
         }
       }
@@ -2221,6 +2605,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cœur \\(index), \\(Int(percent.rounded())) pour cent"
+          }
+        }
+      }
+    },
+    "Critical": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Critical"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Critique"
           }
         }
       }
@@ -2401,6 +2801,22 @@
         }
       }
     },
+    "Delay between first crossing %d°C and fans reaching 90%% of their maximum.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay between first crossing %d°C and fans reaching 90%% of their maximum."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délai entre le premier passage de %d °C et les ventilateurs à 90 %% de leur maximum."
+          }
+        }
+      }
+    },
     "Delay between first crossing \\(Int(hotThresholdCelsius))°C and fans reaching 90% of their maximum.": {
       "localizations": {
         "en": {
@@ -2461,6 +2877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiré de l’historique enregistré"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails"
           }
         }
       }
@@ -2833,6 +3265,22 @@
         }
       }
     },
+    "Export Mac profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Mac profile"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter le profil du Mac"
+          }
+        }
+      }
+    },
     "Export failed": {
       "localizations": {
         "en": {
@@ -2892,7 +3340,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contrôleur de ventilateurs externe détecté (son assistant est présent)."
+            "value": "Contrôleur de ventilateurs externe détecté (son service est présent)."
           }
         }
       }
@@ -2909,6 +3357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fahrenheit (°F)"
+          }
+        }
+      }
+    },
+    "Fair": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fair"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correct"
           }
         }
       }
@@ -2973,6 +3437,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contrôle ventilateur actif. Retour automatique de sécurité à la sortie ou si la connexion est perdue. Ouvrez les réglages pour le détail."
+          }
+        }
+      }
+    },
+    "Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contrôle des ventilateurs n’est pas encore vérifié. Max, Smart, Manuel ou Cool Burst peut lancer la vérification matérielle."
+          }
+        }
+      }
+    },
+    "Fan control has passed its hardware check. Full control is available.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan control has passed its hardware check. Full control is available."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contrôle des ventilateurs a passé sa vérification matérielle. Le contrôle complet est disponible."
           }
         }
       }
@@ -3105,6 +3601,22 @@
         }
       }
     },
+    "Fan writes use MacFan’s restricted, root-owned local helper and stay off until an explicit hardware check succeeds. Quitting MacFan or losing its connection restores Auto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan writes use MacFan’s restricted, root-owned local helper and stay off until an explicit hardware check succeeds. Quitting MacFan or losing its connection restores Auto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les écritures ventilateur passent par le service local restreint de MacFan et restent coupées tant qu’une vérification matérielle explicite n’a pas réussi. Quitter MacFan ou perdre la connexion rétablit Auto."
+          }
+        }
+      }
+    },
     "Fans": {
       "localizations": {
         "en": {
@@ -3137,6 +3649,22 @@
         }
       }
     },
+    "Fans hit near-max %@ after the spike": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fans hit near-max %@ after the spike"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les ventilateurs ont presque atteint le maximum %@ après le pic"
+          }
+        }
+      }
+    },
     "Fans hit near-max \\(durationText(delay)) after the spike": {
       "localizations": {
         "en": {
@@ -3165,6 +3693,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ventilateurs au repos"
+          }
+        }
+      }
+    },
+    "Fans reached 90% max within %@ of heat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fans reached 90% max within %@ of heat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les ventilateurs ont atteint 90 % du maximum en %@ après la chaleur"
           }
         }
       }
@@ -3277,6 +3821,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Limité par le firmware"
+          }
+        }
+      }
+    },
+    "Focused sensor · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focused sensor · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capteur suivi · %@"
           }
         }
       }
@@ -3409,6 +3969,22 @@
         }
       }
     },
+    "Full control (Smart Boost, Max, Manual) is available. Automatic safety restore on quit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full control (Smart Boost, Max, Manual) is available. Automatic safety restore on quit."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contrôle complet (Smart Boost, Max, Manuel) est disponible. Retour sûr automatique à la fermeture."
+          }
+        }
+      }
+    },
     "Full cooling": {
       "localizations": {
         "en": {
@@ -3437,6 +4013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "GPU"
+          }
+        }
+      }
+    },
+    "GPU thermal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU thermal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermique GPU"
           }
         }
       }
@@ -3660,7 +4252,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assistant indisponible"
+            "value": "Service indisponible"
           }
         }
       }
@@ -3677,6 +4269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Assistant vérifié. Les réglages (Smart, Max, Expert, rafale) sont actifs. Retour de sécurité à la sortie ou en cas de perte de connexion."
+          }
+        }
+      }
+    },
+    "Helper verified. Fan tweaks (Smart, Max, Manual, Cool Burst) are enabled. Safety restore on quit or loss of connection.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper verified. Fan tweaks (Smart, Max, Manual, Cool Burst) are enabled. Safety restore on quit or loss of connection."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service vérifié. Les réglages (Smart, Max, Manuel, Cool Burst) sont actifs. Retour automatique à la fermeture ou en cas de perte de connexion."
           }
         }
       }
@@ -3905,6 +4513,22 @@
         }
       }
     },
+    "In the recorded last 24 hours the CPU never held %@ or more.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the recorded last 24 hours the CPU never held %@ or more."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur les 24 dernières heures enregistrées, le CPU n’a jamais tenu %@ ou plus."
+          }
+        }
+      }
+    },
     "In the recorded last 24 hours the CPU never held \\(unit.degreesWithUnit(hotThresholdCelsius)) or more.": {
       "localizations": {
         "en": {
@@ -4044,7 +4668,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installer ou réparer l’assistant"
+            "value": "Installer ou réparer le service"
           }
         }
       }
@@ -4209,6 +4833,22 @@
         }
       }
     },
+    "Keep running": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep running"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisser tourner"
+          }
+        }
+      }
+    },
     "Keep the MacFan source folder in ~/Documents/MacFan, then open Settings again. The expected installer is Scripts/install-local.sh.": {
       "localizations": {
         "en": {
@@ -4221,6 +4861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gardez le dossier source de MacFan dans ~/Documents/MacFan, puis rouvrez les réglages. L’installateur attendu est Scripts/install-local.sh."
+          }
+        }
+      }
+    },
+    "Keeping your Mac cool — fans ramp at %d°C": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeping your Mac cool — fans ramp at %d°C"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintien au frais — les ventilateurs montent à %d °C"
           }
         }
       }
@@ -4253,6 +4909,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "CHARGE"
+          }
+        }
+      }
+    },
+    "Lag %@ — consider Smart mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lag %@ — consider Smart mode"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délai %@ — envisagez le mode Smart"
+          }
+        }
+      }
+    },
+    "Lag %@ — within healthy window": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lag %@ — within healthy window"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délai %@ — dans la fenêtre saine"
           }
         }
       }
@@ -4364,7 +5052,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Charge légère, températures maîtrisées"
+            "value": "Charge légère, températures tenues"
           }
         }
       }
@@ -4413,6 +5101,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ligne"
+          }
+        }
+      }
+    },
+    "Listening ports": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening ports"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ports en écoute"
           }
         }
       }
@@ -4748,7 +5452,23 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Contrôle MacFan et contexte machine"
+            "value": "Contrôle MacFan et contexte de la machine"
+          }
+        }
+      }
+    },
+    "MacFan controlled the fans for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan controlled the fans for %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan a contrôlé les ventilateurs pendant %@"
           }
         }
       }
@@ -4861,6 +5581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "MacFan affiche séparément le régime demandé et le régime réel. La puissance électrique des ventilateurs n’est pas exposée de façon fiable par le SMC Apple."
+          }
+        }
+      }
+    },
+    "MacFan sends SIGTERM only to a process you own, and only if its start time still matches.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan sends SIGTERM only to a process you own, and only if its start time still matches."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan envoie SIGTERM uniquement à un processus qui vous appartient, et seulement si son heure de démarrage correspond encore."
           }
         }
       }
@@ -5037,6 +5773,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contrôles manuels"
+          }
+        }
+      }
+    },
+    "Manual controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les contrôles Manuel peuvent remplacer le comportement des ventilateurs de macOS. MacFan borne toujours chaque cible aux limites matérielles découvertes et exige un point haut au régime maximal."
+          }
+        }
+      }
+    },
+    "Manual controls unlocked — hardware limits still apply": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual controls unlocked — hardware limits still apply"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commandes manuelles déverrouillées — les limites matérielles restent appliquées"
           }
         }
       }
@@ -5377,6 +6145,22 @@
         }
       }
     },
+    "Monitoring only — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitoring only — %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surveillance seule — %@"
+          }
+        }
+      }
+    },
     "Monitoring only — \\(capability.whyMessage)": {
       "localizations": {
         "en": {
@@ -5389,6 +6173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Surveillance seule — \\(capability.whyMessage)"
+          }
+        }
+      }
+    },
+    "Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La surveillance reste active. Max, Smart, Manuel ou Cool Burst peut lancer la vérification matérielle."
           }
         }
       }
@@ -5468,7 +6268,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "MAINTENANT"
+            "value": "MAINT."
           }
         }
       }
@@ -5564,7 +6364,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun assistant MacFan installé (ou il est arrêté / ne répond pas)."
+            "value": "Aucun service MacFan installé (ou il est arrêté / ne répond pas)."
           }
         }
       }
@@ -5581,6 +6381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore de données batterie"
+          }
+        }
+      }
+    },
+    "No build has been observed in this session.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No build has been observed in this session."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun build observé pendant cette session."
           }
         }
       }
@@ -5644,7 +6460,23 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas d’assistant"
+            "value": "Sans service"
+          }
+        }
+      }
+    },
+    "No listening ports reported for visible processes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No listening ports reported for visible processes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun port en écoute signalé pour les processus visibles."
           }
         }
       }
@@ -5676,7 +6508,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun événement ventilateur proche du maximum"
+            "value": "Aucun passage proche du maximum observé"
           }
         }
       }
@@ -5709,6 +6541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucune limitation de performance signalée"
+          }
+        }
+      }
+    },
+    "No process energy samples yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No process energy samples yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore d’échantillons d’énergie des processus."
           }
         }
       }
@@ -5777,6 +6625,38 @@
         }
       }
     },
+    "No thermal slowdown recorded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No thermal slowdown recorded"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun ralentissement thermique enregistré"
+          }
+        }
+      }
+    },
+    "No time above %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No time above %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun temps au-dessus de %@"
+          }
+        }
+      }
+    },
     "No time above \\(unit.degreesWithUnit(hotThresholdCelsius))": {
       "localizations": {
         "en": {
@@ -5821,6 +6701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Normal"
+          }
+        }
+      }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore vérifié"
           }
         }
       }
@@ -5996,7 +6892,23 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actif · ventilateurs à 80 °C, maintien 5 min"
+            "value": "Activé · les ventilateurs montent à 80 °C, maintien 5 min"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir"
           }
         }
       }
@@ -6081,6 +6993,38 @@
         }
       }
     },
+    "Open port \\(port.port) in the browser": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open port \\(port.port) in the browser"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir le port \\(port.port) dans le navigateur"
+          }
+        }
+      }
+    },
+    "Open ports": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open ports"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ports ouverts"
+          }
+        }
+      }
+    },
     "Open workspace": {
       "localizations": {
         "en": {
@@ -6145,6 +7089,22 @@
         }
       }
     },
+    "Peak %@ at %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak %@ at %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pic %@ à %@"
+          }
+        }
+      }
+    },
     "Peak \\(temperatureUnit.degreesWithUnit(temperature))": {
       "localizations": {
         "en": {
@@ -6205,6 +7165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Charge par cœur"
+          }
+        }
+      }
+    },
+    "Per-fan controls stay unavailable while the helper is missing or another controller is active.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per-fan controls stay unavailable while the helper is missing or another controller is active."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les commandes par ventilateur restent indisponibles tant que l’assistant manque ou qu’un autre contrôleur est actif."
           }
         }
       }
@@ -6369,6 +7345,22 @@
         }
       }
     },
+    "Projects": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projects"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projets"
+          }
+        }
+      }
+    },
     "Protected": {
       "localizations": {
         "en": {
@@ -6428,7 +7420,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quittez et désinstallez l’autre app de ventilation et son assistant, puis installez/réparez l’assistant MacFan."
+            "value": "Quittez et désinstallez l’autre app de ventilation et son service, puis installez/réparez le service MacFan."
           }
         }
       }
@@ -6524,7 +7516,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Monte les ventilateurs à 80 °C, maintient 5 min. Reste actif après redémarrage."
+            "value": "Monte les ventilateurs à 80 °C, maintient 5 min. Reste actif après un redémarrage."
           }
         }
       }
@@ -6589,6 +7581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brut 24 h · 1 min 7 j · 5 min 30 j"
+          }
+        }
+      }
+    },
+    "Re-reads whether the helper is installed and whether fan control has already been verified. This does not spin the fans.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-reads whether the helper is installed and whether fan control has already been verified. This does not spin the fans."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relit si le service de contrôle est installé et si le contrôle des ventilateurs a déjà été vérifié. Cela ne fait pas tourner les ventilateurs."
           }
         }
       }
@@ -6764,7 +7772,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temps enregistré en mode Smart, Max ou Manuel sur les dernières 24 heures."
+            "value": "Temps enregistré en mode Smart, Max ou Manuel ces 24 dernières heures."
           }
         }
       }
@@ -7212,7 +8220,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échantillonnage…"
+            "value": "Mesure…"
           }
         }
       }
@@ -7297,6 +8305,22 @@
         }
       }
     },
+    "Send stop signal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send stop signal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer le signal d’arrêt"
+          }
+        }
+      }
+    },
     "Sensor CSV saved": {
       "localizations": {
         "en": {
@@ -7357,6 +8381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Capteurs, charge de la machine et batterie"
+          }
+        }
+      }
+    },
+    "Serious": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serious"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sérieux"
           }
         }
       }
@@ -7761,6 +8801,22 @@
         }
       }
     },
+    "Smart Boost, Max, and Manual are ready.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Boost, Max, and Manual are ready."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Boost, Max et Manuel sont prêts."
+          }
+        }
+      }
+    },
     "Smart \\(temperatureUnit.degrees(smartBoostThresholdCelsius))": {
       "localizations": {
         "en": {
@@ -7873,6 +8929,22 @@
         }
       }
     },
+    "Steady · %d min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady · %d min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stable · %d min"
+          }
+        }
+      }
+    },
     "Steady · \\(minutes) min": {
       "localizations": {
         "en": {
@@ -7917,6 +8989,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arrêter la rafale et revenir à Auto"
+          }
+        }
+      }
+    },
+    "Stop \\(port.processName) on port \\(port.port)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop \\(port.processName) on port \\(port.port)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter \\(port.processName) sur le port \\(port.port)"
+          }
+        }
+      }
+    },
+    "Stop this process?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop this process?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter ce processus ?"
           }
         }
       }
@@ -8012,7 +9116,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un swap prolongé peut ajouter des E/S de fond et de la chaleur."
+            "value": "Un usage prolongé du swap peut ajouter des E/S et de la chaleur."
           }
         }
       }
@@ -8061,6 +9165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Système"
+          }
+        }
+      }
+    },
+    "System power": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System power"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puissance système"
           }
         }
       }
@@ -8273,6 +9393,22 @@
         }
       }
     },
+    "Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les températures, les graphiques et l’historique fonctionnent normalement. Les écritures ventilateur restent coupées tant qu’une demande de contrôle explicite n’a pas réussi."
+          }
+        }
+      }
+    },
     "Temperatures, charts, and history work normally. You cannot tweak fan speeds, Smart Boost, Max, Cool Burst, or manual curves.": {
       "localizations": {
         "en": {
@@ -8332,7 +9468,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’assistant MacFan (nécessaire au contrôle) n’est pas installé ou ne répond pas. Installez-le pour régler les ventilateurs."
+            "value": "Le service MacFan (nécessaire au contrôle) n’est pas installé ou ne répond pas. Installez-le pour régler les ventilateurs."
           }
         }
       }
@@ -8385,6 +9521,22 @@
         }
       }
     },
+    "The helper is installed, but fan control has not passed its hardware check yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper is installed, but fan control has not passed its hardware check yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service est installé, mais le contrôle des ventilateurs n’a pas encore passé sa vérification matérielle."
+          }
+        }
+      }
+    },
     "The helper only accepts validated fan targets and returns control to macOS if MacFan stops responding.": {
       "localizations": {
         "en": {
@@ -8401,6 +9553,22 @@
         }
       }
     },
+    "The hottest recorded moment in the last 24 hours crossed the %@ line.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hottest recorded moment in the last 24 hours crossed the %@ line."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le moment le plus chaud enregistré ces 24 dernières heures a dépassé %@."
+          }
+        }
+      }
+    },
     "The hottest recorded moment in the last 24 hours crossed the \\(unit.degreesWithUnit(hotThresholdCelsius)) line.": {
       "localizations": {
         "en": {
@@ -8413,6 +9581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le moment le plus chaud des 24 dernières heures a dépassé \\(unit.degreesWithUnit(hotThresholdCelsius))."
+          }
+        }
+      }
+    },
+    "The hottest recorded moment in the last 24 hours stayed under %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hottest recorded moment in the last 24 hours stayed under %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le moment le plus chaud enregistré ces 24 dernières heures est resté sous %@."
           }
         }
       }
@@ -8449,6 +9633,22 @@
         }
       }
     },
+    "The salamander noticed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The salamander noticed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La salamandre a remarqué."
+          }
+        }
+      }
+    },
     "The sample behind the headline": {
       "localizations": {
         "en": {
@@ -8461,6 +9661,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’échantillon derrière le titre"
+          }
+        }
+      }
+    },
+    "The system is limiting performance right now (state: %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system is limiting performance right now (state: %@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le système limite les performances en ce moment (état : %@)."
+          }
+        }
+      }
+    },
+    "Thermal %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermal %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermique %@"
           }
         }
       }
@@ -8605,6 +9837,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Relevé thermique"
+          }
+        }
+      }
+    },
+    "Thermal slowdown recorded for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermal slowdown recorded for %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ralentissement thermique enregistré pendant %@"
           }
         }
       }
@@ -8780,7 +10028,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temps depuis le dernier démarrage de macOS."
+            "value": "Temps écoulé depuis le dernier démarrage de macOS."
           }
         }
       }
@@ -8797,6 +10045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Échantillons horodatés de cette session visible"
+          }
+        }
+      }
+    },
+    "Total recorded time at or above %@ in the last 24 hours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total recorded time at or above %@ in the last 24 hours."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps total enregistré à %@ ou plus ces 24 dernières heures."
           }
         }
       }
@@ -8865,6 +10129,22 @@
         }
       }
     },
+    "UI test fixture · local and isolated": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UI test fixture · local and isolated"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu d’essai · local et isolé"
+          }
+        }
+      }
+    },
     "USED": {
       "localizations": {
         "en": {
@@ -8877,6 +10157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "UTILISÉ"
+          }
+        }
+      }
+    },
+    "Unassigned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unassigned"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non attribué"
           }
         }
       }
@@ -8961,6 +10257,54 @@
         }
       }
     },
+    "Unlock Manual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Manual"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller Manuel"
+          }
+        }
+      }
+    },
+    "Unlock Manual controls in the dashboard first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Manual controls in the dashboard first"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillez d’abord les commandes manuelles dans le tableau de bord"
+          }
+        }
+      }
+    },
+    "Unlock Manual controls?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock Manual controls?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller les contrôles Manuel ?"
+          }
+        }
+      }
+    },
     "Unlock manual control": {
       "localizations": {
         "en": {
@@ -9025,6 +10369,22 @@
         }
       }
     },
+    "Updated %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis à jour %@"
+          }
+        }
+      }
+    },
     "Updated \\(relativeFreshness)": {
       "localizations": {
         "en": {
@@ -9073,6 +10433,22 @@
         }
       }
     },
+    "Uptime %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uptime %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps de marche %@"
+          }
+        }
+      }
+    },
     "Uptime \\(durationText(uptime))": {
       "localizations": {
         "en": {
@@ -9116,7 +10492,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilisez le bouton Installer/Réparer ci-dessous. Il lance un installateur local dans Terminal (un mot de passe admin)."
+            "value": "Utilisez le bouton Installer/Réparer ci-dessous. Il lance l’installateur local dans Terminal (un mot de passe admin)."
           }
         }
       }
@@ -9377,6 +10753,22 @@
         }
       }
     },
+    "Who is heating": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who is heating"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui chauffe"
+          }
+        }
+      }
+    },
     "Why": {
       "localizations": {
         "en": {
@@ -9405,6 +10797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pourquoi ceci apparaît"
+          }
+        }
+      }
+    },
+    "Why: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pourquoi : %@"
           }
         }
       }
@@ -9457,6 +10865,38 @@
         }
       }
     },
+    "Your build was slowed for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your build was slowed for %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre build a été ralenti pendant %@"
+          }
+        }
+      }
+    },
+    "above Smart threshold · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "above Smart threshold · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "au-dessus du seuil Smart · %@"
+          }
+        }
+      }
+    },
     "above Smart threshold · \\(rangeTitle)": {
       "localizations": {
         "en": {
@@ -9469,6 +10909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "au-dessus du seuil Smart · \\(rangeTitle)"
+          }
+        }
+      }
+    },
+    "below Smart threshold · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "below Smart threshold · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sous le seuil Smart · %@"
           }
         }
       }
@@ -9505,6 +10961,22 @@
         }
       }
     },
+    "cooler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cooler"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plus frais"
+          }
+        }
+      }
+    },
     "fan effort": {
       "localizations": {
         "en": {
@@ -9533,6 +11005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "ventilateurs en Auto"
+          }
+        }
+      }
+    },
+    "frequent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "frequent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fréquent"
           }
         }
       }
@@ -9613,6 +11101,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "iMac 24\""
+          }
+        }
+      }
+    },
+    "idle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "idle"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "au repos"
           }
         }
       }
@@ -9820,7 +11324,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS limite les performances pour refroidir"
+            "value": "macOS bride pour refroidir"
           }
         }
       }
@@ -9857,6 +11361,22 @@
         }
       }
     },
+    "macOS reports a fair thermal state": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS reports a fair thermal state"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS signale un état thermique modéré"
+          }
+        }
+      }
+    },
     "macOS reports a fair thermal state; performance is not yet limited.": {
       "localizations": {
         "en": {
@@ -9884,7 +11404,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS signale un état thermique nominal pour le moment."
+            "value": "macOS signale un état thermique nominal en ce moment."
           }
         }
       }
@@ -9949,6 +11469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "aucune pression thermique signalée"
+          }
+        }
+      }
+    },
+    "now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "now"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "maintenant"
           }
         }
       }
@@ -10049,6 +11585,22 @@
         }
       }
     },
+    "swing %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "swing %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "écart %@"
+          }
+        }
+      }
+    },
     "swing \\(unit.deltaWithUnit(sw))": {
       "localizations": {
         "en": {
@@ -10109,6 +11661,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "mesures en cours d’arrivée"
+          }
+        }
+      }
+    },
+    "waiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "waiting"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en attente"
+          }
+        }
+      }
+    },
+    "warmer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "warmer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plus chaud"
           }
         }
       }
@@ -10189,710 +11773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "↓↑ combiné"
-          }
-        }
-      }
-    },
-    "Coder diagnostics": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coder diagnostics"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostics codeur"
-          }
-        }
-      }
-    },
-    "Export Mac profile": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Export Mac profile"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exporter le profil du Mac"
-          }
-        }
-      }
-    },
-    "System power": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System power"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puissance système"
-          }
-        }
-      }
-    },
-    "Projects": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Projects"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Projets"
-          }
-        }
-      }
-    },
-    "Listening ports": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listening ports"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ports en écoute"
-          }
-        }
-      }
-    },
-    "Who is heating": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Who is heating"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qui chauffe"
-          }
-        }
-      }
-    },
-    "No process energy samples yet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No process energy samples yet."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore d’échantillons d’énergie des processus."
-          }
-        }
-      }
-    },
-    "Open ports": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open ports"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ports ouverts"
-          }
-        }
-      }
-    },
-    "No listening ports reported for visible processes.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No listening ports reported for visible processes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun port en écoute signalé pour les processus visibles."
-          }
-        }
-      }
-    },
-    "Open": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir"
-          }
-        }
-      }
-    },
-    "Build replay": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build replay"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replay de build"
-          }
-        }
-      }
-    },
-    "No build has been observed in this session.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No build has been observed in this session."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun build observé pendant cette session."
-          }
-        }
-      }
-    },
-    "Stop this process?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop this process?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter ce processus ?"
-          }
-        }
-      }
-    },
-    "Send stop signal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send stop signal"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envoyer le signal d’arrêt"
-          }
-        }
-      }
-    },
-    "Keep running": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep running"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laisser tourner"
-          }
-        }
-      }
-    },
-    "MacFan sends SIGTERM only to a process you own, and only if its start time still matches.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacFan sends SIGTERM only to a process you own, and only if its start time still matches."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacFan envoie SIGTERM uniquement à un processus qui vous appartient, et seulement si son heure de démarrage correspond encore."
-          }
-        }
-      }
-    },
-    "The salamander noticed.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The salamander noticed."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La salamandre a remarqué."
-          }
-        }
-      }
-    },
-    "No thermal slowdown recorded": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No thermal slowdown recorded"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun ralentissement thermique enregistré"
-          }
-        }
-      }
-    },
-    "Your build was slowed for %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your build was slowed for %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre build a été ralenti pendant %@"
-          }
-        }
-      }
-    },
-    "Unassigned": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unassigned"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non attribué"
-          }
-        }
-      }
-    },
-    "Open port \\(port.port) in the browser": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open port \\(port.port) in the browser"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir le port \\(port.port) dans le navigateur"
-          }
-        }
-      }
-    },
-    "Stop \\(port.processName) on port \\(port.port)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop \\(port.processName) on port \\(port.port)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter \\(port.processName) sur le port \\(port.port)"
-          }
-        }
-      }
-    },
-    "Choose how much supporting context appears on Now. Core temperature and cooling controls always remain visible.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose how much supporting context appears on Now. Core temperature and cooling controls always remain visible."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez le contexte affiché sur Maintenant. La température et les commandes de refroidissement restent visibles."
-          }
-        }
-      }
-    },
-    "Details": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Details"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Détails"
-          }
-        }
-      }
-    },
-    "Unlock Manual": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unlock Manual"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller Manuel"
-          }
-        }
-      }
-    },
-    "Unlock Manual controls in the dashboard first": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unlock Manual controls in the dashboard first"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouillez d’abord les contrôles Manuel dans le tableau de bord"
-          }
-        }
-      }
-    },
-    "Unlock Manual controls?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unlock Manual controls?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller les contrôles Manuel ?"
-          }
-        }
-      }
-    },
-    "Manual controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manual controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les contrôles Manuel peuvent remplacer le comportement des ventilateurs de macOS. MacFan borne toujours chaque cible aux limites matérielles découvertes et exige un point haut au régime maximal."
-          }
-        }
-      }
-    },
-    "Manual controls unlocked — hardware limits still apply": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manual controls unlocked — hardware limits still apply"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contrôles Manuel déverrouillés — les limites matérielles s’appliquent toujours"
-          }
-        }
-      }
-    },
-    "Smart Boost, Max, and Manual are ready.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smart Boost, Max, and Manual are ready."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smart Boost, Max et Manuel sont prêts."
-          }
-        }
-      }
-    },
-    "Helper verified. Fan tweaks (Smart, Max, Manual, Cool Burst) are enabled. Safety restore on quit or loss of connection.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Helper verified. Fan tweaks (Smart, Max, Manual, Cool Burst) are enabled. Safety restore on quit or loss of connection."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Assistant vérifié. Les réglages (Smart, Max, Manuel, Cool Burst) sont actifs. Retour automatique à la fermeture ou en cas de perte de connexion."
-          }
-        }
-      }
-    },
-    "Battery, %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Battery, %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Batterie, %@"
-          }
-        }
-      }
-    },
-    "macOS reports a fair thermal state": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS reports a fair thermal state"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS signale un état thermique modéré"
-          }
-        }
-      }
-    },
-    "Fans reached 90% max within %@ of heat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fans reached 90% max within %@ of heat"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les ventilateurs ont atteint 90 % du maximum en %@ après la chaleur"
-          }
-        }
-      }
-    },
-    "Lag %@ — within healthy window": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lag %@ — within healthy window"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Délai %@ — dans la fenêtre saine"
-          }
-        }
-      }
-    },
-    "Lag %@ — consider Smart mode": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lag %@ — consider Smart mode"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Délai %@ — envisagez le mode Smart"
-          }
-        }
-      }
-    },
-    "Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le contrôle des ventilateurs n’est pas encore vérifié. Max, Smart, Manuel ou Cool Burst peut lancer la vérification matérielle."
-          }
-        }
-      }
-    },
-    "The helper is installed, but fan control has not passed its hardware check yet.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The helper is installed, but fan control has not passed its hardware check yet."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’assistant est installé, mais le contrôle des ventilateurs n’a pas encore passé sa vérification matérielle."
-          }
-        }
-      }
-    },
-    "Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les températures, les graphiques et l’historique fonctionnent normalement. Les écritures ventilateur restent coupées tant qu’une demande de contrôle explicite n’a pas réussi."
-          }
-        }
-      }
-    },
-    "Choose Max or Cool Burst to run the hardware check. If that check fails, repair the helper.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose Max or Cool Burst to run the hardware check. If that check fails, repair the helper."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez Max ou Cool Burst pour lancer la vérification matérielle. Si elle échoue, réparez l’assistant."
-          }
-        }
-      }
-    },
-    "Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La surveillance reste active. Max, Smart, Manuel ou Cool Burst peut lancer la vérification matérielle."
-          }
-        }
-      }
-    },
-    "Thermal slowdown recorded for %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thermal slowdown recorded for %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ralentissement thermique enregistré pendant %@"
-          }
-        }
-      }
-    },
-    "Not checked yet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not checked yet"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore vérifié"
-          }
-        }
-      }
-    },
-    "Per-fan controls stay unavailable while the helper is missing or another controller is active.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per-fan controls stay unavailable while the helper is missing or another controller is active."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les commandes par ventilateur restent indisponibles tant que l’assistant manque ou qu’un autre contrôleur est actif."
           }
         }
       }

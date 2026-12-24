@@ -43,6 +43,8 @@ enum SensorCategory: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    var title: String { LocalizedCopy.text(rawValue) }
+
     static func classify(_ sensor: SensorReading) -> SensorCategory {
         let name = sensor.name.lowercased()
         let key = sensor.key.lowercased()

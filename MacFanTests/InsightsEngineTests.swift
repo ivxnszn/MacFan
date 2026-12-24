@@ -3,6 +3,22 @@ import XCTest
 
 final class InsightsEngineTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_700_000_000)
+    private var previousLanguage: String?
+
+    override func setUp() {
+        super.setUp()
+        previousLanguage = UserDefaults.standard.string(forKey: "macfan.language")
+        UserDefaults.standard.set("english", forKey: "macfan.language")
+    }
+
+    override func tearDown() {
+        if let previousLanguage {
+            UserDefaults.standard.set(previousLanguage, forKey: "macfan.language")
+        } else {
+            UserDefaults.standard.removeObject(forKey: "macfan.language")
+        }
+        super.tearDown()
+    }
 
     private func sample(offset: TimeInterval, temperature: Double?, rpm: Double? = nil, mode: FanMode = .system) -> TelemetrySample {
         TelemetrySample(

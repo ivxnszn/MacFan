@@ -239,7 +239,7 @@ struct SensorsView: View {
     private func categoryPicker(id: String) -> some View {
         HStack(spacing: 2) {
             ForEach(SensorCategory.allCases) { item in
-                Button(item.rawValue) {
+                Button(item.title) {
                     guard category != item else { return }
                     if reduceMotion { category = item }
                     else { withAnimation(.easeOut(duration: 0.16)) { category = item } }
@@ -301,13 +301,13 @@ struct SensorsView: View {
         let cpu = sensors.filter { SensorCategory.classify($0) == .cpu }.max { $0.celsius < $1.celsius }
         let gpu = sensors.filter { SensorCategory.classify($0) == .gpu }.max { $0.celsius < $1.celsius }
         return HStack(spacing: 1) {
-            SensorSummaryMetric(title: "CPU", value: cpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: cpu?.name ?? "Unavailable")
+            SensorSummaryMetric(title: LocalizedCopy.text("CPU"), value: cpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: cpu?.name ?? LocalizedCopy.text("Unavailable"))
             Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
-            SensorSummaryMetric(title: "GPU", value: gpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: gpu?.name ?? "Unavailable")
+            SensorSummaryMetric(title: LocalizedCopy.text("GPU"), value: gpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: gpu?.name ?? LocalizedCopy.text("Unavailable"))
             Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
-            SensorSummaryMetric(title: "Hottest", value: hottest.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: hottest?.name ?? "Unavailable", color: hottest.map { ThermalPalette.band(for: $0.celsius).color } ?? .macFanSecondary)
+            SensorSummaryMetric(title: LocalizedCopy.text("Hottest"), value: hottest.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: hottest?.name ?? LocalizedCopy.text("Unavailable"), color: hottest.map { ThermalPalette.band(for: $0.celsius).color } ?? .macFanSecondary)
             Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
-            SensorSummaryMetric(title: "Live sensors", value: "\(sensors.count)", detail: "Updated \(relativeFreshness)")
+            SensorSummaryMetric(title: LocalizedCopy.text("Live sensors"), value: "\(sensors.count)", detail: LocalizedCopy.format("Updated %@", relativeFreshness))
         }
         .padding(.vertical, 10)
         .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -352,7 +352,7 @@ struct SensorsView: View {
 
     private var relativeFreshness: String {
         let seconds = max(0, Int(Date.now.timeIntervalSince(model.snapshot.timestamp)))
-        return seconds < 2 ? "now" : "\(seconds)s ago"
+        return seconds < 2 ? LocalizedCopy.text("now") : LocalizedCopy.format("%ds ago", seconds)
     }
 
     private func keepSelectionVisible() {
@@ -533,7 +533,7 @@ private struct SensorFocusCard: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(primary.name).macFanSubhead().foregroundStyle(Color.macFanPrimary) // weight from token
-                    Text("Focused sensor · \(primary.key)")
+                    Text(LocalizedCopy.format("Focused sensor · %@", primary.key))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted)
                 }
@@ -566,11 +566,11 @@ private struct SensorFocusCard: View {
 
             Divider().overlay(Color.white.opacity(0.05))
             HStack(spacing: 0) {
-                detailMetric("Minimum", stats.map { unit.degreesWithUnit($0.minimum) } ?? "—")
-                detailMetric("Average", stats.map { unit.degreesWithUnit($0.average) } ?? "—")
-                detailMetric("Maximum", stats.map { unit.degreesWithUnit($0.maximum) } ?? "—")
-                detailMetric("Change", primaryTrail.delta.map { signedDegrees($0) } ?? "—")
-                detailMetric("Duration", durationText(primaryTrail.duration))
+                detailMetric(LocalizedCopy.text("Minimum"), stats.map { unit.degreesWithUnit($0.minimum) } ?? "—")
+                detailMetric(LocalizedCopy.text("Average"), stats.map { unit.degreesWithUnit($0.average) } ?? "—")
+                detailMetric(LocalizedCopy.text("Maximum"), stats.map { unit.degreesWithUnit($0.maximum) } ?? "—")
+                detailMetric(LocalizedCopy.text("Change"), primaryTrail.delta.map { signedDegrees($0) } ?? "—")
+                detailMetric(LocalizedCopy.text("Duration"), durationText(primaryTrail.duration))
             }
 
             if showsTechnicalDetails {

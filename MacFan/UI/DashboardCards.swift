@@ -143,7 +143,7 @@ private struct ThermalSummaryCard: View {
                             .background(band.color.opacity(0.11), in: Capsule())
                     }
                     HStack(spacing: 6) {
-                        Text(sensorName ?? "Waiting for sensor").macFanCallout()
+                        Text(sensorName ?? LocalizedCopy.text("Waiting for sensor")).macFanCallout()
                         if let delta, abs(delta) >= 0.5 {
                             let displayDelta = unit == .celsius ? delta : delta * 9 / 5
                             Text("\(displayDelta > 0 ? "+" : "")\(Int(displayDelta.rounded()))° vs \(rangeTitle)")
@@ -203,7 +203,7 @@ private struct CoolingSummaryCard: View {
                         .background(mode.uiAccent.opacity(0.11), in: Capsule())
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 5) {
-                    Text((averageRPM ?? 0) < 1 ? "Idle" : "\(Int((averageRPM ?? 0).rounded()))")
+                    Text((averageRPM ?? 0) < 1 ? LocalizedCopy.text("Idle") : "\(Int((averageRPM ?? 0).rounded()))")
                         .macFanDisplayNumber((averageRPM ?? 0) < 1 ? 30 : 34)
                         .foregroundStyle(Color.macFanPrimary)
                         .macFanLiveNumberTransition()
@@ -215,11 +215,11 @@ private struct CoolingSummaryCard: View {
                 // Mini effort gauge + purposeful key stat (recap alignment)
                 MiniPercentGauge(fraction: effort, tint: .macFanViolet, label: nil, height: 5)
                 HStack(spacing: 10) {
-                    Text(fans.isEmpty ? "Waiting for fan telemetry" : "\(Int((effort * 100).rounded()))% effort · \(fans.count) fans")
+                    Text(fans.isEmpty ? LocalizedCopy.text("Waiting for fan telemetry") : LocalizedCopy.format("%d%% effort · %d fans", Int((effort * 100).rounded()), fans.count))
                         .macFanBody()
                         .foregroundStyle(Color.macFanPrimary)
                     if let avg = averageRPM, avg > 10 {
-                        RecapMetric(label: "AVG", value: "\(Int(avg)) RPM", tint: .macFanVioletLight)
+                        RecapMetric(label: LocalizedCopy.text("AVG"), value: "\(Int(avg)) RPM", tint: .macFanVioletLight)
                     }
                 }
             }
@@ -258,17 +258,17 @@ private struct ThermalLoadCard: View {
                     Text(rangeTitle).macFanCallout().foregroundStyle(Color.macFanMuted)
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text(isHot ? InsightsEngine.durationText(secondsAbove) : "Clear")
+                    Text(isHot ? InsightsEngine.durationText(secondsAbove) : LocalizedCopy.text("Below threshold"))
                         .macFanDisplayNumber(34)
                         .foregroundStyle(tint)
                         .macFanLiveNumberTransition()
                     if isHot {
-                        RecapMetric(label: "THRESHOLD", value: unit.degreesWithUnit(thresholdCelsius), tint: .macFanAmber)
+                        RecapMetric(label: LocalizedCopy.text("THRESHOLD"), value: unit.degreesWithUnit(thresholdCelsius), tint: .macFanAmber)
                     }
                 }
                 Text(isHot
-                     ? "above Smart threshold · \(rangeTitle)"
-                     : "below Smart threshold · \(rangeTitle)")
+                     ? LocalizedCopy.format("above Smart threshold · %@", rangeTitle)
+                     : LocalizedCopy.format("below Smart threshold · %@", rangeTitle))
                     .macFanBody()
                     .foregroundStyle(Color.macFanPrimary)
 

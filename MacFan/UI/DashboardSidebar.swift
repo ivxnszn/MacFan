@@ -282,7 +282,7 @@ struct DashboardSidebar: View {
                     Image(systemName: "checkmark.shield")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(Color.macFanMint)
-                    Text("Auto on exit · watchdog protected")
+                    Text(LocalizedCopy.text("Auto on exit · safety restore"))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                         .lineLimit(1)
@@ -300,7 +300,7 @@ struct DashboardSidebar: View {
                 .padding(.leading, 2)
 
             if !ready {
-                Text("Why: \(cap.whyMessage)")
+                Text(LocalizedCopy.format("Why: %@", cap.whyMessage))
                     .macFanSubhead()
                     .foregroundStyle(Color.macFanSecondary)
                     .lineLimit(2)
@@ -344,20 +344,21 @@ struct DashboardSidebar: View {
         let sensorCount = model.snapshot.sensors.count
         let fanCount = model.snapshot.fans.count
         let ready = model.capability.canControl
+        let canAttempt = model.capability.canAttemptControl
         let healthTint: Color = ready ? .macFanMint : .macFanAmberLight
         let avgRPM = model.snapshot.averageActualRPM
-        let fanActivity = avgRPM.map { $0 < 1 ? "idle" : "\(Int($0.rounded())) RPM" } ?? "waiting"
+        let fanActivity = avgRPM.map { $0 < 1 ? LocalizedCopy.text("idle") : "\(Int($0.rounded())) RPM" } ?? LocalizedCopy.text("waiting")
 
         return HStack(spacing: 7) {
-            Image(systemName: ready ? "checkmark.shield.fill" : "lock.slash")
+            Image(systemName: ready ? "checkmark.shield.fill" : (canAttempt ? "shield" : "lock.slash"))
                 .macFanCaption()
                 .foregroundStyle(healthTint)
-            Text(ready ? "Ready" : "Read-only")
+            Text(ready ? LocalizedCopy.text("Ready") : model.capability.shortReason)
                 .foregroundStyle(Color.macFanPrimary)
             statusDivider
-            Text("\(sensorCount) sensors")
+            Text(LocalizedCopy.format("%d sensors", sensorCount))
             statusDivider
-            Text("\(fanCount) fans")
+            Text(LocalizedCopy.format("%d fans", fanCount))
             Spacer(minLength: 6)
             Text(fanActivity)
                 .monospacedDigit()
@@ -399,7 +400,7 @@ struct DashboardSidebar: View {
         return HStack(spacing: 5) {
             quickActionButton(
                 icon: "bolt.fill",
-                label: burstActive ? "Stop" : "Burst",
+                label: burstActive ? LocalizedCopy.text("Stop") : LocalizedCopy.text("Burst"),
                 accent: .macFanCoral,
                 disabled: !canControl || hasPending,
                 isActive: burstActive,
@@ -413,7 +414,7 @@ struct DashboardSidebar: View {
             let coolOn = model.keepCoolAtLaunch
             quickActionButton(
                 icon: "snowflake",
-                label: "Cool",
+                label: LocalizedCopy.text("Cool"),
                 accent: .macFanCyan,
                 disabled: hasPending || (!canControl && !coolOn),
                 isActive: coolOn,
@@ -530,11 +531,11 @@ struct DashboardSidebar: View {
 
     private var comfortSubtitle: String {
         if model.keepCoolAtLaunch {
-            return model.capability.canControl
-                ? "On · fans ramp at 80°C, hold 5 min"
-                : "Armed · starts when control is ready"
+            return model.capability.canAttemptControl
+                ? LocalizedCopy.text("On · fans ramp at 80°C, hold 5 min")
+                : LocalizedCopy.text("Armed · starts when control is ready")
         }
-        return "Ramps fans at 80°C, holds 5 min. Stays on across restarts."
+        return LocalizedCopy.text("Ramps fans at 80°C, holds 5 min. Stays on across restarts.")
     }
 
     private var smartBoostCard: some View {
@@ -567,21 +568,21 @@ struct DashboardSidebar: View {
                     .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(selected ? Color.macFanBlue.opacity(0.32) : Color.white.opacity(0.06), lineWidth: selected ? 1 : 0.5) }
                 }
             }
-            .disabled(!model.capability.canControl)
+            .disabled(!model.capability.canAttemptControl)
             .padding(.top, 12)
             Slider(value: $model.smartBoostPolicy.triggerCelsius, in: 60...95, step: 1)
                 .tint(.macFanBlue)
-                .disabled(!model.capability.canControl)
+                .disabled(!model.capability.canAttemptControl)
                 .padding(.top, 10)
-            Text(model.capability.canControl
-                 ? "Arms at \(Int(model.smartBoostPolicy.triggerCelsius))°C, requests Max only while hot, then eases back to Auto \(Int(model.smartBoostPolicy.cooldownHold / 60)) min after it cools \(Int(model.smartBoostPolicy.cooldownDelta))°C."
-                 : "Control required for Smart Boost.")
+            Text(model.capability.canAttemptControl
+                 ? LocalizedCopy.format("Arms at %d°C, requests Max only while hot, then eases back to Auto %d min after it cools %d°C.", Int(model.smartBoostPolicy.triggerCelsius), Int(model.smartBoostPolicy.cooldownHold / 60), Int(model.smartBoostPolicy.cooldownDelta))
+                 : LocalizedCopy.text("Control required for Smart Boost."))
                 .macFanCallout()
                 .lineSpacing(2)
                 .foregroundStyle(Color.macFanSecondary)
                 .padding(.top, 10)
         }
-        .opacity(model.capability.canControl ? 1 : 0.55)
+        .opacity(model.capability.canAttemptControl ? 1 : 0.55)
         .padding(MacFanMetrics.cardPaddingS)
         .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
@@ -864,7 +865,7 @@ struct SidebarModeButton: View {
         .macFanHoverSpecial()
         .disabled(!isEnabled)
         .opacity(isEnabled || isPending ? 1 : 0.48)
-        .accessibilityHint(isEnabled ? mode.subtitle : "Click to attempt control (triggers preflight if needed). Disabled only for expert without unlock, or pending.")
+        .accessibilityHint(isEnabled ? mode.subtitle : LocalizedCopy.text("Click to try control. The hardware check runs only after an explicit request."))
         .help(isEnabled ? mode.subtitle : "Click to try full blast/control. May acquire helper. See status banner for why limited.")
         .accessibilityIdentifier("mode-\(mode.rawValue)")
     }

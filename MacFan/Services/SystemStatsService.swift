@@ -59,10 +59,10 @@ struct SystemUsage: Sendable, Equatable {
 
     var thermalStateTitle: String {
         switch thermalStateRaw {
-        case 1: "Fair"
-        case 2: "Serious"
-        case 3: "Critical"
-        default: "Nominal"
+        case 1: LocalizedCopy.text("Fair")
+        case 2: LocalizedCopy.text("Serious")
+        case 3: LocalizedCopy.text("Critical")
+        default: LocalizedCopy.text("Nominal")
         }
     }
 }

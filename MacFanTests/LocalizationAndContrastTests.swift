@@ -32,6 +32,11 @@ final class LocalizationAndContrastTests: XCTestCase {
         XCTAssertEqual(LocalizedCopy.text("Now"), "Maintenant")
         XCTAssertEqual(LocalizedCopy.text("History"), "Histoire")
         XCTAssertEqual(LocalizedCopy.text("Manual"), "Manuel")
+        XCTAssertEqual(LocalizedCopy.text("Processor Load"), "Charge processeur")
+        XCTAssertEqual(LocalizedCopy.text("Helper unavailable"), "Service indisponible")
+        XCTAssertEqual(LocalizedCopy.text("Below threshold"), "Sous le seuil")
+        XCTAssertEqual(LocalizedCopy.format("%d sensors", 3), "3 capteurs")
+        XCTAssertEqual(LocalizedCopy.format("%d cores active", 8), "8 cœurs actifs")
     }
 
     func testEveryCatalogEntryHasEnglishAndFrench() throws {

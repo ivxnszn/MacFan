@@ -54,8 +54,8 @@ enum InsightsEngine {
             result.append(Insight(
                 id: "uptime",
                 icon: "clock",
-                title: "Uptime \(durationText(uptime))",
-                detail: "Time since the last macOS boot.",
+                title: LocalizedCopy.format("Uptime %@", durationText(uptime)),
+                detail: LocalizedCopy.text("Time since the last macOS boot."),
                 severity: .info
             ))
         }
@@ -151,18 +151,18 @@ enum InsightsEngine {
             return Insight(
                 id: "throttling",
                 icon: "exclamationmark.triangle.fill",
-                title: "macOS is reporting thermal pressure",
-                detail: "The system is limiting performance right now (state: \(thermalStateRaw == 3 ? "Critical" : "Serious")).",
+                title: LocalizedCopy.text("macOS is reporting thermal pressure"),
+                detail: LocalizedCopy.format("The system is limiting performance right now (state: %@).", thermalStateRaw == 3 ? LocalizedCopy.text("Critical") : LocalizedCopy.text("Serious")),
                 severity: .warning
             )
         }
         return Insight(
             id: "throttling",
             icon: "checkmark.seal",
-            title: thermalStateRaw == 1 ? "Mild thermal pressure" : "Thermal pressure nominal",
+            title: thermalStateRaw == 1 ? LocalizedCopy.text("Mild thermal pressure") : LocalizedCopy.text("Thermal pressure nominal"),
             detail: thermalStateRaw == 1
-                ? "macOS reports a fair thermal state; performance is not yet limited."
-                : "macOS reports a nominal thermal state right now.",
+                ? LocalizedCopy.text("macOS reports a fair thermal state; performance is not yet limited.")
+                : LocalizedCopy.text("macOS reports a nominal thermal state right now."),
             severity: thermalStateRaw == 1 ? .notice : .info
         )
     }
@@ -172,14 +172,16 @@ enum InsightsEngine {
             ($0.displayMaximumTemperatureCelsius ?? -.infinity) < ($1.displayMaximumTemperatureCelsius ?? -.infinity)
         }
         guard let peak, let celsius = peak.displayMaximumTemperatureCelsius else { return nil }
-        let time = peak.timestamp.formatted(date: .omitted, time: .shortened)
+        let time = peak.timestamp.formatted(
+            Date.FormatStyle(date: .omitted, time: .shortened).locale(LocalizedCopy.locale)
+        )
         return Insight(
             id: "peak",
             icon: "flame",
-            title: "Peak \(unit.degreesWithUnit(celsius)) at \(time)",
+            title: LocalizedCopy.format("Peak %@ at %@", unit.degreesWithUnit(celsius), time),
             detail: celsius >= hotThresholdCelsius
-                ? "The hottest recorded moment in the last 24 hours crossed the \(unit.degreesWithUnit(hotThresholdCelsius)) line."
-                : "The hottest recorded moment in the last 24 hours stayed under \(unit.degreesWithUnit(hotThresholdCelsius)).",
+                ? LocalizedCopy.format("The hottest recorded moment in the last 24 hours crossed the %@ line.", unit.degreesWithUnit(hotThresholdCelsius))
+                : LocalizedCopy.format("The hottest recorded moment in the last 24 hours stayed under %@.", unit.degreesWithUnit(hotThresholdCelsius)),
             severity: celsius >= hotThresholdCelsius ? .notice : .info
         )
     }
@@ -190,16 +192,16 @@ enum InsightsEngine {
             return Insight(
                 id: "time-above",
                 icon: "thermometer.low",
-                title: "No time above \(unit.degreesWithUnit(hotThresholdCelsius))",
-                detail: "In the recorded last 24 hours the CPU never held \(unit.degreesWithUnit(hotThresholdCelsius)) or more.",
+                title: LocalizedCopy.format("No time above %@", unit.degreesWithUnit(hotThresholdCelsius)),
+                detail: LocalizedCopy.format("In the recorded last 24 hours the CPU never held %@ or more.", unit.degreesWithUnit(hotThresholdCelsius)),
                 severity: .info
             )
         }
         return Insight(
             id: "time-above",
             icon: "thermometer.high",
-            title: "\(durationText(seconds)) above \(unit.degreesWithUnit(hotThresholdCelsius))",
-            detail: "Total recorded time at or above \(unit.degreesWithUnit(hotThresholdCelsius)) in the last 24 hours.",
+            title: LocalizedCopy.format("%@ above %@", durationText(seconds), unit.degreesWithUnit(hotThresholdCelsius)),
+            detail: LocalizedCopy.format("Total recorded time at or above %@ in the last 24 hours.", unit.degreesWithUnit(hotThresholdCelsius)),
             severity: .notice
         )
     }
@@ -212,16 +214,16 @@ enum InsightsEngine {
             return Insight(
                 id: "fan-response",
                 icon: "fanblades",
-                title: "Fans hit near-max \(durationText(delay)) after the spike",
-                detail: "Delay between first crossing \(Int(hotThresholdCelsius))°C and fans reaching 90% of their maximum.",
+                title: LocalizedCopy.format("Fans hit near-max %@ after the spike", durationText(delay)),
+                detail: LocalizedCopy.format("Delay between first crossing %d°C and fans reaching 90%% of their maximum.", Int(hotThresholdCelsius)),
                 severity: delay > 120 ? .notice : .info
             )
         }
         return Insight(
             id: "fan-response",
             icon: "fanblades",
-            title: "No near-maximum fan event observed",
-            detail: "CPU crossed \(Int(hotThresholdCelsius))°C, but recorded fan speed stayed under 90% of maximum. A brief episode may not need full speed.",
+            title: LocalizedCopy.text("No near-maximum fan event observed"),
+            detail: LocalizedCopy.format("CPU crossed %d°C, but recorded fan speed stayed under 90%% of maximum. A brief episode may not need full speed.", Int(hotThresholdCelsius)),
             severity: .info
         )
     }
@@ -241,8 +243,8 @@ enum InsightsEngine {
         return Insight(
             id: "control-time",
             icon: "wind",
-            title: "MacFan controlled the fans for \(durationText(total))",
-            detail: "Recorded time in Smart, Max or Manual mode over the last 24 hours.",
+            title: LocalizedCopy.format("MacFan controlled the fans for %@", durationText(total)),
+            detail: LocalizedCopy.text("Recorded time in Smart, Max or Manual mode over the last 24 hours."),
             severity: .info
         )
     }
@@ -253,8 +255,8 @@ enum InsightsEngine {
         return Insight(
             id: "swap",
             icon: "memorychip",
-            title: String(format: "%.1f GB of swap in use", gigabytes),
-            detail: "Sustained swap use can add background I/O and heat.",
+            title: LocalizedCopy.format("%.1f GB of swap in use", gigabytes),
+            detail: LocalizedCopy.text("Sustained swap use can add background I/O and heat."),
             severity: gigabytes > 4 ? .warning : .notice
         )
     }

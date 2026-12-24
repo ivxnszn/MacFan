@@ -55,7 +55,7 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         case .firmwareLimited:
             LocalizedCopy.text("Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check.")
         case .ready:
-            LocalizedCopy.text("Fan control has passed its hardware preflight. Full tweaking available.")
+            LocalizedCopy.text("Fan control has passed its hardware check. Full control is available.")
         }
     }
 
@@ -71,6 +71,7 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         switch self {
         case .ready: ""
         case .monitoring: LocalizedCopy.text("Checking…")
+        case .firmwareLimited: LocalizedCopy.text("Not checked yet")
         default: LocalizedCopy.text("Monitoring only")
         }
     }
@@ -95,7 +96,7 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
     var whatItMeans: String {
         switch self {
         case .ready:
-            LocalizedCopy.text("Full control (Smart Boost, Max, Expert) is available. Automatic safety restore on quit.")
+            LocalizedCopy.text("Full control (Smart Boost, Max, Manual) is available. Automatic safety restore on quit.")
         case .firmwareLimited:
             LocalizedCopy.text("Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds.")
         default:

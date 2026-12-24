@@ -1,10 +1,21 @@
 import XCTest
 
 final class MacFanUITests: XCTestCase {
-    func testAppLaunchesWithoutAControlHelper() {
+    private func launchApp(popover: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
+        if popover {
+            app.launchEnvironment["MACFAN_UI_TEST_POPOVER"] = "1"
+        }
+        // UI assertions use the English source copy. The argument domain wins
+        // over a French preference left on the machine.
+        app.launchArguments += ["-macfan.language", "english"]
         app.launch()
+        return app
+    }
+
+    func testAppLaunchesWithoutAControlHelper() {
+        let app = launchApp()
         XCTAssertTrue(app.staticTexts["dashboard-title"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["control-status-title"].waitForExistence(timeout: 5))
         let maxButton = app.buttons["mode-max"]
@@ -23,10 +34,7 @@ final class MacFanUITests: XCTestCase {
     }
 
     func testPopoverKeepsPrimaryControlsAndBothFansAboveTheFold() {
-        let app = XCUIApplication()
-        app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
-        app.launchEnvironment["MACFAN_UI_TEST_POPOVER"] = "1"
-        app.launch()
+        let app = launchApp(popover: true)
 
         let window = app.windows["MacFan — Popover Preview"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
@@ -56,9 +64,7 @@ final class MacFanUITests: XCTestCase {
     }
 
     func testDashboardProgressiveDisclosureAndEveryTab() {
-        let app = XCUIApplication()
-        app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
-        app.launch()
+        let app = launchApp()
         XCTAssertTrue(app.staticTexts["dashboard-title"].waitForExistence(timeout: 5))
 
         let cpuDetail = app.buttons["overview-cpu-detail"]
