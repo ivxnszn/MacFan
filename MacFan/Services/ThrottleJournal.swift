@@ -8,6 +8,11 @@ final class ThrottleJournal: ObservableObject {
     @Published private(set) var episodes: [ThrottleEpisode] = []
     private var openEpisode: ThrottleEpisode?
     private var pausedForSleep = false
+    /// Only increases. The 24-hour summary can shrink when an old episode
+    /// leaves the window; a build must not lose slowdown that already happened.
+    private(set) var observedSlowdownSeconds: TimeInterval = 0
+    private var lastObservedAt: Date?
+    private var lastPressured = false
     private let fileURL: URL
 
     init(fileURL: URL = ThrottleJournal.defaultURL) {
@@ -24,17 +29,29 @@ final class ThrottleJournal: ObservableObject {
     }
 
     func pauseForSleep(at date: Date = .now) {
+        if let lastObservedAt, lastPressured {
+            observedSlowdownSeconds += max(0, date.timeIntervalSince(lastObservedAt))
+        }
+        lastObservedAt = nil
+        lastPressured = false
         closeOpenEpisode(at: date)
         pausedForSleep = true
     }
 
     func resumeAfterWake() {
         pausedForSleep = false
+        lastObservedAt = nil
+        lastPressured = false
     }
 
     func observe(thermalStateRaw: Int, at date: Date = .now) {
         guard !pausedForSleep else { return }
+        if let lastObservedAt, lastPressured {
+            observedSlowdownSeconds += max(0, date.timeIntervalSince(lastObservedAt))
+        }
+        lastObservedAt = date
         let pressured = thermalStateRaw >= 2
+        lastPressured = pressured
         if pressured {
             if var open = openEpisode {
                 open.peakStateRaw = max(open.peakStateRaw, thermalStateRaw)

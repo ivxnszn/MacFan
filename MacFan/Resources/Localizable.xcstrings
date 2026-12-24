@@ -10832,6 +10832,38 @@
           }
         }
       }
+    },
+    "Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La surveillance reste active. Max, Smart, Manuel ou Cool Burst peut lancer la vérification matérielle."
+          }
+        }
+      }
+    },
+    "Thermal slowdown recorded for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermal slowdown recorded for %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ralentissement thermique enregistré pendant %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

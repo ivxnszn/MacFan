@@ -45,6 +45,9 @@ final class AppModel: ObservableObject {
     /// Non-nil while a mode request is in flight so the UI can show progress.
     /// Verified hardware writes are legitimately slow (the M-series firmware
     /// unlock alone can take ~10 seconds); the interface must say so.
+    /// Latest measured CPU temperature, including readings the UI treats as
+    /// visually unchanged. Heat alerts must follow this value, not the gated snapshot.
+    @Published private(set) var measuredCPUCelsius: Double?
     @Published private(set) var pendingMode: FanMode?
     @Published private(set) var coolBurstUntil: Date?
     /// "Keep cool" preference: when set, MacFan re-arms comfort cooling
@@ -349,6 +352,7 @@ final class AppModel: ObservableObject {
         lastTelemetryTimestamp = nextSnapshot.timestamp
         sensorSession.observe(nextSnapshot.sensors, at: nextSnapshot.timestamp)
         measurementSerial &+= 1
+        measuredCPUCelsius = nextSnapshot.displayTemperature?.celsius
         if !snapshot.isVisuallyEquivalent(to: nextSnapshot) {
             snapshot = nextSnapshot
         }
@@ -393,7 +397,7 @@ final class AppModel: ObservableObject {
         let cpu = snapshot.displayTemperature?.celsius
         let fans = snapshot.fans
         let rpm = fans.isEmpty ? nil : fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)
-        let slowed = throttleJournal.slowedSeconds
+        let slowed = throttleJournal.observedSlowdownSeconds
         let summary = throttleJournal.summary
         let thermalTitle = ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: thermalRaw)
         Task.detached(priority: .utility) {
@@ -694,7 +698,7 @@ final class AppModel: ObservableObject {
     }
 
     func unlockExpert() {
-        guard capability.canControl else {
+        guard capability.canAttemptControl else {
             presentToast(capability.detail)
             return
         }

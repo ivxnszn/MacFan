@@ -81,7 +81,7 @@ enum CoderDiagnostics {
             return LocalizedCopy.text("No thermal slowdown recorded")
         }
         return String(
-            format: LocalizedCopy.text("Your build was slowed for %@"),
+            format: LocalizedCopy.text("Thermal slowdown recorded for %@"),
             durationText(slowedSeconds)
         )
     }

@@ -43,6 +43,7 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertFalse(CoderDiagnostics.isBuildProcess("Safari"))
         XCTAssertEqual(CoderDiagnostics.durationText(160), "2 min 40 s")
         XCTAssertTrue(CoderDiagnostics.throttleSummary(slowedSeconds: 160).contains("2 min 40 s"))
+        XCTAssertTrue(CoderDiagnostics.throttleSummary(slowedSeconds: 160).contains("Thermal slowdown"))
     }
 
     func testEnergyUsesTheChangeBetweenSamples() {

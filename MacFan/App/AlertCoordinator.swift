@@ -34,7 +34,7 @@ final class AlertCoordinator {
     private func evaluate() {
         // Feeding nil temperature disables the heat path (and its state)
         // without touching control-loss tracking.
-        let temperature = settings.alertsEnabled ? model.snapshot.displayTemperature?.celsius : nil
+        let temperature = settings.alertsEnabled ? model.measuredCPUCelsius : nil
         let events = engine.update(
             temperature: temperature,
             capability: model.capability,
