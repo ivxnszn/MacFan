@@ -33,12 +33,14 @@ struct IslandCanvas: View {
     var animated: Bool
     var displayHeight: CGFloat = CGFloat(IslandEngine.height * IslandEngine.pixelScale)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var mood = 0
+    @State private var typed = ""
 
     var body: some View {
         let motionOff = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || !animated
         TimelineView(.animation(minimumInterval: motionOff ? 60 : 0.125, paused: motionOff)) { context in
             let frame = motionOff ? 0 : Int(context.date.timeIntervalSinceReferenceDate * 8)
-            let image = IslandImage.nsImage(from: IslandEngine.render(state, frame: frame))
+            let image = IslandImage.nsImage(from: IslandEngine.render(drawnState, frame: frame))
             Image(nsImage: image)
                 .interpolation(.none)
                 .resizable()
@@ -48,7 +50,38 @@ struct IslandCanvas: View {
                 )
                 .clipped()
                 .accessibilityLabel(accessibilityText)
+                .overlay(alignment: .bottom) {
+                    if IslandSecrets.isElevenEleven(context.date) || IslandSecrets.matchesKeyboardCode(typed) {
+                        Text("The salamander noticed.")
+                            .macFanCaption()
+                            .foregroundStyle(Color.macFanSecondary)
+                            .padding(.bottom, 4)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .onTapGesture {
+                    mood = IslandSecrets.nextMood(mood)
+                    IslandEncounterJournal.record("salamander")
+                }
+                .focusable()
+                .onKeyPress { press in
+                    let letters = press.characters.filter(\.isLetter)
+                    guard !letters.isEmpty else { return .ignored }
+                    typed.append(contentsOf: letters)
+                    if typed.count > 16 { typed.removeFirst(typed.count - 16) }
+                    if IslandSecrets.matchesKeyboardCode(typed) {
+                        IslandEncounterJournal.record("keyboard")
+                        mood = 2
+                    }
+                    return .handled
+                }
         }
+    }
+
+    private var drawnState: IslandEngine.State {
+        var drawn = state
+        drawn.salamanderMood = mood
+        return drawn
     }
 
     private var accessibilityText: String {

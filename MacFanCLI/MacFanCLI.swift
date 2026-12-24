@@ -23,12 +23,16 @@ enum MacFanCLI {
             printJSON(profile(from: report))
             return
         }
+        if args.contains("--salamander") {
+            print("The salamander kept the fans honest.")
+            return
+        }
         let cpu = report.cpuCelsius.map { String(format: "%.0f°C", $0) } ?? "—"
         print("MacFan \(cpu) · \(report.thermalState) · \(report.throttleSummary)")
     }
 
     private static let help = """
-    macfan [--json] [--profile] [mcp]
+    macfan [--json] [--profile] [--salamander] [mcp]
       --json      Print the versioned local status document.
       --profile   Print a hardware profile with no personal data.
       mcp         Run a read-only stdio MCP server. Fan control is never exposed.

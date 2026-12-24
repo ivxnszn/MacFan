@@ -10,6 +10,7 @@
 		016F566ADD4C000D08F4715C /* MacFanUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5BE924E18340DA0CB525D54 /* MacFanUITests.swift */; };
 		0475ADD35A2B1274EAE12D5B /* IslandCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D0074E13EA2030C150AF6B1 /* IslandCanvas.swift */; };
 		07D3C2A66E6A4D6866E72001 /* BatteryTelemetryRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE0E998725D29A7A0906FAB7 /* BatteryTelemetryRules.swift */; };
+		0D5A3B1194800048E5EC378B /* IslandSecrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E994CDC731586D00E9FE94DD /* IslandSecrets.swift */; };
 		1002C43C4CD22A5B43B30931 /* SystemStatsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6550738067A836BC7A00D46C /* SystemStatsService.swift */; };
 		10B0ECBB89B742666BB45F12 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D14623F1C015FA820251190 /* L10n.swift */; };
 		1446DBB70C951A33D77F6C03 /* LocalizedCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D6F8528C4C68A4193F57B6 /* LocalizedCopy.swift */; };
@@ -61,6 +62,7 @@
 		A03BDB104E26D6014B92CA8C /* AppModelControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C0C0C8D56EB7DB4F5C8BA12 /* AppModelControlTests.swift */; };
 		A5B2C0255A002580F7173198 /* ReliabilityRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0932DF669EFC2AEAA7497D3 /* ReliabilityRules.swift */; };
 		AABC4144F6B312A501C4CFEB /* ThrottleJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50AC9243AF8F5B21AE8B001 /* ThrottleJournal.swift */; };
+		AED04AAE66559E206B47EBE9 /* IslandSecrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E994CDC731586D00E9FE94DD /* IslandSecrets.swift */; };
 		B1B0FACEBDB27BB76DFB0953 /* AlertCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 802401F7B48C07A0E90E2865 /* AlertCoordinator.swift */; };
 		BD0997868C9C33C723DC9446 /* DashboardSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8BC2BEEB5EE00C8CD1277B /* DashboardSidebar.swift */; };
 		BF7A8B179A1D64F092C1FBDF /* ReliabilityRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0932DF669EFC2AEAA7497D3 /* ReliabilityRules.swift */; };
@@ -173,6 +175,7 @@
 		E44AF9C562F3B1089262B794 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		E74C01F32370E826CF098C88 /* MacFanTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacFanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E8BDFAB37FFE2436714E993B /* ThermalModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThermalModels.swift; sourceTree = "<group>"; };
+		E994CDC731586D00E9FE94DD /* IslandSecrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandSecrets.swift; sourceTree = "<group>"; };
 		EABF405C37E5EBBF7E4AA319 /* HistoryGaps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryGaps.swift; sourceTree = "<group>"; };
 		F50AC9243AF8F5B21AE8B001 /* ThrottleJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThrottleJournal.swift; sourceTree = "<group>"; };
 		F5BE924E18340DA0CB525D54 /* MacFanUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFanUITests.swift; sourceTree = "<group>"; };
@@ -263,6 +266,7 @@
 				EABF405C37E5EBBF7E4AA319 /* HistoryGaps.swift */,
 				D987B6EC32CB85D33C92D8A7 /* InsightsEngine.swift */,
 				D311A63BB41D1C3667C190B4 /* IslandEngine.swift */,
+				E994CDC731586D00E9FE94DD /* IslandSecrets.swift */,
 				21D6F8528C4C68A4193F57B6 /* LocalizedCopy.swift */,
 				543AAB32FC0DE7934A884401 /* MacFanStatusStore.swift */,
 				4225101AEB6331D71756E859 /* MacModelCatalog.swift */,
@@ -548,6 +552,7 @@
 				3682B25EEE43773BB38B014E /* InsightsView.swift in Sources */,
 				0475ADD35A2B1274EAE12D5B /* IslandCanvas.swift in Sources */,
 				7AA7F261ED5712649CCD1585 /* IslandEngine.swift in Sources */,
+				AED04AAE66559E206B47EBE9 /* IslandSecrets.swift in Sources */,
 				10B0ECBB89B742666BB45F12 /* L10n.swift in Sources */,
 				4EAFA3ADADE5D81D4D2FACD4 /* LiveModuleDetailPage.swift in Sources */,
 				2E8F0EAA40468DB966EC6766 /* LocalizedCopy.swift in Sources */,
@@ -585,6 +590,7 @@
 				FEA7BA2C2A585EA859A4F693 /* HistoryGaps.swift in Sources */,
 				30482B5FD0CA44E2A979A038 /* InsightsEngine.swift in Sources */,
 				830F0351C2396E4805826409 /* IslandEngine.swift in Sources */,
+				0D5A3B1194800048E5EC378B /* IslandSecrets.swift in Sources */,
 				E9CF8DAA860DB39AEF710150 /* LocalizedCopy.swift in Sources */,
 				74695150660103AC52CF3700 /* MacFanCLI.swift in Sources */,
 				E55B9F8047A3672C477E5F09 /* MacFanStatusStore.swift in Sources */,
