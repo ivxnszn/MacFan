@@ -299,7 +299,7 @@ private struct SMCDiscovery: Sendable {
         )
     }
 
-    private static func sensorName(for key: String) -> String {
+    static func sensorName(for key: String) -> String {
         if key == "TRDX" || key.hasPrefix("TG") || key.hasPrefix("Tg") { return LocalizedCopy.text("GPU thermal") }
         if key.hasPrefix("TP") || key.hasPrefix("Tp") || key.hasPrefix("TC") || key.hasPrefix("Te") { return LocalizedCopy.text("CPU thermal") }
         if key.hasPrefix("TB") { return LocalizedCopy.text("Battery") }
@@ -356,7 +356,7 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
         let sensors = sensorDescs.compactMap { descriptor -> SensorReading? in
             guard let temperature = try? connection.readTemperature(key: descriptor.key),
                   (-10...130).contains(temperature) else { return nil }
-            return SensorReading(key: descriptor.key, name: descriptor.name, celsius: temperature)
+            return SensorReading(key: descriptor.key, name: SMCDiscovery.sensorName(for: descriptor.key), celsius: temperature)
         }
 
         let fans = fanDescs.compactMap { descriptor -> FanReading? in

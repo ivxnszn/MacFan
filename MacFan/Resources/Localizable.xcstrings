@@ -385,6 +385,22 @@
         }
       }
     },
+    "Above Smart for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Above Smart for %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au-dessus de Smart pendant %@"
+          }
+        }
+      }
+    },
     "Above Smart for \\(InsightsEngine.durationText(seconds))": {
       "localizations": {
         "en": {
@@ -3537,6 +3553,22 @@
         }
       }
     },
+    "Fan response %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan response %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse ventilateur %@"
+          }
+        }
+      }
+    },
     "Fan response \\(InsightsEngine.durationText(fanResponse.seconds))": {
       "localizations": {
         "en": {
@@ -3853,6 +3885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Limité par le firmware"
+          }
+        }
+      }
+    },
+    "Fix: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correctif : %@"
           }
         }
       }
@@ -5857,6 +5905,22 @@
         }
       }
     },
+    "Manual curve released — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual curve released — %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Courbe manuelle relâchée — %@"
+          }
+        }
+      }
+    },
     "Manual curve released — \\(message)": {
       "localizations": {
         "en": {
@@ -5884,7 +5948,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Courbe manuelle relâchée — la télémétrie de température fiable a été perdue"
+            "value": "Courbe manuelle relâchée — la mesure de température fiable a été perdue"
           }
         }
       }
@@ -6097,6 +6161,22 @@
         }
       }
     },
+    "Monitor only. %@. Fix: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitor only. %@. Fix: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surveillance seule. %@. Correctif : %@"
+          }
+        }
+      }
+    },
     "Monitor only. \\(model.capability.whyMessage). Fix: \\(model.capability.howToFix)": {
       "localizations": {
         "en": {
@@ -6109,6 +6189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Surveillance seule. \\(model.capability.whyMessage). Correction : \\(model.capability.howToFix)"
+          }
+        }
+      }
+    },
+    "Monitor only: %@. %@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitor only: %@. %@. %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surveillance seule : %@. %@. %@."
           }
         }
       }
@@ -6769,6 +6865,22 @@
         }
       }
     },
+    "Not checked yet — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet — %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore vérifié — %@"
+          }
+        }
+      }
+    },
     "Not connected": {
       "localizations": {
         "en": {
@@ -7133,6 +7245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "PIC"
+          }
+        }
+      }
+    },
+    "Peak %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pic %@"
           }
         }
       }
@@ -8812,7 +8940,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Smart Boost relâché — la télémétrie de température a été perdue"
+            "value": "Smart Boost relâché — la mesure de température a été perdue"
           }
         }
       }
@@ -10029,6 +10157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seuil"
+          }
+        }
+      }
+    },
+    "Threshold %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Threshold %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seuil %@"
           }
         }
       }

@@ -622,7 +622,11 @@ final class AppModel: ObservableObject {
             } else if context.hadVerifiedControl {
                 presentToast(LocalizedCopy.text("Auto requested — the helper is confirming the return to macOS"))
             } else {
-                presentToast(LocalizedCopy.format("Monitoring only — %@", capability.whyMessage))
+                if capability.canAttemptControl {
+                    presentToast(LocalizedCopy.format("Not checked yet — %@", capability.whyMessage))
+                } else {
+                    presentToast(LocalizedCopy.format("Monitoring only — %@", capability.whyMessage))
+                }
             }
         }
     }
@@ -1117,7 +1121,7 @@ final class AppModel: ObservableObject {
         case .unavailable(let nextCapability, let message):
             await failSafeAfterControlFailure(
                 capability: nextCapability,
-                message: "Manual curve released — \(message)",
+                message: LocalizedCopy.format("Manual curve released — %@", message),
                 expectedGeneration: expectedGeneration
             )
         }
@@ -1139,7 +1143,7 @@ final class AppModel: ObservableObject {
         )
         await performSystemRestore(context)
         guard context.generation == controlRequestGeneration else { return }
-        presentToast(message)
+        presentToast(LocalizedCopy.text(message))
     }
 
     private func expertTargets() -> [Int: Double] {

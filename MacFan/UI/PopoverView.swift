@@ -379,7 +379,7 @@ struct PopoverView: View {
                     .foregroundStyle(Color.macFanSecondary)
                     .lineLimit(1)
                 if !model.capability.howToFix.isEmpty {
-                    Text("Fix: \(model.capability.howToFix)")
+                    Text(LocalizedCopy.format("Fix: %@", model.capability.howToFix))
                         .macFanCaption()
                         .foregroundStyle(Color.macFanSecondary)
                         .lineLimit(2)
@@ -392,8 +392,12 @@ struct PopoverView: View {
             .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
         }
         .buttonStyle(MacFanPressableStyle())
-        .help("Monitor only: \(model.capability.whyMessage). \(model.capability.whatItMeans). \(model.capability.howToFix)")
-        .accessibilityLabel("Monitor only. \(model.capability.whyMessage). Fix: \(model.capability.howToFix)")
+        .help(model.capability.canAttemptControl
+              ? "\(model.capability.whyMessage) \(model.capability.whatItMeans) \(model.capability.howToFix)"
+              : LocalizedCopy.format("Monitor only: %@. %@. %@", model.capability.whyMessage, model.capability.whatItMeans, model.capability.howToFix))
+        .accessibilityLabel(model.capability.canAttemptControl
+              ? "\(model.capability.shortReason). \(model.capability.whyMessage). \(model.capability.howToFix)"
+              : LocalizedCopy.format("Monitor only. %@. Fix: %@", model.capability.whyMessage, model.capability.howToFix))
     }
 
     private var modeSelector: some View {
@@ -680,13 +684,14 @@ struct PopoverView: View {
     private var thermalDelta: Double? {
         guard let current = temperature,
               let previous = model.thermalTrail.first?.displayTemperatureCelsius else { return nil }
-        return current - previous
+        return settings.temperatureUnit.convertDelta(current - previous)
     }
 
     private var thermalTrendText: String {
         guard let delta = thermalDelta, trailDuration >= 60 else { return LocalizedCopy.text("Collecting trend") }
         let minutes = max(1, Int((trailDuration / 60).rounded()))
-        if abs(delta) < 1.5 { return LocalizedCopy.format("Steady · %d min", minutes) }
+        let steadyThreshold = settings.temperatureUnit.convertDelta(1.5)
+        if abs(delta) < steadyThreshold { return LocalizedCopy.format("Steady · %d min", minutes) }
         return LocalizedCopy.format("%d° %@ · %d min", Int(abs(delta).rounded()), LocalizedCopy.text(delta > 0 ? "warmer" : "cooler"), minutes)
     }
 

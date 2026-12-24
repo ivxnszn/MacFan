@@ -350,8 +350,10 @@ struct InlineOverviewInsights: View {
         if let peak, let temperature = peak.displayMaximumTemperatureCelsius {
             OverviewInsightChip(
                 icon: "thermometer.high",
-                title: "Peak \(temperatureUnit.degreesWithUnit(temperature))",
-                detail: peak.timestamp.formatted(date: .omitted, time: .shortened),
+                title: LocalizedCopy.format("Peak %@", temperatureUnit.degreesWithUnit(temperature)),
+                detail: peak.timestamp.formatted(
+                    Date.FormatStyle(date: .omitted, time: .shortened).locale(LocalizedCopy.locale)
+                ),
                 tint: ThermalPalette.band(for: temperature).color
             ) { onSelect(peak) }
         }
@@ -363,8 +365,8 @@ struct InlineOverviewInsights: View {
         )
         OverviewInsightChip(
             icon: seconds > 0 ? "flame.fill" : "checkmark.seal.fill",
-            title: seconds > 0 ? "Above Smart for \(InsightsEngine.durationText(seconds))" : "Below Smart threshold",
-            detail: "Threshold \(temperatureUnit.degreesWithUnit(thresholdCelsius))",
+            title: seconds > 0 ? LocalizedCopy.format("Above Smart for %@", InsightsEngine.durationText(seconds)) : LocalizedCopy.text("Below Smart threshold"),
+            detail: LocalizedCopy.format("Threshold %@", temperatureUnit.degreesWithUnit(thresholdCelsius)),
             tint: seconds > 0 ? .macFanAmber : .macFanMint
         ) {
             if let firstHotSample { onSelect(firstHotSample) }
@@ -373,22 +375,22 @@ struct InlineOverviewInsights: View {
         if let fanResponse {
             OverviewInsightChip(
                 icon: "fanblades.fill",
-                title: "Fan response \(InsightsEngine.durationText(fanResponse.seconds))",
-                detail: "Reached 90% of maximum",
+                title: LocalizedCopy.format("Fan response %@", InsightsEngine.durationText(fanResponse.seconds)),
+                detail: LocalizedCopy.text("Reached 90% of maximum"),
                 tint: .macFanVioletLight
             ) { onSelect(fanResponse.response) }
         } else if firstHotSample != nil {
             OverviewInsightChip(
                 icon: "waveform.path.ecg",
-                title: "No near-maximum response observed",
-                detail: "The elevated episode may have been brief",
+                title: LocalizedCopy.text("No near-maximum response observed"),
+                detail: LocalizedCopy.text("The elevated episode may have been brief"),
                 tint: .macFanBlue
             ) { if let sample = history.last { onSelect(sample) } }
         } else {
             OverviewInsightChip(
                 icon: "checkmark.seal.fill",
-                title: "No elevated episode",
-                detail: "CPU stayed below the Smart threshold",
+                title: LocalizedCopy.text("No elevated episode"),
+                detail: LocalizedCopy.text("CPU stayed below the Smart threshold"),
                 tint: .macFanMint
             ) { if let sample = history.last { onSelect(sample) } }
         }
