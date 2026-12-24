@@ -66,8 +66,10 @@ struct CoderDiagnosticsView: View {
                             Spacer()
                             Button("Open") { open(port) }
                                 .accessibilityIdentifier("coder-port-open-\(port.port)")
+                                .accessibilityLabel("Open port \(port.port) in the browser")
                             Button("Stop") { pendingPort = port }
                                 .accessibilityIdentifier("coder-port-stop-\(port.port)")
+                                .accessibilityLabel("Stop \(port.processName) on port \(port.port)")
                         }
                     }
                 }
@@ -90,6 +92,7 @@ struct CoderDiagnosticsView: View {
             }
             .macFanCard(padding: 14, radius: 14)
         }
+        .accessibilityIdentifier("coder-diagnostics")
         .confirmationDialog(
             "Stop this process?",
             isPresented: Binding(get: { pendingPort != nil }, set: { if !$0 { pendingPort = nil } }),
