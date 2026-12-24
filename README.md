@@ -96,7 +96,7 @@ macfan --profile
 macfan mcp
 ```
 
-`macfan mcp` is a read-only stdio server. `Scripts/claude-statusline.sh` is a one-line status example. Hardware checks that need a real Mac are listed in [docs/OWNER_CHECKLIST.md](docs/OWNER_CHECKLIST.md).
+`macfan mcp` is a read-only stdio server. `Scripts/claude-statusline.sh` is a one-line status example. Hardware checks that need a real Mac are listed in [docs/OWNER_CHECKLIST.md](docs/OWNER_CHECKLIST.md). To contribute a model profile, follow [docs/PROFILES.md](docs/PROFILES.md).
 
 ## Project status
 

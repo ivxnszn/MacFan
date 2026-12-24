@@ -83,4 +83,19 @@ final class CoderDiagnosticsTests: XCTestCase {
         bad.sensors.append(.init(key: "TCMz", name: "CPU again"))
         XCTAssertFalse(MacHardwareProfile.validate(bad))
     }
+
+    func testCommittedHardwareProfilesMatchTheSchema() throws {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Profiles")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
+        XCTAssertFalse(files.isEmpty)
+        for file in files {
+            let profile = try JSONDecoder().decode(MacHardwareProfile.self, from: Data(contentsOf: file))
+            XCTAssertTrue(MacHardwareProfile.validate(profile), file.lastPathComponent)
+        }
+    }
 }

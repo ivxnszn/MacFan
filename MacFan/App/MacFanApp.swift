@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import CoreText
 import SwiftUI
 
 /// One global listener so arrival haptics fire exactly once per state change,
@@ -48,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        registerJerseyFont()
         dashboardController = DashboardWindowController(model: model, settings: settings)
         settingsController = SettingsWindowController(model: model, settings: settings)
         statusController = StatusItemController(model: model, settings: settings) { [weak self] tab in
@@ -101,6 +103,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSEvent.removeMonitor(secretKeyMonitor)
             self.secretKeyMonitor = nil
         }
+    }
+
+    private func registerJerseyFont() {
+        guard let url = Bundle.main.url(forResource: "Jersey10-Regular", withExtension: "ttf") else { return }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
     }
 
     /// The island caption is a secret, so the code must work without first

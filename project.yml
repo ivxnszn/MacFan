@@ -33,6 +33,7 @@ targets:
         CFBundleLocalizations:
           - en
           - fr
+        ATSApplicationFontsPath: Fonts
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.macfan
