@@ -69,8 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 queue: .main
             ) { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    guard CoolBurstRequest.consume() else { return }
-                    self?.model.startCoolBurst()
+                    guard let self, self.model.pendingMode == nil, CoolBurstRequest.consume() else { return }
+                    self.model.startCoolBurst()
                 }
             }
         )
@@ -80,8 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard CoolBurstRequest.consume() else { return }
-                self?.model.startCoolBurst()
+                guard let self, self.model.pendingMode == nil, CoolBurstRequest.consume() else { return }
+                self.model.startCoolBurst()
             }
         }
         // UI fixtures must be deterministic even when a developer's normal

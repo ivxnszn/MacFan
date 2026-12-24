@@ -65,7 +65,6 @@ final class ThrottleJournal: ObservableObject {
 final class BuildReplayDetector: ObservableObject {
     @Published private(set) var builds: [BuildReplay] = []
     private var open: BuildReplay?
-    private var energyAtStart: UInt64 = 0
 
     func observe(samples: [ProcessEnergySample], cpuCelsius: Double?, slowedSeconds: TimeInterval, at date: Date = .now) {
         let builders = samples.filter { CoderDiagnostics.isBuildProcess($0.name) }
@@ -85,10 +84,9 @@ final class BuildReplayDetector: ObservableObject {
             if let cpuCelsius {
                 current.peakCelsius = max(current.peakCelsius ?? cpuCelsius, cpuCelsius)
             }
-            current.energyNanojoules = energy >= energyAtStart ? energy - energyAtStart : energy
+            current.energyNanojoules = (current.energyNanojoules ?? 0) + energy
             open = current
         } else {
-            energyAtStart = energy
             open = BuildReplay(
                 startedAt: date,
                 endedAt: nil,

@@ -333,7 +333,7 @@ final class AppModel: ObservableObject {
         enqueueHistoryRecord(for: nextSnapshot)
         requestVisibleHistoryReloads(force: false)
         refreshCoderDiagnostics(snapshot: nextSnapshot)
-        if CoolBurstRequest.consume() {
+        if pendingMode == nil, CoolBurstRequest.consume() {
             startCoolBurst()
         }
     }
