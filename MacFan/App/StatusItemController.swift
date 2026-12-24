@@ -61,7 +61,7 @@ final class StatusItemController: NSObject {
                 self?.onShowDashboard(tab)
             }, onShowSettings: { [weak self] in
                 self?.popover.performClose(nil)
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                SettingsOpener.show()
             }, onQuit: { [weak self] in
                 self?.popover.performClose(nil)
                 NSApp.terminate(nil)
@@ -100,14 +100,17 @@ final class StatusItemController: NSObject {
             let rpm = fans.isEmpty ? "—" : "\(Int((fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)).rounded()))"
             title = " \(temperature) · \(rpm)"
         }
-        // The rounded degree rarely changes between ticks; skip the
-        // status-bar redraw when nothing the user can see moved.
-        guard title != lastStatusTitle || capability != lastCapability else { return }
-        lastStatusTitle = title
-        lastCapability = capability
-        button.title = title
-        button.toolTip = "MacFan · \(mode.uiTitle) · \(capability.title) (\(capability.shortReason)) · Option-click for Cool Burst (needs control)"
-        button.setAccessibilityValue("\(temperature), \(mode.uiTitle) mode, \(capability.title)")
+        let tooltip = "MacFan · \(temperature) · \(mode.uiTitle) · \(capability.title) (\(capability.shortReason)) · Option-click for Cool Burst (needs control)"
+        let accessibility = "\(temperature), \(mode.uiTitle) mode, \(capability.title)"
+        // Icon-only mode still has to refresh the tooltip and VoiceOver value
+        // when the temperature or capability changes.
+        if title != lastStatusTitle || capability != lastCapability {
+            lastStatusTitle = title
+            lastCapability = capability
+            button.title = title
+        }
+        button.toolTip = tooltip
+        button.setAccessibilityValue(accessibility)
     }
 
     private func showPopover() {

@@ -217,6 +217,10 @@ actor HistoryStore {
     func samples(for range: HistoryRange, now: Date = .now) -> [TelemetrySample] {
         guard database != nil else { return [] }
         let lowerBound = now.addingTimeInterval(-range.interval).timeIntervalSince1970
+        let rawWindowStart = HistoryQueryBounds.rawWindowStart(
+            now: now,
+            rawRetention: HistoryRange.day.interval
+        ).timeIntervalSince1970
         let bucket = range.displayBucketSeconds
         let rawSQL = rawQuery(bucket: bucket)
         let tierTable: String? = switch range {
@@ -238,10 +242,96 @@ actor HistoryStore {
 
         guard let statement = getOrPrepareStatement(sql) else { return [] }
         sqlite3_reset(statement) // safe reuse
-        sqlite3_bind_double(statement, 1, lowerBound)
-        if tierTable != nil { sqlite3_bind_double(statement, 2, lowerBound) }
+        if tierTable != nil {
+            sqlite3_bind_double(statement, 1, lowerBound)
+            sqlite3_bind_double(statement, 2, rawWindowStart)
+            sqlite3_bind_double(statement, 3, max(lowerBound, rawWindowStart))
+        } else {
+            sqlite3_bind_double(statement, 1, lowerBound)
+        }
 
-        return decodeSamples(from: statement)
+        return mergeDuplicateBuckets(decodeSamples(from: statement))
+    }
+
+    /// UNION ALL can still emit the same display timestamp from a rolled tier
+    /// and the raw 24 h window. Charts must see one bucket, with peaks kept.
+    private func mergeDuplicateBuckets(_ samples: [TelemetrySample]) -> [TelemetrySample] {
+        var merged: [TelemetrySample] = []
+        for sample in samples {
+            guard let last = merged.last, last.timestamp == sample.timestamp else {
+                merged.append(sample)
+                continue
+            }
+            merged[merged.count - 1] = TelemetrySample(
+                timestamp: last.timestamp,
+                hottestCelsius: average(last.hottestCelsius, sample.hottestCelsius),
+                cpuCelsius: average(last.cpuCelsius, sample.cpuCelsius),
+                gpuCelsius: average(last.gpuCelsius, sample.gpuCelsius),
+                averageActualRPM: average(last.averageActualRPM, sample.averageActualRPM),
+                averageFirmwareTargetRPM: average(last.averageFirmwareTargetRPM, sample.averageFirmwareTargetRPM),
+                minCelsius: minOptional(last.minCelsius, sample.minCelsius),
+                maxCelsius: maxOptional(last.maxCelsius, sample.maxCelsius),
+                minCPUCelsius: minOptional(last.minCPUCelsius, sample.minCPUCelsius),
+                maxCPUCelsius: maxOptional(last.maxCPUCelsius, sample.maxCPUCelsius),
+                minRPM: minOptional(last.minRPM, sample.minRPM),
+                maxRPM: maxOptional(last.maxRPM, sample.maxRPM),
+                recordedCoverageSeconds: sumOptional(last.recordedCoverageSeconds, sample.recordedCoverageSeconds),
+                modeDurations: mergeDurations(last.modeDurations, sample.modeDurations),
+                thermalBandDurations: mergeDurations(last.thermalBandDurations, sample.thermalBandDurations),
+                averageMacFanTargetRPM: average(last.averageMacFanTargetRPM, sample.averageMacFanTargetRPM),
+                mode: sample.mode,
+                capability: sample.capability
+            )
+        }
+        return merged
+    }
+
+    private func average(_ lhs: Double?, _ rhs: Double?) -> Double? {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?): return (lhs + rhs) / 2
+        case let (lhs?, nil): return lhs
+        case let (nil, rhs?): return rhs
+        default: return nil
+        }
+    }
+
+    private func minOptional(_ lhs: Double?, _ rhs: Double?) -> Double? {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?): return min(lhs, rhs)
+        case let (lhs?, nil): return lhs
+        case let (nil, rhs?): return rhs
+        default: return nil
+        }
+    }
+
+    private func maxOptional(_ lhs: Double?, _ rhs: Double?) -> Double? {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?): return max(lhs, rhs)
+        case let (lhs?, nil): return lhs
+        case let (nil, rhs?): return rhs
+        default: return nil
+        }
+    }
+
+    private func sumOptional(_ lhs: Double?, _ rhs: Double?) -> Double? {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?): return lhs + rhs
+        case let (lhs?, nil): return lhs
+        case let (nil, rhs?): return rhs
+        default: return nil
+        }
+    }
+
+    private func mergeDurations<Key: Hashable>(
+        _ lhs: [Key: TimeInterval]?,
+        _ rhs: [Key: TimeInterval]?
+    ) -> [Key: TimeInterval]? {
+        guard lhs != nil || rhs != nil else { return nil }
+        var result = lhs ?? [:]
+        for (key, value) in rhs ?? [:] {
+            result[key, default: 0] += value
+        }
+        return result
     }
 
     /// Returns exactly the most recent 90 minutes, bucketed into approximately
@@ -573,7 +663,7 @@ actor HistoryStore {
                    SUM(band_muted_seconds), SUM(band_cool_seconds), SUM(band_indigo_seconds),
                    SUM(band_violet_seconds), SUM(band_amber_seconds), SUM(band_hot_seconds)
               FROM \(table)
-             WHERE bucket >= ?
+             WHERE bucket >= ? AND bucket < ?
              GROUP BY CAST(bucket / \(displayBucket) AS INTEGER)
         """
     }

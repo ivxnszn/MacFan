@@ -128,6 +128,9 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
         }
         connection.exportedInterface = interface
         connection.exportedObject = session
+        if #available(macOS 13.0, *) {
+            connection.setCodeSigningRequirement("identifier \"local.macfan\"")
+        }
         connection.invalidationHandler = { [weak self] in self?.sessionEnded(sessionID) }
         connection.interruptionHandler = { [weak self] in self?.sessionEnded(sessionID) }
         controlQueue.sync { connections[sessionID] = connection }
@@ -260,6 +263,7 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
 
                 try hardware.apply(targets: requested)
                 self.lease.activate(sessionID: sessionID)
+                self.refreshWatchdogCadence()
                 self.activeTargets = requested
                 if mode == "max" {
                     self.preflightPassed = true
@@ -323,9 +327,12 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
             hardware = opened
             restored = opened.restoreSystem()
         } else {
-            // With no open/manual SMC session there is nothing helper-owned to
-            // retain. Firmware also reclaims control when the connection dies.
-            restored = !hadActiveOverride
+            // Reopening the SMC failed. Success is allowed only when nothing
+            // was owed: no live override and no restore still pending.
+            restored = RestoreConfirmation.succeededWithoutHardware(
+                hadActiveOverride: hadActiveOverride,
+                restorePending: restorePending
+            )
         }
         if restored {
             restorePending = false
@@ -338,23 +345,38 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
             hardware = nil
         }
         helperLog.notice("restore System reason=\(reason, privacy: .public) confirmed=\(restored)")
+        refreshWatchdogCadence()
         return restored
     }
 
     private func startWatchdog() {
+        scheduleWatchdog(interval: 1)
+    }
+
+    private func scheduleWatchdog(interval: TimeInterval) {
+        watchdog?.cancel()
         let timer = DispatchSource.makeTimerSource(queue: controlQueue)
-        timer.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(100))
+        timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(100))
         timer.setEventHandler { [weak self] in self?.watchdogTick() }
         watchdog = timer
         timer.resume()
     }
 
+    private func refreshWatchdogCadence() {
+        let needsFastTick = lease.hasActiveOverride || restorePending
+        scheduleWatchdog(interval: needsFastTick ? 1 : 15)
+    }
+
     private func watchdogTick() {
         if restorePending {
             _ = restoreLocked(reason: "retry pending Auto restore")
+            refreshWatchdogCadence()
             return
         }
-        guard lease.hasActiveOverride else { return }
+        guard lease.hasActiveOverride else {
+            refreshWatchdogCadence()
+            return
+        }
         if competingControllerPresent() {
             restoreLocked(reason: "competing controller detected by watchdog")
             return

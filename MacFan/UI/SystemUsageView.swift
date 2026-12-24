@@ -220,7 +220,7 @@ struct SystemUsageView: View {
                 .frame(width: 36, height: 36)
                 .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text(usage?.thermalStateRaw == 0 ? "Your Mac is running normally" : "macOS reports thermal pressure")
+                Text(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: usage?.thermalStateRaw))
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Text("\(usage?.thermalStateTitle ?? "Sampling") · uptime \(Self.uptimeText(usage?.uptime ?? 0))")
@@ -1059,11 +1059,6 @@ struct SpecsTeaserCard: View, Equatable {
     static func == (lhs: SpecsTeaserCard, rhs: SpecsTeaserCard) -> Bool { true } // static cached content; identity is global
 
     var body: some View {
-        Button {
-            // TODO: Open beautiful full Hardware Report sheet/page with more details, charts, export.
-            // Keep simple for now — this is the scannable teaser.
-            print("Hardware specs tapped — open full beautiful report")
-        } label: {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacingS) {
                 // Header — small and calm. Raw "Mac15,6"-style IDs are meaningless to users;
                 // friendly name + chip details are the hero. Raw kept only in full report.
@@ -1075,9 +1070,6 @@ struct SpecsTeaserCard: View, Equatable {
                         .macFanSubhead()
                         .foregroundStyle(Color.macFanSecondary)
                     Spacer()
-                    Image(systemName: "chevron.right")
-                        .macFanCaption()
-                        .foregroundStyle(Color.macFanMuted)
                 }
 
                 // Prominent friendly name (beautiful + useful, e.g. "MacBook Pro 14\" M3 Pro 2023").
@@ -1148,9 +1140,6 @@ struct SpecsTeaserCard: View, Equatable {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
-        }
-        .buttonStyle(MacFanPressableStyle())
-        .macFanHoverSpecial()
         .accessibilityLabel("Hardware specifications for this Mac")
     }
 }
@@ -1168,7 +1157,7 @@ struct CPUCoresGrid: View, Equatable {
     var body: some View {
         if !perCore.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text("CPU CORES (tap for detail)")
+                Text("CPU CORES")
                     .macFanSectionLabel()
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 58))], spacing: 6) {
                     ForEach(Array(perCore.enumerated()), id: \.offset) { idx, pct in
@@ -1184,7 +1173,6 @@ struct CPUCoresGrid: View, Equatable {
                                 .macFanCaption()
                                 .foregroundStyle(pct > 80 ? Color.macFanCoral : Color.macFanPrimary)
                         }
-                        .onTapGesture { /* core drill */ }
                         .macFanHoverSpecial()
                     }
                 }

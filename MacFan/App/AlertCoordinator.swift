@@ -18,7 +18,7 @@ final class AlertCoordinator {
         self.settings = settings
         engine = AlertEngine(thresholdCelsius: settings.alertThresholdCelsius)
 
-        Publishers.CombineLatest3(model.$snapshot, model.$capability, model.$activeMode)
+        Publishers.CombineLatest3(model.$measurementSerial, model.$capability, model.$activeMode)
             .receive(on: RunLoop.main)
             .sink { [weak self] _, _, _ in self?.evaluate() }
             .store(in: &subscriptions)

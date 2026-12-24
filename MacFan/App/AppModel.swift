@@ -59,9 +59,11 @@ final class AppModel: ObservableObject {
         }
     }
     private static let keepCoolDefaultsKey = "macfan.keepCoolAtLaunch"
-    /// Guards against fighting the owner: auto-arm happens at most once per
-    /// launch, so manually returning to Auto mid-session sticks.
-    private var hasArmedComfortThisLaunch = false
+    /// Manual Auto suppresses keep-cool until the owner turns it on again.
+    /// Sleep, wake, and a delayed helper becoming ready do not count as Auto.
+    private var comfortCoolingSuppressedByManualAuto = false
+    /// Incremented on every telemetry sample so alerts are not tied to UI redraws.
+    @Published private(set) var measurementSerial: UInt = 0
     /// Window visibility, including minimization and full occlusion. Views with
     /// their own expensive samplers can use this to pause without throwing
     /// away transient dashboard state.
@@ -312,6 +314,7 @@ final class AppModel: ObservableObject {
         guard !Task.isCancelled, nextSnapshot.timestamp >= lastTelemetryTimestamp else { return }
         lastTelemetryTimestamp = nextSnapshot.timestamp
         sensorSession.observe(nextSnapshot.sensors, at: nextSnapshot.timestamp)
+        measurementSerial &+= 1
         if !snapshot.isVisuallyEquivalent(to: nextSnapshot) {
             snapshot = nextSnapshot
         }
@@ -338,6 +341,9 @@ final class AppModel: ObservableObject {
         // where the last published capability is stale firmwareLimited but control
         // can now be obtained. Unavailable results still fail-safe with a toast.
         if mode == .system {
+            if keepCoolAtLaunch {
+                comfortCoolingSuppressedByManualAuto = true
+            }
             queueSystemRestore(silent: false, forceHardware: false)
             return
         }
@@ -392,7 +398,7 @@ final class AppModel: ObservableObject {
     /// control is available; otherwise it re-arms the moment preflight passes).
     func engageComfortCooling() {
         keepCoolAtLaunch = true
-        hasArmedComfortThisLaunch = true
+        comfortCoolingSuppressedByManualAuto = false
         smartBoostPolicy = .comfort
         if capability.canControl {
             activate(.smartBoost)
@@ -406,21 +412,20 @@ final class AppModel: ObservableObject {
     /// fans back to macOS.
     func stopComfortCooling() {
         keepCoolAtLaunch = false
-        hasArmedComfortThisLaunch = true
+        comfortCoolingSuppressedByManualAuto = true
         activate(.system)
     }
 
-    /// After launch, once hardware control becomes available, silently restore
-    /// comfort cooling if the owner left it on — the "always stays cool"
-    /// behavior. Never fights a manual choice: it fires at most once per launch
-    /// and only from a clean Auto state.
+    /// Re-arm keep-cool from the persisted preference after launch, wake, or
+    /// the helper becoming ready. A manual Auto choice is the only suppression.
     private func maybeArmComfortCoolingAfterLaunch() {
-        guard keepCoolAtLaunch,
-              !hasArmedComfortThisLaunch,
-              capability.canControl,
-              activeMode == .system,
-              pendingMode == nil else { return }
-        hasArmedComfortThisLaunch = true
+        guard ComfortCoolingPolicy.shouldRearm(
+            preferenceEnabled: keepCoolAtLaunch,
+            suppressedByManualAuto: comfortCoolingSuppressedByManualAuto,
+            capabilityCanControl: capability.canControl,
+            activeModeIsSystem: activeMode == .system,
+            hasPendingMode: pendingMode != nil
+        ) else { return }
         smartBoostPolicy = .comfort
         activate(.smartBoost)
     }
@@ -556,6 +561,7 @@ final class AppModel: ObservableObject {
             await telemetry.resetAfterWake()
             guard !Task.isCancelled else { return }
             await refresh()
+            maybeArmComfortCoolingAfterLaunch()
         }
     }
 

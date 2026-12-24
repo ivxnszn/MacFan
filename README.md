@@ -56,10 +56,13 @@ open build/DerivedData/Build/Products/Debug/MacFan.app
 ## Test
 
 ```sh
+swift test
 xcodebuild -project MacFan.xcodeproj \
   -scheme MacFan \
   -destination 'platform=macOS,arch=arm64' test
 ```
+
+`swift test` runs the portable `MacFanCore` rules. Hosted CI machines have no thermal sensors or fans; a green run does not prove hardware control.
 
 The unit and UI suites use deterministic fixture telemetry and an in-memory database where possible. They do not require fan writes and do not modify a user’s thermal history.
 

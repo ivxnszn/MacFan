@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let settings = AppSettings()
     private var statusController: StatusItemController?
     private var dashboardController: DashboardWindowController?
+    private var settingsController: SettingsWindowController?
     private var fixturePopoverWindow: NSWindow?
     private var alertCoordinator: AlertCoordinator?
     private var feedbackCoordinator: FeedbackCoordinator?
@@ -46,9 +47,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         dashboardController = DashboardWindowController(model: model, settings: settings)
+        settingsController = SettingsWindowController(model: model, settings: settings)
         statusController = StatusItemController(model: model, settings: settings) { [weak self] tab in
             self?.dashboardController?.show(tab: tab)
         }
+        windowObservers.append(
+            NotificationCenter.default.addObserver(
+                forName: .macFanShowSettings,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.settingsController?.show() }
+            }
+        )
         observeSleepWake()
         observeDashboardVisibility()
         // UI fixtures must be deterministic even when a developer's normal
@@ -185,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self?.dashboardController?.show(tab: tab)
                 },
                 onShowSettings: {
-                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                    SettingsOpener.show()
                 },
                 onQuit: { NSApp.terminate(nil) }
             )

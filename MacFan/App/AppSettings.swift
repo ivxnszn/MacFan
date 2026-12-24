@@ -2,41 +2,6 @@ import Combine
 import Foundation
 import ServiceManagement
 
-enum TemperatureUnit: String, CaseIterable, Identifiable, Sendable {
-    case celsius
-    case fahrenheit
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .celsius: "Celsius (°C)"
-        case .fahrenheit: "Fahrenheit (°F)"
-        }
-    }
-
-    var suffix: String {
-        switch self {
-        case .celsius: "°C"
-        case .fahrenheit: "°F"
-        }
-    }
-
-    func convert(_ celsius: Double) -> Double {
-        self == .celsius ? celsius : celsius * 9 / 5 + 32
-    }
-
-    /// "49°" — for compact chrome like the menu bar and gauges.
-    func degrees(_ celsius: Double) -> String {
-        "\(Int(convert(celsius).rounded()))°"
-    }
-
-    /// "49°C" — where the unit matters.
-    func degreesWithUnit(_ celsius: Double) -> String {
-        "\(Int(convert(celsius).rounded()))\(suffix)"
-    }
-}
-
 enum MenuBarFormat: String, CaseIterable, Identifiable, Sendable {
     case iconOnly
     case temperature

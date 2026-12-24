@@ -309,7 +309,7 @@ struct DashboardSidebar: View {
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                     Button("Open Settings") {
-                        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                        SettingsOpener.show()
                     }
                         .buttonStyle(MacFanPressableStyle(pressedScale: 0.94))
                         .macFanCallout()

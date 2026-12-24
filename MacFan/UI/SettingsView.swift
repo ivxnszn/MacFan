@@ -113,7 +113,9 @@ struct SettingsView: View {
                     .help("Immediately re-probe the helper and preflight. Use after installing the helper or removing a competing controller.")
 
                     Button {
-                        if !ControlSetupLauncher.openInstallerInTerminal() {
+                        if !ControlSetupLauncher.openInstallerInTerminal(
+                            replacingCompetingController: model.capability == .externalController
+                        ) {
                             showMissingInstallerAlert = true
                         }
                     } label: {
@@ -189,15 +191,27 @@ struct SettingsView: View {
 /// reviewable installer instead of downloading code or silently escalating.
 /// Terminal presents the administrator-password prompt and keeps the complete
 /// install/repair log visible to the owner.
-private enum ControlSetupLauncher {
-    static func openInstallerInTerminal() -> Bool {
+enum ControlSetupLauncher {
+    static func openInstallerInTerminal(replacingCompetingController: Bool = false) -> Bool {
         guard let installer = installerURL else { return false }
         let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app", isDirectory: true)
         guard FileManager.default.fileExists(atPath: terminal.path) else { return false }
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = true
-        NSWorkspace.shared.open([installer], withApplicationAt: terminal, configuration: configuration)
-        return true
+        let arguments = InstallerCommand.arguments(replacingCompetingController: replacingCompetingController)
+        let command = (["/bin/zsh", installer.path] + arguments)
+            .map(shellQuote)
+            .joined(separator: " ")
+        let source = "tell application \"Terminal\"\nactivate\ndo script \"\(appleScriptQuote(command))\"\nend tell"
+        var error: NSDictionary?
+        NSAppleScript(source: source)?.executeAndReturnError(&error)
+        return error == nil
+    }
+
+    private static func shellQuote(_ value: String) -> String {
+        "'\(value.replacingOccurrences(of: "'", with: "'\\''"))'"
+    }
+
+    private static func appleScriptQuote(_ value: String) -> String {
+        value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
     }
 
     private static var installerURL: URL? {

@@ -1,0 +1,154 @@
+import XCTest
+@testable import MacFan
+
+@MainActor
+final class ReliabilityRegressionTests: XCTestCase {
+    func testKeepCoolArmsWhenControlBecomesReadyAfterEngage() async {
+        let fixture = makeFixture()
+        let backend = MutableCapabilityBackend(capability: .firmwareLimited)
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+
+        await model.refresh()
+        await waitUntil(model) { $0.capability == .firmwareLimited }
+        model.engageComfortCooling()
+        XCTAssertTrue(model.keepCoolAtLaunch)
+        XCTAssertEqual(model.activeMode, .system)
+
+        await backend.setCapability(.ready)
+        model.forceCapabilityRefresh()
+        await waitUntil(model) { $0.activeMode == .smartBoost }
+        XCTAssertEqual(model.activeMode, .smartBoost)
+        await store.close()
+    }
+
+    func testKeepCoolRearmsAfterSleepUnlessOwnerChoseAuto() async {
+        let fixture = makeFixture()
+        let backend = MutableCapabilityBackend(capability: .ready)
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+
+        await model.refresh()
+        await waitUntil(model) { $0.capability == .ready }
+        model.engageComfortCooling()
+        await waitUntil(model) { $0.activeMode == .smartBoost }
+
+        model.handleSleep()
+        await waitUntil(model) { $0.activeMode == .system }
+        await fixture.telemetry.update(temperature: 61, timestamp: fixture.timestamp.addingTimeInterval(30))
+        model.handleWake()
+        await waitUntil(model) { $0.activeMode == .smartBoost }
+        XCTAssertEqual(model.activeMode, .smartBoost)
+
+        model.activate(.system)
+        await waitUntil(model) { $0.activeMode == .system }
+        model.handleSleep()
+        await fixture.telemetry.update(temperature: 62, timestamp: fixture.timestamp.addingTimeInterval(60))
+        model.handleWake()
+        try? await Task.sleep(nanoseconds: 80_000_000)
+        XCTAssertEqual(model.activeMode, .system, "A manual Auto choice must stick across wake")
+        await store.close()
+    }
+
+    func testWeekHistoryDoesNotEmitTheTwentyFourHourJunctionTwice() async {
+        let store = HistoryStore(inMemory: true)
+        // Place "now" 30 minutes into an hour so the 24 h cutoff splits one
+        // week-view hour bucket between rolled-up history and still-raw samples.
+        let now = Date(timeIntervalSince1970: 1_800_001_800)
+        let cutoff = now.addingTimeInterval(-24 * 60 * 60)
+        let hourStart = Date(timeIntervalSince1970: floor(cutoff.timeIntervalSince1970 / 3_600) * 3_600)
+        await store.record(sample(at: hourStart.addingTimeInterval(60), temperature: 44))
+        await store.record(sample(at: cutoff.addingTimeInterval(60), temperature: 57))
+        await store.record(sample(at: now, temperature: 60))
+
+        let week = await store.samples(for: .week, now: now)
+        let stamps = week.map(\.timestamp.timeIntervalSince1970)
+        XCTAssertEqual(stamps.count, Set(stamps).count, "The 24 h junction bucket must appear once")
+        await store.close()
+    }
+
+    private func sample(at timestamp: Date, temperature: Double) -> TelemetrySample {
+        TelemetrySample(
+            timestamp: timestamp,
+            hottestCelsius: temperature,
+            cpuCelsius: temperature,
+            gpuCelsius: nil,
+            averageActualRPM: 2_000,
+            averageFirmwareTargetRPM: nil,
+            averageMacFanTargetRPM: nil,
+            mode: .system,
+            capability: .monitoring
+        )
+    }
+
+    private func makeFixture() -> (telemetry: MutableRegressionTelemetry, timestamp: Date) {
+        let timestamp = Date(timeIntervalSince1970: 1_800_000_000)
+        return (MutableRegressionTelemetry(snapshot: regressionSnapshot(temperature: 60, timestamp: timestamp)), timestamp)
+    }
+
+    private func waitUntil(_ model: AppModel, predicate: (AppModel) -> Bool) async {
+        for _ in 0..<120 where !predicate(model) {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+    }
+}
+
+private actor MutableCapabilityBackend: FanControlBackend {
+    private var capabilityValue: ControlCapability
+
+    init(capability: ControlCapability) {
+        capabilityValue = capability
+    }
+
+    func setCapability(_ capability: ControlCapability) {
+        capabilityValue = capability
+    }
+
+    func capability() async -> ControlCapability { capabilityValue }
+
+    func apply(mode: FanMode, fans: [FanReading], targets: [Int: Double]) async -> ControlResult {
+        guard capabilityValue.canControl else {
+            return .unavailable(capabilityValue, capabilityValue.detail)
+        }
+        switch mode {
+        case .max:
+            return .accepted(Dictionary(uniqueKeysWithValues: fans.map { ($0.id, $0.maximumRPM) }))
+        case .expert:
+            return .accepted(targets)
+        case .system, .smartBoost:
+            return .accepted([:])
+        }
+    }
+
+    func restoreSystem() async -> ControlResult { .accepted([:]) }
+}
+
+private actor MutableRegressionTelemetry: ThermalTelemetryProviding {
+    private var current: ThermalSnapshot
+
+    init(snapshot: ThermalSnapshot) {
+        current = snapshot
+    }
+
+    func snapshot() async -> ThermalSnapshot { current }
+    func resetAfterWake() async {}
+
+    func update(temperature: Double, timestamp: Date) {
+        current = regressionSnapshot(temperature: temperature, timestamp: timestamp)
+    }
+}
+
+private func regressionSnapshot(temperature: Double, timestamp: Date) -> ThermalSnapshot {
+    let cpu = SensorReading(key: "TC0P", name: "CPU thermal", celsius: temperature)
+    return ThermalSnapshot(
+        timestamp: timestamp,
+        hottest: cpu,
+        cpu: cpu,
+        gpu: nil,
+        fans: [
+            FanReading(id: 0, name: "Left fan", actualRPM: 3_000, minimumRPM: 2_000, maximumRPM: 6_800, firmwareTargetRPM: nil)
+        ],
+        sensors: [cpu],
+        sourceStatus: "Deterministic unit test"
+    )
+}

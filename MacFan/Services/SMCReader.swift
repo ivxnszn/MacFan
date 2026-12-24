@@ -278,15 +278,11 @@ private struct SMCDiscovery: Sendable {
         }
 
         if selected.count < 2 {
-            let keys = Set(connection.enumerateKeys())
-            let dynamic = keys
-                .filter { $0.first == "T" }
-                .sorted()
-                .prefix(48)
-                .filter { key in
-                    guard let info = try? connection.keyInfo(for: key) else { return false }
-                    return info.type == "sp78" || info.type == "flt " || info.type == "flt"
-                }
+            let dynamic = SensorKeySelection.dynamicTemperatureKeys(
+                enumerated: connection.enumerateKeys()
+            ) { key in
+                try? connection.keyInfo(for: key).type
+            }
             selected = Array(Set(selected).union(dynamic)).sorted()
         }
 

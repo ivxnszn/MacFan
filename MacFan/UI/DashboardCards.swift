@@ -634,13 +634,7 @@ struct OverviewContextStrip: View, Equatable {
     private var specs: MacSpecs { fetchMacSpecs() }
 
     var body: some View {
-        Button {
-            // Future: present beautiful HardwareReport sheet/page with expanded data, Canvas vizs, export.
-            // For now keeps glance clean while delivering the "hack the data" teaser.
-        } label: {
-            HStack(spacing: 12) {
-                // Hardware identity (consistent with System tab). Friendly name (no raw "Mac15,6").
-                // Scannable capsule + statlets. Tap for future full report.
+        HStack(spacing: 12) {
                 HStack(spacing: 8) {
                     Image(systemName: "laptopcomputer")
                         .macFanCallout()
@@ -676,8 +670,14 @@ struct OverviewContextStrip: View, Equatable {
 
                 // Health + discovery (right, calm)
                 HStack(spacing: 8) {
-                    let pressure = usage?.thermalStateRaw ?? 0
-                    let pColor: Color = pressure >= 2 ? .macFanCoral : pressure == 1 ? .macFanAmberLight : .macFanMint
+                    let pColor: Color = {
+                        switch ThermalStatusCopy.healthDot(thermalStateRaw: usage?.thermalStateRaw) {
+                        case .unknown: return Color.macFanMuted
+                        case .nominal: return Color.macFanMint
+                        case .fair: return Color.macFanAmberLight
+                        case .serious: return Color.macFanCoral
+                        }
+                    }()
                     Circle().fill(pColor).frame(width: 7, height: 7)
                     Text("\(snapshot.sensors.count) sensors · \(snapshot.fans.count) fans")
                         .macFanChartTick()
@@ -691,10 +691,7 @@ struct OverviewContextStrip: View, Equatable {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
                 .background(Color.white.opacity(0.025), in: Capsule())
-            }
         }
-        .buttonStyle(MacFanPressableStyle())
-        .macFanHoverSpecial()
         .padding(.horizontal, 2)
     }
 

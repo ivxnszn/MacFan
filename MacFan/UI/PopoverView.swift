@@ -124,7 +124,9 @@ struct PopoverView: View {
         case cool, steady, hard, pressure
 
         static func evaluate(vitals: PopoverVitals, band: ThermalBand) -> PowerVerdict {
-            if vitals.thermalStateRaw >= 2 || band == .hot { return .pressure }
+            if ThermalStatusCopy.popoverClaimsThrottling(thermalStateRaw: vitals.thermalStateRaw, bandIsHot: band == .hot) {
+                return .pressure
+            }
             let load = max(vitals.cpuPercent, vitals.gpuPercent ?? 0)
             if load >= 65 || band == .amber { return .hard }
             if load >= 25 { return .steady }

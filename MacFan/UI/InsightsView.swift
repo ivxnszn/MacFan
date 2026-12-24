@@ -258,7 +258,7 @@ private struct ThermalBriefCard: View {
                             .macFanLiveNumberTransition()
                     }
                     if let sw = swing {
-                        Text("swing \(unit.degreesWithUnit(sw))")
+                        Text("swing \(unit.deltaWithUnit(sw))")
                             .macFanChartTick()
                             .foregroundStyle(Color.macFanMuted)
                     }

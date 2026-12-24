@@ -59,7 +59,9 @@ actor LocalHelperControlBackend: FanControlBackend {
     private var mustReportControlLoss = false
     private var lastControlLossMessage = ""
     private var preflightInProgress = false
-    private var lastPreflightAttempt = Date.distantPast
+    private var lastPreflightAttempt: Date?
+    private var consecutivePreflightFailures = 0
+    private var heartbeatActivity: NSObjectProtocol?
     private var commandInProgress = false
     private var commandWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -86,7 +88,7 @@ actor LocalHelperControlBackend: FanControlBackend {
         return await capabilityLocked()
     }
 
-    private func capabilityLocked(allowPreflightAttempt: Bool = true) async -> ControlCapability {
+    private func capabilityLocked() async -> ControlCapability {
         // Reporting the loss once is intentional. AppModel consumes this edge
         // and moves its displayed mode to System before a reconnect can become
         // ready, so it can never show a stale Max/Manual state.
@@ -102,7 +104,7 @@ actor LocalHelperControlBackend: FanControlBackend {
             return .externalController
         }
 
-        guard var status = await fetchCapabilities() else {
+        guard let status = await fetchCapabilities() else {
             await releaseActiveOverrideIfNeeded(
                 "The root helper stopped answering. Its watchdog is restoring automatic fan control."
             )
@@ -128,32 +130,9 @@ actor LocalHelperControlBackend: FanControlBackend {
                 // helper flag; a transient capabilities report must not nuke a successful blast.
                 return .ready
             }
-            // A failed safety preflight is throttled so a temporarily hot Mac
-            // is not repeatedly exercised every five-second telemetry sample.
-            // For explicit Max ("full blast") we intentionally skip launching the
-            // preflight attempt here — its physical-response verifier can fail when
-            // fans are currently stopped (cool machine) even though direct Max can succeed.
-            guard allowPreflightAttempt,
-                  !preflightInProgress,
-                  Date.now.timeIntervalSince(lastPreflightAttempt) >= 30 else {
-                return .firmwareLimited
-            }
-            preflightInProgress = true
-            lastPreflightAttempt = .now
-            let result = await requestPreflight()
-            preflightInProgress = false
-            guard result.accepted else { return .firmwareLimited }
-
-            // Never trust the preflight reply alone. Re-read capabilities and
-            // require the daemon to report verified state for this lifetime.
-            guard let verified = await fetchCapabilities(),
-                  verified.available,
-                  verified.preflightPassed,
-                  !verified.limits.isEmpty else {
-                return .firmwareLimited
-            }
-            status = verified
-            cachedCapabilities = verified
+            // Capability polls never spin the fans. Preflight runs only after
+            // an explicit Smart, Manual, Max, or Cool Burst request.
+            return .firmwareLimited
         }
 
         return status.preflightPassed ? .ready : .firmwareLimited
@@ -163,11 +142,12 @@ actor LocalHelperControlBackend: FanControlBackend {
         await acquireCommand()
         defer { releaseCommand() }
 
-        let state = await capabilityLocked(allowPreflightAttempt: mode != .max)
-        // For .max (full blast), intentionally bypass the canControl guard so that
-        // the request can trigger preflight and acquire control even if the last
-        // capability poll was stale (e.g. firmwareLimited). This matches the
-        // design in startCoolBurst and activate comments.
+        var state = await capabilityLocked()
+        if mode != .system, mode != .max, !state.canControl {
+            state = await runExplicitPreflightIfNeeded()
+        }
+        // Max may proceed without a prior preflight: the helper treats the
+        // first verified Max write as the hardware proof on a cool machine.
         if mode != .max {
             guard state.canControl, cachedCapabilities != nil else {
                 return .unavailable(state, controlMessage(for: state))
@@ -387,6 +367,39 @@ actor LocalHelperControlBackend: FanControlBackend {
         )
     }
 
+    private func runExplicitPreflightIfNeeded() async -> ControlCapability {
+        let now = Date.now
+        guard PreflightPolicy.shouldStart(
+            trigger: .explicitControlRequest,
+            preflightPassed: cachedCapabilities?.preflightPassed == true,
+            inProgress: preflightInProgress,
+            consecutiveFailures: consecutivePreflightFailures,
+            lastAttempt: lastPreflightAttempt,
+            now: now
+        ) else {
+            return cachedCapabilities?.preflightPassed == true ? .ready : .firmwareLimited
+        }
+
+        preflightInProgress = true
+        lastPreflightAttempt = now
+        let result = await requestPreflight()
+        preflightInProgress = false
+        guard result.accepted else {
+            consecutivePreflightFailures += 1
+            return .firmwareLimited
+        }
+        guard let verified = await fetchCapabilities(),
+              verified.available,
+              verified.preflightPassed,
+              !verified.limits.isEmpty else {
+            consecutivePreflightFailures += 1
+            return .firmwareLimited
+        }
+        consecutivePreflightFailures = 0
+        cachedCapabilities = verified
+        return .ready
+    }
+
     private func requestPreflight() async -> (accepted: Bool, message: String) {
         await call(timeout: 40, { finish in
             guard let proxy = self.remoteProxy(onError: { _ in finish(nil) }) else {
@@ -419,6 +432,12 @@ actor LocalHelperControlBackend: FanControlBackend {
 
     private func beginHeartbeat() {
         heartbeatTask?.cancel()
+        if heartbeatActivity == nil {
+            heartbeatActivity = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical],
+                reason: "MacFan fan-control heartbeat"
+            )
+        }
         let interval = heartbeatIntervalNanoseconds
         heartbeatTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -450,6 +469,10 @@ actor LocalHelperControlBackend: FanControlBackend {
         hasActiveOverride = false
         heartbeatTask?.cancel()
         heartbeatTask = nil
+        if let heartbeatActivity {
+            ProcessInfo.processInfo.endActivity(heartbeatActivity)
+            self.heartbeatActivity = nil
+        }
     }
 
     private func releaseActiveOverrideIfNeeded(_ message: String) async {
@@ -532,6 +555,9 @@ actor LocalHelperControlBackend: FanControlBackend {
                     message: "The helper connection closed. macOS has resumed automatic fan control."
                 )
             }
+        }
+        if #available(macOS 13.0, *) {
+            newConnection.setCodeSigningRequirement("identifier \"local.macfan.helper\"")
         }
         newConnection.resume()
         connection = newConnection

@@ -182,8 +182,8 @@ if [[ "$INSTALL_HELPER" -eq 1 ]]; then
   /usr/bin/sudo /usr/bin/install -o root -g wheel -m 600 "$CONFIG_TMP" "$SUPPORT_DIR/helper-config.plist"
   /usr/bin/sudo /usr/bin/install -o root -g wheel -m 644 "$ROOT/Scripts/local.macfan.helper.plist" "/Library/LaunchDaemons/local.macfan.helper.plist"
   /usr/bin/sudo /usr/bin/codesign --verify --strict --verbose=2 "/Library/PrivilegedHelperTools/local.macfan.helper"
-  /usr/bin/sudo /bin/launchctl bootstrap system "/Library/LaunchDaemons/local.macfan.helper.plist"
   /usr/bin/sudo /bin/launchctl enable system/local.macfan.helper
+  /usr/bin/sudo /bin/launchctl bootstrap system "/Library/LaunchDaemons/local.macfan.helper.plist"
   /usr/bin/sudo /bin/launchctl kickstart -k system/local.macfan.helper
   /bin/sleep 1
   if ! /usr/bin/sudo /bin/launchctl print system/local.macfan.helper >/dev/null 2>&1; then

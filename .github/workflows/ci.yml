@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  linux-core:
+    name: Linux core tests
+    runs-on: ubuntu-24.04
+    container: swift:6.0-jammy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test MacFanCore
+        run: swift test
+      - name: Note
+        run: echo "Linux CI exercises pure domain rules only. It does not read SMC sensors or fans."
+
+  macos-unit:
+    name: macOS ${{ matrix.os }} unit tests
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, xcode-27]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Unit tests
+        run: |
+          xcodebuild -project MacFan.xcodeproj \
+            -scheme MacFan \
+            -destination 'platform=macOS,arch=arm64' \
+            -only-testing:MacFanTests \
+            test
+      - name: Note
+        run: echo "Hosted runners have no thermal sensors or fans. Passing tests do not prove hardware control."

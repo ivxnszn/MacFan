@@ -473,12 +473,16 @@ struct ModuleTrendCanvas: View, Equatable {
             let minV = (allVals.min() ?? 20) - 2
             let maxV = (allVals.max() ?? 90) + 2
             let span = max(maxV - minV, 1.0)
-            let stepX = plot.width / CGFloat(max(tempValues.count - 1, 1))
+            let xPositions = ChartTimebase.xPositions(
+                timestamps: tempSamples.map(\.1),
+                plotMinX: Double(plot.minX),
+                plotWidth: Double(plot.width)
+            )
 
             // Draw thermal base (faint ribbon for context on every module)
             var tLine = Path()
             for (i, v) in tempValues.enumerated() {
-                let x = plot.minX + CGFloat(i) * stepX
+                let x = CGFloat(xPositions[i])
                 let y = plot.maxY - CGFloat((v - minV) / span) * plot.height
                 if i == 0 { tLine.move(to: CGPoint(x: x, y: y)) } else { tLine.addLine(to: CGPoint(x: x, y: y)) }
             }
@@ -489,7 +493,7 @@ struct ModuleTrendCanvas: View, Equatable {
                 var pLine = Path()
                 var pArea = Path()
                 for (i, v) in primaryValues.enumerated() {
-                    let x = plot.minX + CGFloat(i) * stepX
+                    let x = CGFloat(xPositions[min(i, xPositions.count - 1)])
                     let y = plot.maxY - CGFloat((v - minV) / span) * plot.height
                     if i == 0 {
                         pLine.move(to: CGPoint(x: x, y: y))
@@ -508,7 +512,7 @@ struct ModuleTrendCanvas: View, Equatable {
                 // Grain dots inside primary
                 context.opacity = 0.28
                 for (i, v) in primaryValues.enumerated() where i % 3 == 0 {
-                    let x = plot.minX + CGFloat(i) * stepX
+                    let x = CGFloat(xPositions[min(i, xPositions.count - 1)])
                     let y = plot.maxY - CGFloat((v - minV) / span) * plot.height
                     context.fill(Path(ellipseIn: CGRect(x: x-0.85, y: y-0.85, width: 1.7, height: 1.7)), with: .color(.white))
                 }
