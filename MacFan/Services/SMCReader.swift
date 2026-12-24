@@ -395,6 +395,11 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
         )
     }
 
+    func systemWatts() -> Double? {
+        guard let connection else { return nil }
+        return CoderSampler.systemWatts(using: connection)
+    }
+
     func resetAfterWake() {
         connection = nil
         discovery = nil

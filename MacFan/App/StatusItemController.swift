@@ -117,7 +117,8 @@ final class StatusItemController: NSObject {
         let state = IslandEngine.State.live(
             snapshot: snapshot,
             memoryPressure: nil,
-            thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue
+            thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue,
+            listeningPortCount: nil
         )
         let image = IslandImage.nsImage(from: IslandEngine.render(state, frame: 0), pointScale: 1)
         image.size = NSSize(width: 28, height: 16)

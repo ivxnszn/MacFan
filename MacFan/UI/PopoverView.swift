@@ -63,7 +63,8 @@ struct PopoverView: View {
                             state: .live(
                                 snapshot: model.snapshot,
                                 memoryPressure: vitals.map { Double($0.memoryPercent) / 100 },
-                                thermalStateRaw: vitals?.thermalStateRaw
+                                thermalStateRaw: vitals?.thermalStateRaw,
+                                listeningPortCount: model.listeningPorts.count
                             ),
                             animated: true
                         )

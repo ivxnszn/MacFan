@@ -1,0 +1,102 @@
+import Foundation
+
+/// Records thermal-pressure episodes from `ProcessInfo.thermalState`.
+/// The journal stays in memory and in the local support folder. It never
+/// notifies and never changes fan control.
+@MainActor
+final class ThrottleJournal: ObservableObject {
+    @Published private(set) var episodes: [ThrottleEpisode] = []
+    private var openEpisode: ThrottleEpisode?
+    private let fileURL: URL
+
+    init(fileURL: URL = ThrottleJournal.defaultURL) {
+        self.fileURL = fileURL
+        episodes = Self.load(from: fileURL)
+    }
+
+    func observe(thermalStateRaw: Int, at date: Date = .now) {
+        let pressured = thermalStateRaw >= 2
+        if pressured {
+            if var open = openEpisode {
+                open.peakStateRaw = max(open.peakStateRaw, thermalStateRaw)
+                openEpisode = open
+            } else {
+                openEpisode = ThrottleEpisode(startedAt: date, endedAt: nil, peakStateRaw: thermalStateRaw)
+            }
+        } else if var open = openEpisode {
+            open.endedAt = date
+            episodes.append(open)
+            openEpisode = nil
+            persist()
+        }
+    }
+
+    var slowedSeconds: TimeInterval {
+        let closed = episodes.reduce(0) { $0 + $1.duration() }
+        let open = openEpisode?.duration() ?? 0
+        return closed + open
+    }
+
+    var summary: String {
+        CoderDiagnostics.throttleSummary(slowedSeconds: slowedSeconds)
+    }
+
+    private func persist() {
+        let trimmed = Array(episodes.suffix(200))
+        episodes = trimmed
+        guard let data = try? JSONEncoder().encode(trimmed) else { return }
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: fileURL, options: .atomic)
+    }
+
+    private static func load(from url: URL) -> [ThrottleEpisode] {
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        return (try? JSONDecoder().decode([ThrottleEpisode].self, from: data)) ?? []
+    }
+
+    nonisolated static var defaultURL: URL {
+        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        return root.appendingPathComponent("MacFan/throttle-journal.json")
+    }
+}
+
+@MainActor
+final class BuildReplayDetector: ObservableObject {
+    @Published private(set) var builds: [BuildReplay] = []
+    private var open: BuildReplay?
+    private var energyAtStart: UInt64 = 0
+
+    func observe(samples: [ProcessEnergySample], cpuCelsius: Double?, slowedSeconds: TimeInterval, at date: Date = .now) {
+        let builders = samples.filter { CoderDiagnostics.isBuildProcess($0.name) }
+        if builders.isEmpty {
+            if var current = open {
+                current.endedAt = date
+                current.slowedSeconds = max(0, slowedSeconds - current.slowedSeconds)
+                builds.append(current)
+                if builds.count > 40 { builds.removeFirst(builds.count - 40) }
+                open = nil
+            }
+            return
+        }
+        let energy = builders.compactMap(\.energyNanojoules).reduce(0, +)
+        if var current = open {
+            current.processNames = Array(Set(current.processNames + builders.map(\.name))).sorted()
+            if let cpuCelsius {
+                current.peakCelsius = max(current.peakCelsius ?? cpuCelsius, cpuCelsius)
+            }
+            current.energyNanojoules = energy >= energyAtStart ? energy - energyAtStart : energy
+            open = current
+        } else {
+            energyAtStart = energy
+            open = BuildReplay(
+                startedAt: date,
+                endedAt: nil,
+                processNames: Array(Set(builders.map(\.name))).sorted(),
+                peakCelsius: cpuCelsius,
+                energyNanojoules: 0,
+                slowedSeconds: slowedSeconds
+            )
+        }
+    }
+}
