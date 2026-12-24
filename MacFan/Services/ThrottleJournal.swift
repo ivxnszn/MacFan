@@ -97,6 +97,7 @@ final class ThrottleJournal: ObservableObject {
 final class BuildReplayDetector: ObservableObject {
     @Published private(set) var builds: [BuildReplay] = []
     private var open: BuildReplay?
+    private var slowedAtStart: TimeInterval = 0
 
     /// Includes the build that is still running. The saved list keeps only
     /// finished builds so a relaunch does not revive a stale open session.
@@ -110,7 +111,7 @@ final class BuildReplayDetector: ObservableObject {
         if builders.isEmpty {
             if var current = open {
                 current.endedAt = date
-                current.slowedSeconds = max(0, slowedSeconds - current.slowedSeconds)
+                current.slowedSeconds = max(0, slowedSeconds - slowedAtStart)
                 builds.append(current)
                 if builds.count > 40 { builds.removeFirst(builds.count - 40) }
                 open = nil
@@ -124,15 +125,17 @@ final class BuildReplayDetector: ObservableObject {
                 current.peakCelsius = max(current.peakCelsius ?? cpuCelsius, cpuCelsius)
             }
             current.energyNanojoules = (current.energyNanojoules ?? 0) + energy
+            current.slowedSeconds = max(0, slowedSeconds - slowedAtStart)
             open = current
         } else {
+            slowedAtStart = slowedSeconds
             open = BuildReplay(
                 startedAt: date,
                 endedAt: nil,
                 processNames: Array(Set(builders.map(\.name))).sorted(),
                 peakCelsius: cpuCelsius,
-                energyNanojoules: 0,
-                slowedSeconds: slowedSeconds
+                energyNanojoules: energy,
+                slowedSeconds: 0
             )
         }
     }

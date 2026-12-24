@@ -10768,6 +10768,70 @@
           }
         }
       }
+    },
+    "Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contrôle des ventilateurs n’est pas encore vérifié. Max, Smart, Manuel ou Cool Burst peut lancer la vérification matérielle."
+          }
+        }
+      }
+    },
+    "The helper is installed, but fan control has not passed its hardware check yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper is installed, but fan control has not passed its hardware check yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’assistant est installé, mais le contrôle des ventilateurs n’a pas encore passé sa vérification matérielle."
+          }
+        }
+      }
+    },
+    "Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les températures, les graphiques et l’historique fonctionnent normalement. Les écritures ventilateur restent coupées tant qu’une demande de contrôle explicite n’a pas réussi."
+          }
+        }
+      }
+    },
+    "Choose Max or Cool Burst to run the hardware check. If that check fails, repair the helper.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Max or Cool Burst to run the hardware check. If that check fails, repair the helper."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez Max ou Cool Burst pour lancer la vérification matérielle. Si elle échoue, réparez l’assistant."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -53,7 +53,7 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         case .externalController:
             LocalizedCopy.text("Another fan control app’s helper is installed (e.g. Macs Fan Control). MacFan stays in monitoring mode to avoid conflict.")
         case .firmwareLimited:
-            LocalizedCopy.text("Hardware preflight or safety verification failed on this Mac/firmware. Control not available.")
+            LocalizedCopy.text("Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check.")
         case .ready:
             LocalizedCopy.text("Fan control has passed its hardware preflight. Full tweaking available.")
         }
@@ -85,7 +85,7 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         case .externalController:
             LocalizedCopy.text("External fan controller detected (its helper is present).")
         case .firmwareLimited:
-            LocalizedCopy.text("This Mac’s firmware or hardware safety preflight did not pass.")
+            LocalizedCopy.text("The helper is installed, but fan control has not passed its hardware check yet.")
         case .ready:
             ""
         }
@@ -96,6 +96,8 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         switch self {
         case .ready:
             LocalizedCopy.text("Full control (Smart Boost, Max, Expert) is available. Automatic safety restore on quit.")
+        case .firmwareLimited:
+            LocalizedCopy.text("Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds.")
         default:
             LocalizedCopy.text("Temperatures, charts, and history work normally. You cannot tweak fan speeds, Smart Boost, Max, Cool Burst, or manual curves.")
         }
@@ -109,7 +111,7 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         case .externalController:
             LocalizedCopy.text("Quit and uninstall the other fan control app + its helper, then Install/Repair MacFan’s helper.")
         case .firmwareLimited:
-            LocalizedCopy.text("Try Install/Repair helper to re-run preflight. On some Macs/firmware only monitoring is supported.")
+            LocalizedCopy.text("Choose Max or Cool Burst to run the hardware check. If that check fails, repair the helper.")
         case .monitoring:
             LocalizedCopy.text("Wait a moment; this state is transient at launch.")
         case .ready:

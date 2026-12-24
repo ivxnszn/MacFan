@@ -28,6 +28,7 @@
 		370393A435F529B84CCC9F1A /* MacFanHelperProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B8E4E085455C61E515BF1FC /* MacFanHelperProtocol.swift */; };
 		3923817143C2BE8EDFE6EF98 /* SMCReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF98C95B9741B2A921394C81 /* SMCReader.swift */; };
 		3AB91C36FC091BB83AB5DC01 /* MacModelCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4225101AEB6331D71756E859 /* MacModelCatalog.swift */; };
+		3CA1689F2C0CF49550EBE95B /* BuildReplayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52F493714D4D447431B8D49 /* BuildReplayTests.swift */; };
 		3CE0DF068C9981613971D9BE /* SensorsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 395D7A755165BAA1F79F2844 /* SensorsView.swift */; };
 		40FCCC941D3148B0ABA570ED /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 66E7DFA0A7486CC3EE0BD802 /* Assets.xcassets */; };
 		46D2F5E633DC8812783BEF70 /* AlertEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11FACC5077CA9396A5632AF /* AlertEngine.swift */; };
@@ -160,6 +161,7 @@
 		A0BFBCCADB945C80E52026D1 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsTests.swift; sourceTree = "<group>"; };
 		A11FACC5077CA9396A5632AF /* AlertEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertEngine.swift; sourceTree = "<group>"; };
 		A3CC96D3B7B780E479341E6D /* SMCFanHardwareController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SMCFanHardwareController.swift; sourceTree = "<group>"; };
+		A52F493714D4D447431B8D49 /* BuildReplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildReplayTests.swift; sourceTree = "<group>"; };
 		AB0C834B16CE7F5002E5AA54 /* FanControlSafety.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanControlSafety.swift; sourceTree = "<group>"; };
 		AC7A111FCC22B5F8A54AF848 /* ClientAuthenticator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClientAuthenticator.swift; sourceTree = "<group>"; };
 		B2CB63E4B6A156B84D05A0BB /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
@@ -208,6 +210,7 @@
 				77AF165F5CAA6541E455C2DC /* AlertEngineTests.swift */,
 				1C0C0C8D56EB7DB4F5C8BA12 /* AppModelControlTests.swift */,
 				A0BFBCCADB945C80E52026D1 /* AppSettingsTests.swift */,
+				A52F493714D4D447431B8D49 /* BuildReplayTests.swift */,
 				CD0F91D6465826B5F3AE29C8 /* FanControlSafetyTests.swift */,
 				D8D0C96B69AC84FE23EDB112 /* HistoryTierTests.swift */,
 				521BFC6A7F51C3B134BF16AB /* InsightsEngineTests.swift */,
@@ -537,6 +540,7 @@
 				939CEB0ABF25C1B565599662 /* AlertEngineTests.swift in Sources */,
 				A03BDB104E26D6014B92CA8C /* AppModelControlTests.swift in Sources */,
 				207F06F0750687091BF318BF /* AppSettingsTests.swift in Sources */,
+				3CA1689F2C0CF49550EBE95B /* BuildReplayTests.swift in Sources */,
 				F186C1848500DAAB994B25BD /* FanControlSafetyTests.swift in Sources */,
 				4BF75D90279FBC474ABE99AE /* HistoryTierTests.swift in Sources */,
 				896A1EA5AB72D44050679398 /* InsightsEngineTests.swift in Sources */,

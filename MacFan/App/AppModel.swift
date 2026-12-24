@@ -85,6 +85,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var listeningPorts: [ListeningPort] = []
     @Published private(set) var systemWatts: Double?
     private var lastCoderSample = Date.distantPast
+    private var coderSampleInFlight = false
     private var previousEnergy: [Int32: UInt64] = [:]
     private var thermalObserver: NSObjectProtocol?
 
@@ -386,8 +387,9 @@ final class AppModel: ObservableObject {
         throttleJournal.observe(thermalStateRaw: thermalRaw)
         guard !usesTestFixture else { return }
         let now = Date()
-        guard now.timeIntervalSince(lastCoderSample) >= 5 else { return }
+        guard !coderSampleInFlight, now.timeIntervalSince(lastCoderSample) >= 5 else { return }
         lastCoderSample = now
+        coderSampleInFlight = true
         let cpu = snapshot.displayTemperature?.celsius
         let fans = snapshot.fans
         let rpm = fans.isEmpty ? nil : fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)
@@ -400,6 +402,7 @@ final class AppModel: ObservableObject {
             let watts = (try? SMCConnection()).flatMap { CoderSampler.systemWatts(using: $0) }
             await MainActor.run { [weak self] in
                 guard let self else { return }
+                self.coderSampleInFlight = false
                 let deltas = EnergyDelta.apply(samples: samples, previous: &self.previousEnergy)
                 let groups = ProjectEnergyGrouping.groups(from: deltas)
                 self.projectEnergy = groups
