@@ -167,6 +167,9 @@ actor HistoryStore {
                 Self.execute("UPDATE \(tier.table) SET firmware_target_sample_count = CASE WHEN firmware_target_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE firmware_target_sample_count IS NULL;", on: openedDatabase)
                 Self.execute("UPDATE \(tier.table) SET macfan_target_sample_count = CASE WHEN macfan_target_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE macfan_target_sample_count IS NULL;", on: openedDatabase)
             }
+            // Record the schema after the additive migrations. Existing rows
+            // stay readable; the version only marks that this file has been opened.
+            Self.execute("PRAGMA user_version = 2;", on: openedDatabase)
         } catch {
             self.database = nil
         }

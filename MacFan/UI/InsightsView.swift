@@ -178,7 +178,7 @@ private struct ThermalBriefCard: View {
         let corr = responseInfo
         if hotSeconds > 600 {
             return ("exclamationmark.triangle", LocalizedCopy.text("High exposure: enable Smart Boost or check airflow for sustained loads."), .macFanCoral)
-        } else if corr.label.contains("Delayed") || corr.label.contains("Limited") {
+        } else if InsightsEngine.responseNeedsAttention(history: history, hardwareMaximumRPM: hardwareMaximumRPM) {
             return ("fanblades", LocalizedCopy.text("Fans slow to respond — consider Smart mode or vent cleaning."), .macFanAmber)
         } else if hotEpisodes >= 3 && hotSeconds > 120 {
             return ("chart.line.uptrend.xyaxis", LocalizedCopy.text("Multiple spikes: review app usage or switch to proactive Smart control."), .macFanAmber)

@@ -422,7 +422,7 @@ final class AppModel: ObservableObject {
                         projects: groups,
                         ports: ports,
                         throttleSummary: summary,
-                        builds: self.buildReplay.builds
+                        builds: self.buildReplay.visibleBuilds
                     )
                 )
             }

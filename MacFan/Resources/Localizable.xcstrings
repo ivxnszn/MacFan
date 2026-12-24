@@ -3084,7 +3084,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Télémétrie ventilateur indisponible pour corrélation"
+            "value": "Télémétrie ventilateur indisponible pour la corrélation"
           }
         }
       }
@@ -5612,7 +5612,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun épisode élevé — bonne base"
+            "value": "Aucun épisode élevé — excellente base"
           }
         }
       }
@@ -10701,6 +10701,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batterie, %@"
+          }
+        }
+      }
+    },
+    "macOS reports a fair thermal state": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS reports a fair thermal state"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS signale un état thermique modéré"
+          }
+        }
+      }
+    },
+    "Fans reached 90% max within %@ of heat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fans reached 90% max within %@ of heat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les ventilateurs ont atteint 90 % du maximum en %@ après la chaleur"
+          }
+        }
+      }
+    },
+    "Lag %@ — within healthy window": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lag %@ — within healthy window"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délai %@ — dans la fenêtre saine"
+          }
+        }
+      }
+    },
+    "Lag %@ — consider Smart mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lag %@ — consider Smart mode"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délai %@ — envisagez le mode Smart"
           }
         }
       }

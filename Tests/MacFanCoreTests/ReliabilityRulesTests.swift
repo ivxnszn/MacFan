@@ -123,6 +123,9 @@ final class ReliabilityRulesTests: XCTestCase {
         XCTAssertFalse(ThermalStatusCopy.popoverClaimsThrottling(thermalStateRaw: 0, bandIsHot: true))
         XCTAssertTrue(ThermalStatusCopy.popoverClaimsThrottling(thermalStateRaw: 2, bandIsHot: false))
         XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: nil), "Waiting for thermal state")
+        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 0), "Your Mac is running normally")
+        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 1), "macOS reports a fair thermal state")
+        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 2), "macOS reports thermal pressure")
         XCTAssertEqual(ThermalStatusCopy.healthDot(thermalStateRaw: nil), .unknown)
         XCTAssertEqual(ThermalStatusCopy.healthDot(thermalStateRaw: 0), .nominal)
     }

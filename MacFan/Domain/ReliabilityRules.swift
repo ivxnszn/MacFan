@@ -91,9 +91,9 @@ enum ThermalStatusCopy {
 
     static func systemHeaderTitle(thermalStateRaw: Int?) -> String {
         guard let thermalStateRaw else { return LocalizedCopy.text("Waiting for thermal state") }
-        return thermalStateRaw == 0
-            ? LocalizedCopy.text("Your Mac is running normally")
-            : LocalizedCopy.text("macOS reports thermal pressure")
+        if thermalStateRaw <= 0 { return LocalizedCopy.text("Your Mac is running normally") }
+        if thermalStateRaw == 1 { return LocalizedCopy.text("macOS reports a fair thermal state") }
+        return LocalizedCopy.text("macOS reports thermal pressure")
     }
 
     enum HealthDot: Equatable, Sendable {

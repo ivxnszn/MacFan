@@ -98,6 +98,13 @@ final class BuildReplayDetector: ObservableObject {
     @Published private(set) var builds: [BuildReplay] = []
     private var open: BuildReplay?
 
+    /// Includes the build that is still running. The saved list keeps only
+    /// finished builds so a relaunch does not revive a stale open session.
+    var visibleBuilds: [BuildReplay] {
+        if let open { return builds + [open] }
+        return builds
+    }
+
     func observe(samples: [ProcessEnergySample], cpuCelsius: Double?, slowedSeconds: TimeInterval, at date: Date = .now) {
         let builders = samples.filter { CoderDiagnostics.isBuildProcess($0.name) }
         if builders.isEmpty {
