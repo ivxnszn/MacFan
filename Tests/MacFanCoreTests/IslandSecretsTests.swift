@@ -15,5 +15,9 @@ final class IslandSecretsTests: XCTestCase {
         XCTAssertTrue(IslandSecrets.matchesKeyboardCode("xxVolcano"))
         XCTAssertFalse(IslandSecrets.matchesKeyboardCode("volcan"))
         XCTAssertEqual(IslandSecrets.nextMood(2), 0)
+        var buffer = "xxVolcano"
+        XCTAssertTrue(IslandSecrets.consumeKeyboardCode(&buffer))
+        XCTAssertEqual(buffer, "")
+        XCTAssertFalse(IslandSecrets.consumeKeyboardCode(&buffer))
     }
 }

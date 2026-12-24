@@ -135,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if self.secretTyped.count > 16 {
                 self.secretTyped.removeFirst(self.secretTyped.count - 16)
             }
-            if IslandSecrets.matchesKeyboardCode(self.secretTyped) {
+            if IslandSecrets.consumeKeyboardCode(&self.secretTyped) {
                 IslandEncounterJournal.record("keyboard")
                 NotificationCenter.default.post(name: .macFanSalamanderNoticed, object: nil)
             }

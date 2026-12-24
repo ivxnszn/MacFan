@@ -555,6 +555,7 @@ struct PopoverView: View {
             }
             .buttonStyle(MacFanPressableStyle(pressedScale: 0.98))
             .disabled(model.pendingMode != nil)
+            .accessibilityIdentifier("popover-cool-burst")
             .accessibilityLabel("Start a 10-minute Cool Burst")
         }
     }

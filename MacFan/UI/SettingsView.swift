@@ -118,6 +118,7 @@ struct SettingsView: View {
                         Label("Check status now", systemImage: "arrow.clockwise")
                     }
                     .buttonStyle(.bordered)
+                    .accessibilityIdentifier("settings-check-status")
                     .help("Immediately re-probe the helper and preflight. Use after installing the helper or removing a competing controller.")
 
                     Button {
@@ -132,6 +133,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.macFanBlue)
+                    .accessibilityIdentifier("settings-install-helper")
                     .help("Opens Terminal with the local installer script. It builds and installs the narrow root helper that allows fan speed changes. Requires admin password once. This is required to exit monitor-only mode.")
                 }
                 .padding(.top, 6)

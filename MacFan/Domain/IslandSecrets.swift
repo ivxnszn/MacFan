@@ -14,6 +14,13 @@ enum IslandSecrets {
         buffer.lowercased().hasSuffix(keyboardCode)
     }
 
+    /// Clears the buffer after a match so one typed code records one encounter.
+    static func consumeKeyboardCode(_ buffer: inout String) -> Bool {
+        guard matchesKeyboardCode(buffer) else { return false }
+        buffer = ""
+        return true
+    }
+
     static func nextMood(_ mood: Int) -> Int {
         (mood + 1) % 3
     }

@@ -75,9 +75,10 @@ struct IslandCanvas: View {
                     guard !letters.isEmpty else { return .ignored }
                     typed.append(contentsOf: letters)
                     if typed.count > 16 { typed.removeFirst(typed.count - 16) }
-                    if IslandSecrets.matchesKeyboardCode(typed) {
+                    if IslandSecrets.consumeKeyboardCode(&typed) {
                         IslandEncounterJournal.record("keyboard")
                         mood = 2
+                        keyboardNotice = true
                     }
                     return .handled
                 }
