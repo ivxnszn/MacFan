@@ -7,6 +7,7 @@ import Foundation
 final class ThrottleJournal: ObservableObject {
     @Published private(set) var episodes: [ThrottleEpisode] = []
     private var openEpisode: ThrottleEpisode?
+    private var pausedForSleep = false
     private let fileURL: URL
 
     init(fileURL: URL = ThrottleJournal.defaultURL) {
@@ -22,7 +23,17 @@ final class ThrottleJournal: ObservableObject {
         persist()
     }
 
+    func pauseForSleep(at date: Date = .now) {
+        closeOpenEpisode(at: date)
+        pausedForSleep = true
+    }
+
+    func resumeAfterWake() {
+        pausedForSleep = false
+    }
+
     func observe(thermalStateRaw: Int, at date: Date = .now) {
+        guard !pausedForSleep else { return }
         let pressured = thermalStateRaw >= 2
         if pressured {
             if var open = openEpisode {

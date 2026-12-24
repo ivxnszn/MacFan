@@ -11,7 +11,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .system: String(localized: "System", locale: L10n.locale)
+        case .system: LocalizedCopy.text("System")
         case .english: "English"
         case .french: "Français"
         }

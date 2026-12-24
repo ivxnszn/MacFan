@@ -19,6 +19,21 @@ final class LocalizationAndContrastTests: XCTestCase {
         XCTAssertEqual((history["stringUnit"] as? [String: Any])?["value"] as? String, "Histoire")
     }
 
+    func testInAppFrenchLookupUsesTheFrenchCatalog() {
+        let previous = UserDefaults.standard.string(forKey: "macfan.language")
+        UserDefaults.standard.set("french", forKey: "macfan.language")
+        defer {
+            if let previous {
+                UserDefaults.standard.set(previous, forKey: "macfan.language")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "macfan.language")
+            }
+        }
+        XCTAssertEqual(LocalizedCopy.text("Now"), "Maintenant")
+        XCTAssertEqual(LocalizedCopy.text("History"), "Histoire")
+        XCTAssertEqual(LocalizedCopy.text("Manual"), "Manuel")
+    }
+
     func testEveryCatalogEntryHasEnglishAndFrench() throws {
         let data = try Data(contentsOf: catalogSourceURL())
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])

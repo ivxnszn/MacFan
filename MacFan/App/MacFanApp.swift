@@ -165,14 +165,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let center = NSWorkspace.shared.notificationCenter
         workspaceObservers.append(
             center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor [weak self] in
+                MainActor.assumeIsolated {
                     self?.model.handleSleep()
                 }
             }
         )
         workspaceObservers.append(
             center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor [weak self] in self?.model.handleWake() }
+                MainActor.assumeIsolated {
+                    self?.model.handleWake()
+                }
             }
         )
     }

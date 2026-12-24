@@ -44,13 +44,15 @@ enum ComfortCoolingPolicy {
         suppressedByManualAuto: Bool,
         capabilityAllowsControlAttempt: Bool,
         activeModeIsSystem: Bool,
-        hasPendingMode: Bool
+        hasPendingMode: Bool,
+        blockedByFailedAttempt: Bool = false
     ) -> Bool {
         preferenceEnabled
             && !suppressedByManualAuto
             && capabilityAllowsControlAttempt
             && activeModeIsSystem
             && !hasPendingMode
+            && !blockedByFailedAttempt
     }
 }
 

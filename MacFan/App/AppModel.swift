@@ -62,6 +62,10 @@ final class AppModel: ObservableObject {
     /// Manual Auto suppresses keep-cool until the owner turns it on again.
     /// Sleep, wake, and a delayed helper becoming ready do not count as Auto.
     private var comfortCoolingSuppressedByManualAuto = false
+    /// A failed Smart Boost attempt must not re-arm on every capability poll
+    /// while the helper is still firmware-limited. A later ready state, or the
+    /// owner turning keep-cool on again, clears the block.
+    private var comfortCoolingBlockedByFailedAttempt = false
     /// Incremented on every telemetry sample so alerts are not tied to UI redraws.
     @Published private(set) var measurementSerial: UInt = 0
     /// Window visibility, including minimization and full occlusion. Views with
@@ -500,6 +504,7 @@ final class AppModel: ObservableObject {
     func engageComfortCooling() {
         keepCoolAtLaunch = true
         comfortCoolingSuppressedByManualAuto = false
+        comfortCoolingBlockedByFailedAttempt = false
         smartBoostPolicy = .comfort
         if capability == .ready || capability == .firmwareLimited {
             activate(.smartBoost)
@@ -525,7 +530,8 @@ final class AppModel: ObservableObject {
             suppressedByManualAuto: comfortCoolingSuppressedByManualAuto,
             capabilityAllowsControlAttempt: capability == .ready || capability == .firmwareLimited,
             activeModeIsSystem: activeMode == .system,
-            hasPendingMode: pendingMode != nil
+            hasPendingMode: pendingMode != nil,
+            blockedByFailedAttempt: comfortCoolingBlockedByFailedAttempt && capability != .ready
         ) else { return }
         smartBoostPolicy = .comfort
         activate(.smartBoost)
@@ -652,11 +658,12 @@ final class AppModel: ObservableObject {
     }
 
     func handleSleep() {
-        throttleJournal.closeOpenEpisode()
+        throttleJournal.pauseForSleep()
         queueSystemRestore(silent: true, forceHardware: true)
     }
 
     func handleWake() {
+        throttleJournal.resumeAfterWake()
         wakeSampler()
         Task { [weak self] in
             guard let self else { return }
@@ -845,6 +852,9 @@ final class AppModel: ObservableObject {
                 || pendingMode.map { $0 != .system } == true
                 || !verifiedMacFanTargets.isEmpty
             if capability != nextCapability { capability = nextCapability }
+            if nextCapability == .ready {
+                comfortCoolingBlockedByFailedAttempt = false
+            }
 
             // Re-arm "keep cool" once control is confirmed available.
             maybeArmComfortCoolingAfterLaunch()
@@ -1099,6 +1109,9 @@ final class AppModel: ObservableObject {
         expectedGeneration: UInt
     ) async {
         guard expectedGeneration == controlRequestGeneration else { return }
+        if keepCoolAtLaunch {
+            comfortCoolingBlockedByFailedAttempt = true
+        }
         let context = beginSystemRestore(
             silent: true,
             forceHardware: true,

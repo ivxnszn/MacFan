@@ -84,6 +84,16 @@ final class ReliabilityRulesTests: XCTestCase {
                 hasPendingMode: false
             )
         )
+        XCTAssertFalse(
+            ComfortCoolingPolicy.shouldRearm(
+                preferenceEnabled: true,
+                suppressedByManualAuto: false,
+                capabilityAllowsControlAttempt: true,
+                activeModeIsSystem: true,
+                hasPendingMode: false,
+                blockedByFailedAttempt: true
+            )
+        )
     }
 
     func testRestoreRequiresNoPendingFlag() {

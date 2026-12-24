@@ -100,17 +100,17 @@ enum DashboardTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .now: String(localized: "Now", locale: L10n.locale)
-        case .history: String(localized: "History", locale: L10n.locale)
-        case .machine: String(localized: "Machine", locale: L10n.locale)
+        case .now: LocalizedCopy.text("Now")
+        case .history: LocalizedCopy.text("History")
+        case .machine: LocalizedCopy.text("Machine")
         }
     }
 
     var subtitle: String {
         switch self {
         case .now: ""
-        case .history: String(localized: "Derived from your recorded history", locale: L10n.locale)
-        case .machine: String(localized: "Sensors, host usage, and battery", locale: L10n.locale)
+        case .history: LocalizedCopy.text("Derived from your recorded history")
+        case .machine: LocalizedCopy.text("Sensors, host usage, and battery")
         }
     }
 }
