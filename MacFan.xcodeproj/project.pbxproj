@@ -40,6 +40,7 @@
 		5531E7F1DB0EF50C6C35AD0F /* FanControlSafety.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0C834B16CE7F5002E5AA54 /* FanControlSafety.swift */; };
 		5928A87992B038964C44C21C /* SystemUsageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF7B0D15B0D0FFB7BF503496 /* SystemUsageView.swift */; };
 		5A353E64549328548E49EF94 /* CoderDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C18C8FDA29AF461CFC0CBE /* CoderDiagnostics.swift */; };
+		5BC6E86640DDA7645F28AB96 /* EnergyDelta.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBE254140DDDE58414EA5A1A /* EnergyDelta.swift */; };
 		61A0D2B1FC26665FB048A8A5 /* MacFanIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86418FABE42E1EB32B749863 /* MacFanIntents.swift */; };
 		64CF46B994ABB8BE4794DF0B /* SMCFanHardwareController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3CC96D3B7B780E479341E6D /* SMCFanHardwareController.swift */; };
 		64E77C8B892BB34E699F166E /* HelperService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E084276ECFD655ADFCF2B7 /* HelperService.swift */; };
@@ -91,6 +92,7 @@
 		F835A870276A76A5021D58CD /* MacFanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 581CF813C65CF561025C98F6 /* MacFanTests.swift */; };
 		F965C59E5290D92ED5F19100 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44AF9C562F3B1089262B794 /* SettingsView.swift */; };
 		FEA7BA2C2A585EA859A4F693 /* HistoryGaps.swift in Sources */ = {isa = PBXBuildFile; fileRef = EABF405C37E5EBBF7E4AA319 /* HistoryGaps.swift */; };
+		FEFD74892A68BA3E68CC76C4 /* EnergyDelta.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBE254140DDDE58414EA5A1A /* EnergyDelta.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -168,6 +170,7 @@
 		D6C7E56280DB0C86BFBD2CB4 /* MacFanCLI */ = {isa = PBXFileReference; includeInIndex = 0; path = MacFanCLI; sourceTree = BUILT_PRODUCTS_DIR; };
 		D8D0C96B69AC84FE23EDB112 /* HistoryTierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryTierTests.swift; sourceTree = "<group>"; };
 		D987B6EC32CB85D33C92D8A7 /* InsightsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsEngine.swift; sourceTree = "<group>"; };
+		DBE254140DDDE58414EA5A1A /* EnergyDelta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyDelta.swift; sourceTree = "<group>"; };
 		DF7B0D15B0D0FFB7BF503496 /* SystemUsageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemUsageView.swift; sourceTree = "<group>"; };
 		DF98C95B9741B2A921394C81 /* SMCReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SMCReader.swift; sourceTree = "<group>"; };
 		E0FF5B4F50A19ADC4D81816B /* MacFan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacFan.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -263,6 +266,7 @@
 				A11FACC5077CA9396A5632AF /* AlertEngine.swift */,
 				CE0E998725D29A7A0906FAB7 /* BatteryTelemetryRules.swift */,
 				C4C18C8FDA29AF461CFC0CBE /* CoderDiagnostics.swift */,
+				DBE254140DDDE58414EA5A1A /* EnergyDelta.swift */,
 				EABF405C37E5EBBF7E4AA319 /* HistoryGaps.swift */,
 				D987B6EC32CB85D33C92D8A7 /* InsightsEngine.swift */,
 				D311A63BB41D1C3667C190B4 /* IslandEngine.swift */,
@@ -545,6 +549,7 @@
 				BD0997868C9C33C723DC9446 /* DashboardSidebar.swift in Sources */,
 				D10EB13E4BADBF153A4B5044 /* DashboardView.swift in Sources */,
 				9F1E118F8E67A5F00F630EFD /* DesignSystem.swift in Sources */,
+				FEFD74892A68BA3E68CC76C4 /* EnergyDelta.swift in Sources */,
 				C168FD14DB4639EEDC0D45FE /* FanControlSafety.swift in Sources */,
 				24B069C4E8D6716B804D5070 /* HistoryGaps.swift in Sources */,
 				4AE7ABFC90071DF87BEE074E /* HistoryStore.swift in Sources */,
@@ -586,6 +591,7 @@
 				D54049C27270BE035408A399 /* AlertEngine.swift in Sources */,
 				91CC14D2D4C52BA57201E8ED /* BatteryTelemetryRules.swift in Sources */,
 				5A353E64549328548E49EF94 /* CoderDiagnostics.swift in Sources */,
+				5BC6E86640DDA7645F28AB96 /* EnergyDelta.swift in Sources */,
 				5531E7F1DB0EF50C6C35AD0F /* FanControlSafety.swift in Sources */,
 				FEA7BA2C2A585EA859A4F693 /* HistoryGaps.swift in Sources */,
 				30482B5FD0CA44E2A979A038 /* InsightsEngine.swift in Sources */,

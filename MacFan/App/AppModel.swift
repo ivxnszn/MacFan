@@ -80,6 +80,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var listeningPorts: [ListeningPort] = []
     @Published private(set) var systemWatts: Double?
     private var lastCoderSample = Date.distantPast
+    private var previousEnergy: [Int32: UInt64] = [:]
 
     private let telemetry: any ThermalTelemetryProviding
     private let historyStore: HistoryStore
@@ -332,6 +333,9 @@ final class AppModel: ObservableObject {
         enqueueHistoryRecord(for: nextSnapshot)
         requestVisibleHistoryReloads(force: false)
         refreshCoderDiagnostics(snapshot: nextSnapshot)
+        if CoolBurstRequest.consume() {
+            startCoolBurst()
+        }
     }
 
     func terminateListeningPort(_ port: ListeningPort) {
@@ -370,17 +374,19 @@ final class AppModel: ObservableObject {
             let samples = CoderSampler.energySamples()
             let ports = CoderSampler.listeningPorts()
             let watts = (try? SMCConnection()).flatMap { CoderSampler.systemWatts(using: $0) }
-            let groups = ProjectEnergyGrouping.groups(from: samples)
             await MainActor.run { [weak self] in
                 guard let self else { return }
+                let deltas = EnergyDelta.apply(samples: samples, previous: &self.previousEnergy)
+                let groups = ProjectEnergyGrouping.groups(from: deltas)
                 self.projectEnergy = groups
                 self.listeningPorts = ports
                 self.systemWatts = watts
                 self.buildReplay.observe(
-                    samples: samples,
+                    samples: deltas,
                     cpuCelsius: cpu,
                     slowedSeconds: slowed
                 )
+                MacFanStatusStore.saveProfile(self.exportHardwareProfile())
                 MacFanStatusStore.save(
                     MacFanCLIReport(
                         schemaVersion: CoderDiagnostics.cliSchemaVersion,

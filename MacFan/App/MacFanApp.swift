@@ -68,9 +68,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
-                Task { @MainActor [weak self] in self?.model.startCoolBurst() }
+                Task { @MainActor [weak self] in
+                    guard CoolBurstRequest.consume() else { return }
+                    self?.model.startCoolBurst()
+                }
             }
         )
+        DistributedNotificationCenter.default().addObserver(
+            forName: .macFanCoolBurstRequested,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard CoolBurstRequest.consume() else { return }
+                self?.model.startCoolBurst()
+            }
+        }
         // UI fixtures must be deterministic even when a developer's normal
         // preferences have the optional popover modules hidden.
         if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1" {

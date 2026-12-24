@@ -18,7 +18,9 @@ struct CoolBurstIntent: AppIntent {
     static var description = IntentDescription("Asks the running MacFan app to start a 10-minute Cool Burst. Fan control still requires the verified helper.")
 
     func perform() async throws -> some IntentResult {
+        CoolBurstRequest.request()
         NotificationCenter.default.post(name: .macFanCoolBurstRequested, object: nil)
+        DistributedNotificationCenter.default().post(name: .macFanCoolBurstRequested, object: nil)
         return .result()
     }
 }

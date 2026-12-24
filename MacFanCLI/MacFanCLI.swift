@@ -56,6 +56,9 @@ enum MacFanCLI {
 
     private static func profile(from report: MacFanCLIReport) -> MacHardwareProfile {
         _ = report
+        if let saved = MacFanStatusStore.loadProfile(), MacHardwareProfile.validate(saved) {
+            return saved
+        }
         return MacHardwareProfile(
             schemaVersion: CoderDiagnostics.profileSchemaVersion,
             modelIdentifier: modelIdentifier(),

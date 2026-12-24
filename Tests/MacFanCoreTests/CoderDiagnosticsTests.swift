@@ -45,6 +45,27 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertTrue(CoderDiagnostics.throttleSummary(slowedSeconds: 160).contains("2 min 40 s"))
     }
 
+    func testEnergyUsesTheChangeBetweenSamples() {
+        var previous: [Int32: UInt64] = [:]
+        let first = EnergyDelta.apply(
+            samples: [ProcessEnergySample(pid: 9, name: "swift-frontend", energyNanojoules: 5_000, workingDirectory: nil, projectRoot: "/tmp/demo", measured: true)],
+            previous: &previous
+        )
+        XCTAssertEqual(first.first?.energyNanojoules, 0)
+        let second = EnergyDelta.apply(
+            samples: [ProcessEnergySample(pid: 9, name: "swift-frontend", energyNanojoules: 8_000, workingDirectory: nil, projectRoot: "/tmp/demo", measured: true)],
+            previous: &previous
+        )
+        XCTAssertEqual(second.first?.energyNanojoules, 3_000)
+    }
+
+    func testCoolBurstRequestIsConsumedOnce() {
+        let defaults = UserDefaults(suiteName: "macfan-coolburst-\(UUID().uuidString)")!
+        CoolBurstRequest.request(defaults: defaults)
+        XCTAssertTrue(CoolBurstRequest.consume(defaults: defaults))
+        XCTAssertFalse(CoolBurstRequest.consume(defaults: defaults))
+    }
+
     func testHardwareProfileSchemaRejectsPersonalOrBrokenFiles() {
         let good = MacHardwareProfile(
             schemaVersion: 1,

@@ -37,7 +37,7 @@ final class StatusItemController: NSObject {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        button.image = Self.menuBarImage(snapshot: .unavailable)
+        button.image = Self.menuBarImage(snapshot: .unavailable, listeningPortCount: 0)
         button.imagePosition = .imageLeft
         button.target = self
         button.action = #selector(togglePopover(_:))
@@ -78,6 +78,10 @@ final class StatusItemController: NSObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] in self?.renderStatusItem() }
             .store(in: &subscriptions)
+        model.$listeningPorts
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.renderStatusItem() }
+            .store(in: &subscriptions)
     }
 
     private func renderStatusItem() {
@@ -108,17 +112,17 @@ final class StatusItemController: NSObject {
             lastCapability = capability
             button.title = title
         }
-        button.image = Self.menuBarImage(snapshot: snapshot)
+        button.image = Self.menuBarImage(snapshot: snapshot, listeningPortCount: model.listeningPorts.count)
         button.toolTip = tooltip
         button.setAccessibilityValue(accessibility)
     }
 
-    private static func menuBarImage(snapshot: ThermalSnapshot) -> NSImage {
+    private static func menuBarImage(snapshot: ThermalSnapshot, listeningPortCount: Int) -> NSImage {
         let state = IslandEngine.State.live(
             snapshot: snapshot,
             memoryPressure: nil,
             thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue,
-            listeningPortCount: nil
+            listeningPortCount: listeningPortCount
         )
         let image = IslandImage.nsImage(from: IslandEngine.render(state, frame: 0), pointScale: 1)
         image.size = NSSize(width: 28, height: 16)
