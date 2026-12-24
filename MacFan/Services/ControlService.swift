@@ -150,7 +150,13 @@ actor LocalHelperControlBackend: FanControlBackend {
         }
         // Max may proceed without a prior preflight: the helper treats the
         // first verified Max write as the hardware proof on a cool machine.
-        if mode != .max {
+        // It still must not write while another controller is active or the
+        // helper is missing.
+        if mode == .max {
+            guard state.canAttemptControl else {
+                return .unavailable(state, controlMessage(for: state))
+            }
+        } else if mode != .system {
             guard state.canControl, cachedCapabilities != nil else {
                 return .unavailable(state, controlMessage(for: state))
             }

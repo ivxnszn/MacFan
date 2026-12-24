@@ -69,6 +69,8 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertTrue(ControlCapability.firmwareLimited.canAttemptControl)
         XCTAssertFalse(ControlCapability.firmwareLimited.canControl)
         XCTAssertFalse(ControlCapability.helperUnavailable.canAttemptControl)
+        XCTAssertFalse(ControlCapability.externalController.canAttemptControl)
+        XCTAssertTrue(ControlCapability.ready.canAttemptControl)
     }
 
     func testHardwareProfileSchemaRejectsPersonalOrBrokenFiles() {
