@@ -62,6 +62,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         observeSleepWake()
         observeDashboardVisibility()
+        windowObservers.append(
+            NotificationCenter.default.addObserver(
+                forName: .macFanCoolBurstRequested,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.model.startCoolBurst() }
+            }
+        )
         // UI fixtures must be deterministic even when a developer's normal
         // preferences have the optional popover modules hidden.
         if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1" {

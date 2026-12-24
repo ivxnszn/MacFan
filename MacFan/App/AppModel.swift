@@ -74,6 +74,12 @@ final class AppModel: ObservableObject {
     /// dashboard is closed, while avoiding any subscription from AppModel to
     /// its high-frequency publications.
     let sensorSession = SensorSessionModel()
+    let throttleJournal = ThrottleJournal()
+    let buildReplay = BuildReplayDetector()
+    @Published private(set) var projectEnergy: [ProjectEnergyGroup] = []
+    @Published private(set) var listeningPorts: [ListeningPort] = []
+    @Published private(set) var systemWatts: Double?
+    private var lastCoderSample = Date.distantPast
 
     private let telemetry: any ThermalTelemetryProviding
     private let historyStore: HistoryStore
@@ -325,6 +331,80 @@ final class AppModel: ObservableObject {
         schedulePeriodicControlRuleIfNeeded()
         enqueueHistoryRecord(for: nextSnapshot)
         requestVisibleHistoryReloads(force: false)
+        refreshCoderDiagnostics(snapshot: nextSnapshot)
+    }
+
+    func terminateListeningPort(_ port: ListeningPort) {
+        guard !usesTestFixture else { return }
+        if CoderSampler.terminate(port: port) {
+            listeningPorts.removeAll { $0.id == port.id }
+            toast = "Stop signal sent to \(port.processName)"
+        } else {
+            toast = "MacFan did not stop that process"
+        }
+    }
+
+    func exportHardwareProfile() -> MacHardwareProfile {
+        MacHardwareProfile(
+            schemaVersion: CoderDiagnostics.profileSchemaVersion,
+            modelIdentifier: Self.modelIdentifier(),
+            sensors: snapshot.sensors.map { .init(key: $0.key, name: $0.name) },
+            fans: snapshot.fans.map { .init(index: $0.id, name: $0.name) }
+        )
+    }
+
+    private func refreshCoderDiagnostics(snapshot: ThermalSnapshot) {
+        let thermalRaw = ProcessInfo.processInfo.thermalState.rawValue
+        throttleJournal.observe(thermalStateRaw: thermalRaw)
+        guard !usesTestFixture else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastCoderSample) >= 5 else { return }
+        lastCoderSample = now
+        let cpu = snapshot.displayTemperature?.celsius
+        let fans = snapshot.fans
+        let rpm = fans.isEmpty ? nil : fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)
+        let slowed = throttleJournal.slowedSeconds
+        let summary = throttleJournal.summary
+        let thermalTitle = ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: thermalRaw)
+        Task.detached(priority: .utility) {
+            let samples = CoderSampler.energySamples()
+            let ports = CoderSampler.listeningPorts()
+            let watts = (try? SMCConnection()).flatMap { CoderSampler.systemWatts(using: $0) }
+            let groups = ProjectEnergyGrouping.groups(from: samples)
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.projectEnergy = groups
+                self.listeningPorts = ports
+                self.systemWatts = watts
+                self.buildReplay.observe(
+                    samples: samples,
+                    cpuCelsius: cpu,
+                    slowedSeconds: slowed
+                )
+                MacFanStatusStore.save(
+                    MacFanCLIReport(
+                        schemaVersion: CoderDiagnostics.cliSchemaVersion,
+                        generatedAt: now,
+                        cpuCelsius: cpu,
+                        fanRPM: rpm,
+                        systemWatts: watts,
+                        thermalState: thermalTitle,
+                        projects: groups,
+                        ports: ports,
+                        throttleSummary: summary,
+                        builds: self.buildReplay.builds
+                    )
+                )
+            }
+        }
+    }
+
+    private static func modelIdentifier() -> String {
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var buffer = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("hw.model", &buffer, &size, nil, 0)
+        return String(cString: buffer)
     }
 
     func activate(_ mode: FanMode) {

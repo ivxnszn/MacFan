@@ -45,6 +45,22 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         OTHER_LDFLAGS:
           - "-lsqlite3"
+  MacFanCLI:
+    type: tool
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: MacFanCLI
+      - path: MacFan/Domain
+      - path: MacFan/Shared/FanControlSafety.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.macfan.cli
+        PRODUCT_NAME: macfan
+        PRODUCT_MODULE_NAME: MacFanCLI
+        ARCHS: arm64
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
   MacFanHelper:
     type: tool
     platform: macOS
@@ -92,6 +108,7 @@ schemes:
       targets:
         MacFan: all
         MacFanHelper: all
+        MacFanCLI: all
         MacFanTests: [test]
         MacFanUITests: [test]
     test:

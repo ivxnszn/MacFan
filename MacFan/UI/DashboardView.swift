@@ -226,6 +226,19 @@ struct DashboardView: View {
         }
     }
 
+    private func exportProfile() {
+        let profile = model.exportHardwareProfile()
+        guard MacHardwareProfile.validate(profile) else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "MacFan-\(profile.modelIdentifier).json"
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(profile) else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+
     private var mainCanvas: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
@@ -352,6 +365,15 @@ struct DashboardView: View {
                     onShowBattery: { }
                 )
                 BatteryInsightsTab(viewModel: systemSession, isActive: model.isDashboardVisible)
+                CoderDiagnosticsView(
+                    journal: model.throttleJournal,
+                    builds: model.buildReplay,
+                    groups: model.projectEnergy,
+                    ports: model.listeningPorts,
+                    systemWatts: model.systemWatts,
+                    onTerminate: { model.terminateListeningPort($0) },
+                    onExportProfile: exportProfile
+                )
             }
         }
     }

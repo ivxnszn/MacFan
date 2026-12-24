@@ -29,6 +29,20 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "FABEF52D91E37B9EF0F17F3C"
+               BuildableName = "MacFanCLI"
+               BlueprintName = "MacFanCLI"
+               ReferencedContainer = "container:MacFan.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "170C8B6E3E5449B02CBF510B"
                BuildableName = "MacFanHelper"
                BlueprintName = "MacFanHelper"
