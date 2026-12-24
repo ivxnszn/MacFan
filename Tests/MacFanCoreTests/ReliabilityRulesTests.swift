@@ -61,7 +61,7 @@ final class ReliabilityRulesTests: XCTestCase {
             ComfortCoolingPolicy.shouldRearm(
                 preferenceEnabled: true,
                 suppressedByManualAuto: false,
-                capabilityCanControl: true,
+                capabilityAllowsControlAttempt: true,
                 activeModeIsSystem: true,
                 hasPendingMode: false
             )
@@ -70,7 +70,7 @@ final class ReliabilityRulesTests: XCTestCase {
             ComfortCoolingPolicy.shouldRearm(
                 preferenceEnabled: true,
                 suppressedByManualAuto: true,
-                capabilityCanControl: true,
+                capabilityAllowsControlAttempt: true,
                 activeModeIsSystem: true,
                 hasPendingMode: false
             )
@@ -79,7 +79,7 @@ final class ReliabilityRulesTests: XCTestCase {
             ComfortCoolingPolicy.shouldRearm(
                 preferenceEnabled: true,
                 suppressedByManualAuto: false,
-                capabilityCanControl: false,
+                capabilityAllowsControlAttempt: false,
                 activeModeIsSystem: true,
                 hasPendingMode: false
             )

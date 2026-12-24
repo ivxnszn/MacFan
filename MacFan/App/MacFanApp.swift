@@ -181,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// isolated UI-test fixture process; production still uses `NSPopover`.
     private func showPopoverFixture() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 388, height: 520),
+            contentRect: NSRect(x: 0, y: 0, width: 388, height: 560),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false

@@ -42,13 +42,13 @@ enum ComfortCoolingPolicy {
     static func shouldRearm(
         preferenceEnabled: Bool,
         suppressedByManualAuto: Bool,
-        capabilityCanControl: Bool,
+        capabilityAllowsControlAttempt: Bool,
         activeModeIsSystem: Bool,
         hasPendingMode: Bool
     ) -> Bool {
         preferenceEnabled
             && !suppressedByManualAuto
-            && capabilityCanControl
+            && capabilityAllowsControlAttempt
             && activeModeIsSystem
             && !hasPendingMode
     }

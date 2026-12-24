@@ -200,18 +200,23 @@ enum ControlSetupLauncher {
         let command = (["/bin/zsh", installer.path] + arguments)
             .map(shellQuote)
             .joined(separator: " ")
-        let source = "tell application \"Terminal\"\nactivate\ndo script \"\(appleScriptQuote(command))\"\nend tell"
-        var error: NSDictionary?
-        NSAppleScript(source: source)?.executeAndReturnError(&error)
-        return error == nil
+        let launcher = FileManager.default.temporaryDirectory
+            .appendingPathComponent("macfan-install-\(UUID().uuidString).command")
+        let script = "#!/bin/zsh\n\(command)\n"
+        do {
+            try script.write(to: launcher, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: launcher.path)
+        } catch {
+            return false
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.open([launcher], withApplicationAt: terminal, configuration: configuration)
+        return true
     }
 
     private static func shellQuote(_ value: String) -> String {
         "'\(value.replacingOccurrences(of: "'", with: "'\\''"))'"
-    }
-
-    private static func appleScriptQuote(_ value: String) -> String {
-        value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
     }
 
     private static var installerURL: URL? {

@@ -13,10 +13,8 @@ final class ReliabilityRegressionTests: XCTestCase {
         await waitUntil(model) { $0.capability == .firmwareLimited }
         model.engageComfortCooling()
         XCTAssertTrue(model.keepCoolAtLaunch)
-        XCTAssertEqual(model.activeMode, .system)
-
-        await backend.setCapability(.ready)
-        model.forceCapabilityRefresh()
+        // Capability polls no longer preflight. Keep-cool must still request
+        // Smart Boost so the explicit preflight path can run.
         await waitUntil(model) { $0.activeMode == .smartBoost }
         XCTAssertEqual(model.activeMode, .smartBoost)
         await store.close()
@@ -67,6 +65,26 @@ final class ReliabilityRegressionTests: XCTestCase {
         await store.close()
     }
 
+    func testWeekHistoryKeepsRawSamplesBetweenRollupCutoffAndTwentyFourHours() async {
+        let store = HistoryStore(inMemory: true)
+        // now-24h is 50 s past a 300 s boundary, so rollup stops at the earlier
+        // aligned cutoff and leaves a short raw remainder that week queries
+        // must still return.
+        let now = Date(timeIntervalSince1970: 1_800_001_850)
+        let rawCutoff = now.addingTimeInterval(-24 * 60 * 60).timeIntervalSince1970
+        let completedCutoff = floor(rawCutoff / 300) * 300
+        let remainder = Date(timeIntervalSince1970: completedCutoff + 20)
+        await store.record(sample(at: remainder, temperature: 73))
+        await store.record(sample(at: now, temperature: 60))
+
+        let week = await store.samples(for: .week, now: now)
+        XCTAssertTrue(
+            week.contains { abs(($0.maxCPUCelsius ?? $0.cpuCelsius ?? 0) - 73) < 0.001 },
+            "A still-raw sample after the rollup cutoff must remain visible"
+        )
+        await store.close()
+    }
+
     private func sample(at timestamp: Date, temperature: Double) -> TelemetrySample {
         TelemetrySample(
             timestamp: timestamp,
@@ -107,6 +125,11 @@ private actor MutableCapabilityBackend: FanControlBackend {
     func capability() async -> ControlCapability { capabilityValue }
 
     func apply(mode: FanMode, fans: [FanReading], targets: [Int: Double]) async -> ControlResult {
+        if !capabilityValue.canControl, mode != .system {
+            // Explicit control is allowed to prove the hardware even when the
+            // last poll still reported firmwareLimited.
+            capabilityValue = .ready
+        }
         guard capabilityValue.canControl else {
             return .unavailable(capabilityValue, capabilityValue.detail)
         }

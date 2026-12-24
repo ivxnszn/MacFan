@@ -217,10 +217,11 @@ actor HistoryStore {
     func samples(for range: HistoryRange, now: Date = .now) -> [TelemetrySample] {
         guard database != nil else { return [] }
         let lowerBound = now.addingTimeInterval(-range.interval).timeIntervalSince1970
-        let rawWindowStart = HistoryQueryBounds.rawWindowStart(
-            now: now,
-            rawRetention: HistoryRange.day.interval
-        ).timeIntervalSince1970
+        // Rollup keeps raw rows until the 300 s aligned cutoff, which can sit
+        // before now-24h. The query split must follow that cutoff or those
+        // still-raw samples disappear from week and month charts.
+        let rawCutoff = now.addingTimeInterval(-HistoryRange.day.interval).timeIntervalSince1970
+        let rawWindowStart = floor(rawCutoff / 300) * 300
         let bucket = range.displayBucketSeconds
         let rawSQL = rawQuery(bucket: bucket)
         let tierTable: String? = switch range {
@@ -264,11 +265,11 @@ actor HistoryStore {
             }
             merged[merged.count - 1] = TelemetrySample(
                 timestamp: last.timestamp,
-                hottestCelsius: average(last.hottestCelsius, sample.hottestCelsius),
-                cpuCelsius: average(last.cpuCelsius, sample.cpuCelsius),
-                gpuCelsius: average(last.gpuCelsius, sample.gpuCelsius),
-                averageActualRPM: average(last.averageActualRPM, sample.averageActualRPM),
-                averageFirmwareTargetRPM: average(last.averageFirmwareTargetRPM, sample.averageFirmwareTargetRPM),
+                hottestCelsius: weightedAverage(last.hottestCelsius, last.recordedCoverageSeconds, sample.hottestCelsius, sample.recordedCoverageSeconds),
+                cpuCelsius: weightedAverage(last.cpuCelsius, last.recordedCoverageSeconds, sample.cpuCelsius, sample.recordedCoverageSeconds),
+                gpuCelsius: weightedAverage(last.gpuCelsius, last.recordedCoverageSeconds, sample.gpuCelsius, sample.recordedCoverageSeconds),
+                averageActualRPM: weightedAverage(last.averageActualRPM, last.recordedCoverageSeconds, sample.averageActualRPM, sample.recordedCoverageSeconds),
+                averageFirmwareTargetRPM: weightedAverage(last.averageFirmwareTargetRPM, last.recordedCoverageSeconds, sample.averageFirmwareTargetRPM, sample.recordedCoverageSeconds),
                 minCelsius: minOptional(last.minCelsius, sample.minCelsius),
                 maxCelsius: maxOptional(last.maxCelsius, sample.maxCelsius),
                 minCPUCelsius: minOptional(last.minCPUCelsius, sample.minCPUCelsius),
@@ -278,17 +279,27 @@ actor HistoryStore {
                 recordedCoverageSeconds: sumOptional(last.recordedCoverageSeconds, sample.recordedCoverageSeconds),
                 modeDurations: mergeDurations(last.modeDurations, sample.modeDurations),
                 thermalBandDurations: mergeDurations(last.thermalBandDurations, sample.thermalBandDurations),
-                averageMacFanTargetRPM: average(last.averageMacFanTargetRPM, sample.averageMacFanTargetRPM),
-                mode: sample.mode,
-                capability: sample.capability
+                averageMacFanTargetRPM: weightedAverage(last.averageMacFanTargetRPM, last.recordedCoverageSeconds, sample.averageMacFanTargetRPM, sample.recordedCoverageSeconds),
+                mode: (sample.recordedCoverageSeconds ?? 0) >= (last.recordedCoverageSeconds ?? 0) ? sample.mode : last.mode,
+                capability: (sample.recordedCoverageSeconds ?? 0) >= (last.recordedCoverageSeconds ?? 0) ? sample.capability : last.capability
             )
         }
         return merged
     }
 
-    private func average(_ lhs: Double?, _ rhs: Double?) -> Double? {
+    private func weightedAverage(
+        _ lhs: Double?,
+        _ lhsWeight: Double?,
+        _ rhs: Double?,
+        _ rhsWeight: Double?
+    ) -> Double? {
         switch (lhs, rhs) {
-        case let (lhs?, rhs?): return (lhs + rhs) / 2
+        case let (lhs?, rhs?):
+            let left = max(lhsWeight ?? 1, 0)
+            let right = max(rhsWeight ?? 1, 0)
+            let total = left + right
+            guard total > 0 else { return (lhs + rhs) / 2 }
+            return (lhs * left + rhs * right) / total
         case let (lhs?, nil): return lhs
         case let (nil, rhs?): return rhs
         default: return nil

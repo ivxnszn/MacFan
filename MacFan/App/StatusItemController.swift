@@ -37,8 +37,7 @@ final class StatusItemController: NSObject {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
-        button.image = NSImage(systemSymbolName: "fanblades.fill", accessibilityDescription: "MacFan")?.withSymbolConfiguration(configuration)
+        button.image = Self.menuBarImage(snapshot: .unavailable)
         button.imagePosition = .imageLeft
         button.target = self
         button.action = #selector(togglePopover(_:))
@@ -50,7 +49,7 @@ final class StatusItemController: NSObject {
         popover.behavior = .transient
         popover.animates = true
         // Sized for glanceability while keeping the primary actions above the fold.
-        popover.contentSize = NSSize(width: 388, height: 520)
+        popover.contentSize = NSSize(width: 388, height: 560)
         popover.delegate = self
     }
 
@@ -109,8 +108,21 @@ final class StatusItemController: NSObject {
             lastCapability = capability
             button.title = title
         }
+        button.image = Self.menuBarImage(snapshot: snapshot)
         button.toolTip = tooltip
         button.setAccessibilityValue(accessibility)
+    }
+
+    private static func menuBarImage(snapshot: ThermalSnapshot) -> NSImage {
+        let state = IslandEngine.State.live(
+            snapshot: snapshot,
+            memoryPressure: nil,
+            thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue
+        )
+        let image = IslandImage.nsImage(from: IslandEngine.render(state, frame: 0), pointScale: 1)
+        image.size = NSSize(width: 28, height: 16)
+        image.isTemplate = false
+        return image
     }
 
     private func showPopover() {

@@ -59,6 +59,15 @@ struct PopoverView: View {
                 // the additional scrollable content explicit.
                 ScrollView(showsIndicators: showsFanDetails) {
                     VStack(spacing: 8) {
+                        IslandCanvas(
+                            state: .live(
+                                snapshot: model.snapshot,
+                                memoryPressure: vitals.map { Double($0.memoryPercent) / 100 },
+                                thermalStateRaw: vitals?.thermalStateRaw
+                            ),
+                            animated: true
+                        )
+                        .accessibilityIdentifier("popover-island")
                         thermalHero
                         systemPulse
                         if !model.capability.canControl { capabilityBanner }
@@ -93,7 +102,7 @@ struct PopoverView: View {
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.17), value: model.toast)
         }
-        .frame(width: 388, height: 520)
+        .frame(width: 388, height: 560)
         .overlay {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(Color.white.opacity(0.07), lineWidth: 0.5)

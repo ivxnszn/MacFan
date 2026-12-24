@@ -101,12 +101,17 @@ final class MacFanUITests: XCTestCase {
 
         app.buttons["dashboard-tab-Battery"].tap()
         let powerMetric = app.buttons["battery-metric-power"]
-        XCTAssertTrue(powerMetric.waitForExistence(timeout: 5))
-        powerMetric.tap()
-        XCTAssertTrue(app.staticTexts["Power flow"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["Done"].isHittable)
-        app.buttons["Done"].tap()
-        XCTAssertFalse(app.staticTexts["Power flow"].exists)
+        let emptyBattery = app.staticTexts["No battery data yet"]
+        if powerMetric.waitForExistence(timeout: 5) {
+            powerMetric.tap()
+            XCTAssertTrue(app.staticTexts["Power flow"].waitForExistence(timeout: 2))
+            XCTAssertTrue(app.buttons["Done"].isHittable)
+            app.buttons["Done"].tap()
+            XCTAssertFalse(app.staticTexts["Power flow"].exists)
+        } else {
+            XCTAssertTrue(emptyBattery.waitForExistence(timeout: 2),
+                          "A Mac without battery telemetry must show the empty battery state")
+        }
 
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "MacFan Battery and tab navigation"

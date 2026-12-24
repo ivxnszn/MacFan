@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		016F566ADD4C000D08F4715C /* MacFanUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5BE924E18340DA0CB525D54 /* MacFanUITests.swift */; };
+		0475ADD35A2B1274EAE12D5B /* IslandCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D0074E13EA2030C150AF6B1 /* IslandCanvas.swift */; };
 		07D3C2A66E6A4D6866E72001 /* BatteryTelemetryRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE0E998725D29A7A0906FAB7 /* BatteryTelemetryRules.swift */; };
 		1002C43C4CD22A5B43B30931 /* SystemStatsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6550738067A836BC7A00D46C /* SystemStatsService.swift */; };
 		207F06F0750687091BF318BF /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0BFBCCADB945C80E52026D1 /* AppSettingsTests.swift */; };
@@ -110,6 +111,7 @@
 		823AEEEE43989C48771F4B23 /* HistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStore.swift; sourceTree = "<group>"; };
 		839D2C6124C3B4A0AFC8D556 /* StatusItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemController.swift; sourceTree = "<group>"; };
 		8A8092835921E24CF311EF4C /* MetricModules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricModules.swift; sourceTree = "<group>"; };
+		8D0074E13EA2030C150AF6B1 /* IslandCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandCanvas.swift; sourceTree = "<group>"; };
 		919FE34752F36AEE0725ABAD /* SensorStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorStatsTests.swift; sourceTree = "<group>"; };
 		9B8E4E085455C61E515BF1FC /* MacFanHelperProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFanHelperProtocol.swift; sourceTree = "<group>"; };
 		A0932DF669EFC2AEAA7497D3 /* ReliabilityRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReliabilityRules.swift; sourceTree = "<group>"; };
@@ -270,6 +272,7 @@
 				5BF4E524D8A68F24EA822FEF /* DashboardView.swift */,
 				C0E92A9E2F3623FD2A39A86A /* DesignSystem.swift */,
 				35D8E1D5AED745CE5C1A0E64 /* InsightsView.swift */,
+				8D0074E13EA2030C150AF6B1 /* IslandCanvas.swift */,
 				E35B6B2F9A5AB161F177705D /* LiveModuleDetailPage.swift */,
 				8A8092835921E24CF311EF4C /* MetricModules.swift */,
 				04D36D8566090B8E4898133A /* PopoverView.swift */,
@@ -457,6 +460,7 @@
 				4AE7ABFC90071DF87BEE074E /* HistoryStore.swift in Sources */,
 				F6224701A242710A16DC5289 /* InsightsEngine.swift in Sources */,
 				3682B25EEE43773BB38B014E /* InsightsView.swift in Sources */,
+				0475ADD35A2B1274EAE12D5B /* IslandCanvas.swift in Sources */,
 				7AA7F261ED5712649CCD1585 /* IslandEngine.swift in Sources */,
 				4EAFA3ADADE5D81D4D2FACD4 /* LiveModuleDetailPage.swift in Sources */,
 				51AF85ECC6B2C8184E851FA1 /* MacFanApp.swift in Sources */,

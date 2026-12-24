@@ -400,7 +400,7 @@ final class AppModel: ObservableObject {
         keepCoolAtLaunch = true
         comfortCoolingSuppressedByManualAuto = false
         smartBoostPolicy = .comfort
-        if capability.canControl {
+        if capability == .ready || capability == .firmwareLimited {
             activate(.smartBoost)
             presentToast("Keeping your Mac cool — fans ramp at \(Int(SmartBoostPolicy.comfort.triggerCelsius))°C")
         } else {
@@ -422,7 +422,7 @@ final class AppModel: ObservableObject {
         guard ComfortCoolingPolicy.shouldRearm(
             preferenceEnabled: keepCoolAtLaunch,
             suppressedByManualAuto: comfortCoolingSuppressedByManualAuto,
-            capabilityCanControl: capability.canControl,
+            capabilityAllowsControlAttempt: capability == .ready || capability == .firmwareLimited,
             activeModeIsSystem: activeMode == .system,
             hasPendingMode: pendingMode != nil
         ) else { return }
