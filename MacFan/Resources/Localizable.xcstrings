@@ -1921,6 +1921,22 @@
         }
       }
     },
+    "Click to attempt. Monitor-only: %@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to attempt. Monitor-only: %@. %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquer pour essayer. Surveillance seule : %@. %@"
+          }
+        }
+      }
+    },
     "Click to attempt. Monitor-only: \\(model.capability.whyMessage). \\(model.capability.howToFix)": {
       "localizations": {
         "en": {
@@ -6109,6 +6125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Surveillance seule : \\(model.capability.whyMessage). \\(model.capability.whatItMeans). \\(model.capability.howToFix)"
+          }
+        }
+      }
+    },
+    "Monitor-only: %@. %@ %@ Open Settings to fix.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitor-only: %@. %@ %@ Open Settings to fix."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surveillance seule : %@. %@ %@ Ouvrez les réglages pour corriger."
           }
         }
       }

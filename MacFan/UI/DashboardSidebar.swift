@@ -78,7 +78,7 @@ struct DashboardSidebar: View {
                         .padding(.top, 8)
                 } label: {
                     disclosureLabel(
-                        title: "Smart Boost settings",
+                        title: LocalizedCopy.text("Smart Boost settings"),
                         icon: "thermometer.high",
                         detail: "\(Int(model.smartBoostPolicy.triggerCelsius))°C"
                     )
@@ -118,9 +118,9 @@ struct DashboardSidebar: View {
                         .padding(.top, 8)
                 } label: {
                     disclosureLabel(
-                        title: "Manual controls",
+                        title: LocalizedCopy.text("Manual controls"),
                         icon: model.isExpertUnlocked ? "slider.horizontal.3" : "lock.fill",
-                        detail: model.isExpertUnlocked ? "Unlocked" : "Protected"
+                        detail: model.isExpertUnlocked ? LocalizedCopy.text("Unlocked") : LocalizedCopy.text("Protected")
                     )
                 }
                 .tint(Color.macFanSecondary)
@@ -335,7 +335,7 @@ struct DashboardSidebar: View {
             .joined(separator: " "))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("control-status-card")
-        .accessibilityLabel(ready ? "Control ready. Auto on exit." : "\(cap.shortReason). Monitoring only.")
+        .accessibilityLabel(ready ? LocalizedCopy.text("Control ready. Auto on exit.") : "\(cap.shortReason). \(cap.monitorLabel)")
     }
 
     /// One readable status sentence. Previous micro-capsules abbreviated
@@ -480,10 +480,10 @@ struct DashboardSidebar: View {
 
     private var modeExplanation: String {
         switch model.activeMode {
-        case .system: "macOS decides fan speeds for balance and quiet."
-        case .smartBoost: "Heat-aware: boosts only while needed, then eases."
-        case .max: "Full blast on every fan. Highest airflow."
-        case .expert: "Per-fan or curve targets. Advanced only."
+        case .system: LocalizedCopy.text("macOS decides fan speeds for balance and quiet.")
+        case .smartBoost: LocalizedCopy.text("Heat-aware: boosts only while needed, then eases.")
+        case .max: LocalizedCopy.text("Full blast on every fan. Highest airflow.")
+        case .expert: LocalizedCopy.text("Per-fan or curve targets. Advanced only.")
         }
     }
 

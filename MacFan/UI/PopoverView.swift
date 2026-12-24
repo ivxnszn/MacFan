@@ -300,7 +300,9 @@ struct PopoverView: View {
                     .foregroundStyle(model.capability == .monitoring ? Color.macFanSecondary : Color.macFanAmberLight)
                 }
                 .buttonStyle(MacFanPressableStyle(thermalBand: band))
-                .help("Monitor-only: \(model.capability.whyMessage). \(model.capability.whatItMeans) \(model.capability.howToFix) Open Settings to fix.")
+                .help(model.capability.canAttemptControl
+                      ? "\(model.capability.whyMessage) \(model.capability.whatItMeans) \(model.capability.howToFix)"
+                      : LocalizedCopy.format("Monitor-only: %@. %@ %@ Open Settings to fix.", model.capability.whyMessage, model.capability.whatItMeans, model.capability.howToFix))
             }
         }
     }
@@ -448,7 +450,7 @@ struct PopoverView: View {
                     .scaleEffect(isSelected(mode) ? 1.02 : 1.0)
                     .animation(MacFanMetrics.springFast, value: isSelected(mode))
                     .disabled(mode != .system && model.pendingMode != nil && mode != .max && mode != .smartBoost)
-                    .accessibilityHint(mode == .system || model.capability.canControl || mode == .max || mode == .smartBoost ? mode.subtitle : "Click to attempt. Monitor-only: \(model.capability.whyMessage). \(model.capability.howToFix)")
+                    .accessibilityHint(mode == .system || model.capability.canAttemptControl ? mode.subtitle : LocalizedCopy.format("Click to attempt. Monitor-only: %@. %@", model.capability.whyMessage, model.capability.howToFix))
                     .accessibilityIdentifier("popover-mode-\(mode.rawValue)")
                 }
             }
