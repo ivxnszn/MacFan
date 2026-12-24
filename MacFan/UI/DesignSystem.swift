@@ -119,11 +119,6 @@ extension Font {
     static let macFanChartTick = Font.system(size: 10, weight: .regular, design: .default)
     static let macFanChartValue = Font.system(size: 11, weight: .semibold, design: .default)
     static let macFanInspection = Font.system(size: 11, weight: .medium, design: .default)
-
-    // Legacy canvas names kept for minimal breakage; prefer the new macFanChart* above.
-    static let macFanCanvasAxis = Font.system(size: 10, weight: .medium, design: .default)
-    static let macFanCanvasSmall = Font.system(size: 10, weight: .medium, design: .default)
-    static let macFanCanvasValue = Font.system(size: 11, weight: .semibold, design: .default)
 }
 
 // Typography view modifiers for consistency — all dashboard text should use these
@@ -248,19 +243,19 @@ private struct MacFanHoverLift: ViewModifier {
 extension FanMode {
     var uiTitle: String {
         switch self {
-        case .system: "Auto"
-        case .smartBoost: "Smart"
-        case .max: "Max"
-        case .expert: "Manual"
+        case .system: LocalizedCopy.text("Auto")
+        case .smartBoost: LocalizedCopy.text("Smart")
+        case .max: LocalizedCopy.text("Max")
+        case .expert: LocalizedCopy.text("Manual")
         }
     }
 
     var uiSubtitle: String {
         switch self {
-        case .system: "macOS control"
-        case .smartBoost: "Heat aware"
-        case .max: "Full blast"
-        case .expert: "Per-fan speed"
+        case .system: LocalizedCopy.text("macOS control")
+        case .smartBoost: LocalizedCopy.text("Heat aware")
+        case .max: LocalizedCopy.text("Full blast")
+        case .expert: LocalizedCopy.text("Per-fan speed")
         }
     }
 
@@ -775,7 +770,7 @@ private enum GrainTileCache {
 // Reusable, scannable, use DesignSystem typography/metrics/colors. Lightweight. Actionable context.
 
 /// Compact, premium metric tile for key stats in recap headers and glance rows.
-/// Aligns with BriefMetric evolution + Statlet patterns. Icon optional for visual weight.
+/// Compact metric used by recap and overview statlets. Icon optional for visual weight.
 /// Always monospaced digits on value. Supports sublabel for context (e.g. "of range").
 struct RecapMetric: View {
     let label: String

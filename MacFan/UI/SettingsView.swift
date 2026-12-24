@@ -11,11 +11,19 @@ struct SettingsView: View {
         Form {
             Section("General") {
                 Toggle("Launch MacFan at login", isOn: $settings.launchAtLogin)
+                    .accessibilityIdentifier("settings-launch-at-login")
                 Picker("Temperature unit", selection: $settings.temperatureUnit) {
                     ForEach(TemperatureUnit.allCases) { unit in
                         Text(unit.title).tag(unit)
                     }
                 }
+                .accessibilityIdentifier("settings-temperature-unit")
+                Picker("Language", selection: $settings.language) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(language.title).tag(language)
+                    }
+                }
+                .accessibilityIdentifier("settings-language")
             }
             Section("Fan control") {
                 // Prominent, scannable status with clear state, why, meaning, and fix.
@@ -166,11 +174,12 @@ struct SettingsView: View {
                 Button("Clear local history", role: .destructive) { showClearHistoryConfirmation = true }
             }
             Section("Safety") {
-                Text("Fan writes use MacFan’s restricted, root-owned local helper and remain disabled until hardware preflight succeeds. Quitting MacFan or losing its heartbeat restores Auto.")
+                Text("Fan writes use MacFan’s restricted, root-owned local helper and remain disabled until hardware preflight succeeds. Quitting MacFan or losing its connection restores Auto.")
                     .macFanCaption()
             }
         }
         .formStyle(.grouped)
+        .accessibilityIdentifier("settings-form")
         .frame(width: 480, height: 560)
         .preferredColorScheme(.dark)
         .confirmationDialog("Clear all local history?", isPresented: $showClearHistoryConfirmation, titleVisibility: .visible) {

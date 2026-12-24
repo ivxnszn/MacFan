@@ -195,6 +195,7 @@ private struct ThermalBriefCard: View {
             // Premium scannable header — purposeful title + metrics at a glance
             HStack(alignment: .firstTextBaseline, spacing: MacFanMetrics.spacingS) {
                 Label("Thermal recap", systemImage: "sparkles")
+                    .accessibilityIdentifier("history-recap-title")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Spacer()
@@ -375,8 +376,6 @@ private struct ThermalBriefCard: View {
         }
     }
 }
-
-// BriefMetric retired in favor of shared RecapMetric (DesignSystem) for consistent premium recap UIs across Insights + Overview.
 
 /// Mini Canvas for beautiful, lightweight thermal band distribution.
 /// Uses exact fractions from engine. Renders as crisp segmented capsule. Used with MiniPercentGauge for richer recap viz.

@@ -163,7 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             windowObservers.append(
                 center.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
                     guard let window = notification.object as? NSWindow,
-                          window.title == "MacFan — Thermal History" else { return }
+                          window.identifier == DashboardWindowController.windowIdentifier else { return }
                     Task { @MainActor [weak self, weak window] in
                         guard let self, let window else { return }
                         let isActuallyVisible = window.isVisible
@@ -202,6 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             )
             .environmentObject(model)
             .environmentObject(settings)
+            .environment(\.locale, settings.locale)
         )
         fixturePopoverWindow = window
         window.center()
@@ -227,6 +228,7 @@ struct MacFanApp: App {
             SettingsView()
                 .environmentObject(appDelegate.model)
                 .environmentObject(appDelegate.settings)
+                .environment(\.locale, appDelegate.settings.locale)
         }
     }
 }

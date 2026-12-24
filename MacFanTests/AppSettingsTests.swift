@@ -19,6 +19,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(settings.showPopoverTimeline)
         XCTAssertFalse(settings.alertsEnabled)
         XCTAssertEqual(settings.alertThresholdCelsius, 85)
+        XCTAssertEqual(settings.language, .system)
     }
 
     func testPreferencesPersistAcrossInstances() {

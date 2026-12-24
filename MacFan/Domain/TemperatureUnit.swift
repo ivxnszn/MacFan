@@ -8,8 +8,8 @@ enum TemperatureUnit: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .celsius: "Celsius (°C)"
-        case .fahrenheit: "Fahrenheit (°F)"
+        case .celsius: LocalizedCopy.text("Celsius (°C)")
+        case .fahrenheit: LocalizedCopy.text("Fahrenheit (°F)")
         }
     }
 

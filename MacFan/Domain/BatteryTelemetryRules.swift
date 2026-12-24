@@ -8,10 +8,10 @@ enum BatteryFlowState: String, Sendable, Equatable {
 
     var title: String {
         switch self {
-        case .charging: "Charging"
-        case .discharging: "On battery"
-        case .connectedIdle: "Connected, not charging"
-        case .unknown: "Battery state unavailable"
+        case .charging: LocalizedCopy.text("Charging")
+        case .discharging: LocalizedCopy.text("On battery")
+        case .connectedIdle: LocalizedCopy.text("Connected, not charging")
+        case .unknown: LocalizedCopy.text("Battery state unavailable")
         }
     }
 }

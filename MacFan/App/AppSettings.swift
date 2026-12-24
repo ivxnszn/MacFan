@@ -2,6 +2,30 @@ import Combine
 import Foundation
 import ServiceManagement
 
+enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
+    case system
+    case english
+    case french
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .system: String(localized: "System", locale: L10n.locale)
+        case .english: "English"
+        case .french: "Français"
+        }
+    }
+
+    var locale: Locale {
+        switch self {
+        case .system: .autoupdatingCurrent
+        case .english: Locale(identifier: "en")
+        case .french: Locale(identifier: "fr")
+        }
+    }
+}
+
 enum MenuBarFormat: String, CaseIterable, Identifiable, Sendable {
     case iconOnly
     case temperature
@@ -54,6 +78,11 @@ final class AppSettings: ObservableObject {
     @Published var temperatureUnit: TemperatureUnit {
         didSet { defaults.set(temperatureUnit.rawValue, forKey: Keys.temperatureUnit) }
     }
+    @Published var language: AppLanguage {
+        didSet { defaults.set(language.rawValue, forKey: Keys.language) }
+    }
+
+    var locale: Locale { language.locale }
     @Published var menuBarFormat: MenuBarFormat {
         didSet { defaults.set(menuBarFormat.rawValue, forKey: Keys.menuBarFormat) }
     }
@@ -115,6 +144,7 @@ final class AppSettings: ObservableObject {
     init(defaults: UserDefaults = .standard, readsLoginItemStatus: Bool = true) {
         self.defaults = defaults
         temperatureUnit = defaults.string(forKey: Keys.temperatureUnit).flatMap(TemperatureUnit.init) ?? .celsius
+        language = defaults.string(forKey: Keys.language).flatMap(AppLanguage.init) ?? .system
         menuBarFormat = defaults.string(forKey: Keys.menuBarFormat).flatMap(MenuBarFormat.init) ?? .temperatureAndMode
         launchAtLogin = readsLoginItemStatus && SMAppService.mainApp.status == .enabled
         showPopoverFanBank = defaults.object(forKey: Keys.showPopoverFanBank) as? Bool ?? true
@@ -135,6 +165,7 @@ final class AppSettings: ObservableObject {
 
     private enum Keys {
         static let temperatureUnit = "macfan.temperatureUnit"
+        static let language = "macfan.language"
         static let menuBarFormat = "macfan.menuBarFormat"
         static let showPopoverFanBank = "macfan.popover.fanBank"
         static let showPopoverTimeline = "macfan.popover.timeline"

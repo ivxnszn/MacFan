@@ -34,6 +34,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                 rootView: SettingsView()
                     .environmentObject(model)
                     .environmentObject(settings)
+                    .environment(\.locale, settings.locale)
             )
             window.center()
             self.window = window
