@@ -219,6 +219,7 @@ struct SensorsView: View {
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
             TextField("Search sensors or SMC keys", text: $query)
+                .accessibilityIdentifier("sensors-search")
                 .textFieldStyle(.plain)
                 .macFanCallout()
             if !query.isEmpty {

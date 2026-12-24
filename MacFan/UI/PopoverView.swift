@@ -287,7 +287,7 @@ struct PopoverView: View {
                 Label("Protected", systemImage: "checkmark.shield.fill")
                     .macFanLabel(tracking: 0.3)
                     .foregroundStyle(Color.macFanMint)
-                    .help("Fan control active. Automatic safety restore on quit or loss of heartbeat. Tap settings for details.")
+                    .help("Fan control active. Automatic safety restore on quit or lost connection. Tap settings for details.")
             } else {
                 Button(action: onShowSettings) {
                     HStack(spacing: 4) {
@@ -615,6 +615,7 @@ struct PopoverView: View {
             Spacer()
             Button(action: { onShowDashboard(nil) }) {
                 Label("Dashboard", systemImage: "rectangle.grid.2x2")
+                    .accessibilityIdentifier("popover-dashboard")
                     .macFanLabel(tracking: 0.3)
                     .padding(.horizontal, 9)
                     .frame(height: 28)
@@ -631,6 +632,7 @@ struct PopoverView: View {
             }
             .buttonStyle(MacFanPressableStyle(thermalBand: band))
             .foregroundStyle(Color.macFanSecondary)
+            .accessibilityIdentifier("popover-settings")
             .accessibilityLabel("Open MacFan settings")
 
             Menu {
@@ -648,6 +650,7 @@ struct PopoverView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .foregroundStyle(Color.macFanSecondary)
+            .accessibilityIdentifier("popover-more")
             .accessibilityLabel("More MacFan actions")
         }
     }
@@ -750,7 +753,7 @@ private struct PopoverFanRow: View {
                 HStack {
                     Text("Range \(Int(fan.minimumRPM))–\(Int(fan.maximumRPM)) RPM")
                     Spacer()
-                    Text(fan.firmwareTargetRPM.map { "Firmware marker \(Int($0.rounded()))" } ?? "Firmware automatic")
+                    Text(fan.firmwareTargetRPM.map { "macOS target \(Int($0.rounded()))" } ?? "macOS automatic")
                 }
                 .macFanChartTick()
                 .monospacedDigit()

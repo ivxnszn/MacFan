@@ -10,19 +10,19 @@ enum FanMode: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .system: "System"
-        case .smartBoost: "Smart Boost"
-        case .max: "Max"
-        case .expert: "Expert"
+        case .system: LocalizedCopy.text("System")
+        case .smartBoost: LocalizedCopy.text("Smart Boost")
+        case .max: LocalizedCopy.text("Max")
+        case .expert: LocalizedCopy.text("Expert")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .system: "macOS decides"
-        case .smartBoost: "Heat-aware max"
-        case .max: "Full cooling"
-        case .expert: "Manual curve"
+        case .system: LocalizedCopy.text("macOS decides")
+        case .smartBoost: LocalizedCopy.text("Heat-aware max")
+        case .max: LocalizedCopy.text("Full cooling")
+        case .expert: LocalizedCopy.text("Manual curve")
         }
     }
 }
@@ -36,26 +36,26 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .monitoring: "Monitoring"
-        case .helperUnavailable: "Helper unavailable"
-        case .externalController: "External controller"
-        case .firmwareLimited: "Firmware limited"
-        case .ready: "Control ready"
+        case .monitoring: LocalizedCopy.text("Monitoring")
+        case .helperUnavailable: LocalizedCopy.text("Helper unavailable")
+        case .externalController: LocalizedCopy.text("External controller")
+        case .firmwareLimited: LocalizedCopy.text("Firmware limited")
+        case .ready: LocalizedCopy.text("Control ready")
         }
     }
 
     var detail: String {
         switch self {
         case .monitoring:
-            "Reading sensors locally. Fan control (tweaking speeds) is disabled."
+            LocalizedCopy.text("Reading sensors locally. Fan control (tweaking speeds) is disabled.")
         case .helperUnavailable:
-            "The MacFan helper (needed for fan control) is not installed or not responding. Install it to tweak fans."
+            LocalizedCopy.text("The MacFan helper (needed for fan control) is not installed or not responding. Install it to tweak fans.")
         case .externalController:
-            "Another fan control app’s helper is installed (e.g. Macs Fan Control). MacFan stays in monitoring mode to avoid conflict."
+            LocalizedCopy.text("Another fan control app’s helper is installed (e.g. Macs Fan Control). MacFan stays in monitoring mode to avoid conflict.")
         case .firmwareLimited:
-            "Hardware preflight or safety verification failed on this Mac/firmware. Control not available."
+            LocalizedCopy.text("Hardware preflight or safety verification failed on this Mac/firmware. Control not available.")
         case .ready:
-            "Fan control has passed its hardware preflight. Full tweaking available."
+            LocalizedCopy.text("Fan control has passed its hardware preflight. Full tweaking available.")
         }
     }
 
@@ -66,8 +66,8 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
     var monitorLabel: String {
         switch self {
         case .ready: ""
-        case .monitoring: "Checking…"
-        default: "Monitoring only"
+        case .monitoring: LocalizedCopy.text("Checking…")
+        default: LocalizedCopy.text("Monitoring only")
         }
     }
 
@@ -75,13 +75,13 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
     var whyMessage: String {
         switch self {
         case .monitoring:
-            "Detecting control availability on this Mac."
+            LocalizedCopy.text("Detecting control availability on this Mac.")
         case .helperUnavailable:
-            "No MacFan helper installed (or it is stopped/not responding)."
+            LocalizedCopy.text("No MacFan helper installed (or it is stopped/not responding).")
         case .externalController:
-            "External fan controller detected (its helper is present)."
+            LocalizedCopy.text("External fan controller detected (its helper is present).")
         case .firmwareLimited:
-            "This Mac’s firmware or hardware safety preflight did not pass."
+            LocalizedCopy.text("This Mac’s firmware or hardware safety preflight did not pass.")
         case .ready:
             ""
         }
@@ -91,9 +91,9 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
     var whatItMeans: String {
         switch self {
         case .ready:
-            "Full control (Smart Boost, Max, Expert) is available. Automatic safety restore on quit."
+            LocalizedCopy.text("Full control (Smart Boost, Max, Expert) is available. Automatic safety restore on quit.")
         default:
-            "Temperatures, charts, and history work normally. You cannot tweak fan speeds, Smart Boost, Max, Cool Burst, or manual curves."
+            LocalizedCopy.text("Temperatures, charts, and history work normally. You cannot tweak fan speeds, Smart Boost, Max, Cool Burst, or manual curves.")
         }
     }
 
@@ -101,13 +101,13 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
     var howToFix: String {
         switch self {
         case .helperUnavailable:
-            "Use the Install/Repair helper button below. It runs a local installer in Terminal (one admin password prompt)."
+            LocalizedCopy.text("Use the Install/Repair helper button below. It runs a local installer in Terminal (one admin password prompt).")
         case .externalController:
-            "Quit and uninstall the other fan control app + its helper, then Install/Repair MacFan’s helper."
+            LocalizedCopy.text("Quit and uninstall the other fan control app + its helper, then Install/Repair MacFan’s helper.")
         case .firmwareLimited:
-            "Try Install/Repair helper to re-run preflight. On some Macs/firmware only monitoring is supported."
+            LocalizedCopy.text("Try Install/Repair helper to re-run preflight. On some Macs/firmware only monitoring is supported.")
         case .monitoring:
-            "Wait a moment; this state is transient at launch."
+            LocalizedCopy.text("Wait a moment; this state is transient at launch.")
         case .ready:
             ""
         }
@@ -116,19 +116,19 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
     /// Button label for the primary fix action.
     var actionLabel: String {
         switch self {
-        case .externalController: "Remove other controller & repair"
-        default: "Install or repair helper"
+        case .externalController: LocalizedCopy.text("Remove other controller & repair")
+        default: LocalizedCopy.text("Install or repair helper")
         }
     }
 
     /// Short reason label for badges and status rows.
     var shortReason: String {
         switch self {
-        case .helperUnavailable: "No helper"
-        case .externalController: "External controller"
-        case .firmwareLimited: "Firmware limited"
-        case .monitoring: "Detecting…"
-        case .ready: "Ready"
+        case .helperUnavailable: LocalizedCopy.text("No helper")
+        case .externalController: LocalizedCopy.text("External controller")
+        case .firmwareLimited: LocalizedCopy.text("Firmware limited")
+        case .monitoring: LocalizedCopy.text("Detecting…")
+        case .ready: LocalizedCopy.text("Ready")
         }
     }
 
@@ -151,9 +151,9 @@ enum SmartBoostStatus: String, Codable, Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .inactive: "Off"
-        case .armed: "Armed"
-        case .boosting: "Boosting"
+        case .inactive: LocalizedCopy.text("Off")
+        case .armed: LocalizedCopy.text("Armed")
+        case .boosting: LocalizedCopy.text("Boosting")
         }
     }
 }
@@ -427,12 +427,12 @@ enum ThermalBand: String, CaseIterable, Codable, Hashable, Sendable {
 
     var label: String {
         switch self {
-        case .muted: "Waiting"
-        case .cool: "Cool"
-        case .indigo: "Balanced"
-        case .violet: "Warm"
-        case .amber: "Elevated"
-        case .hot: "Hot"
+        case .muted: LocalizedCopy.text("Waiting")
+        case .cool: LocalizedCopy.text("Cool")
+        case .indigo: LocalizedCopy.text("Balanced")
+        case .violet: LocalizedCopy.text("Warm")
+        case .amber: LocalizedCopy.text("Elevated")
+        case .hot: LocalizedCopy.text("Hot")
         }
     }
 }

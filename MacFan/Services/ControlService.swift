@@ -460,7 +460,7 @@ actor LocalHelperControlBackend: FanControlBackend {
         // successful setMode starts a fresh 12-second helper lease.
         guard hasActiveOverride, !commandInProgress else { return }
         guard await requestHeartbeat() else {
-            await markControlLoss("The helper rejected MacFan’s heartbeat. macOS has resumed automatic fan control.")
+            await markControlLoss("The helper rejected MacFan’s connection check. macOS has resumed automatic fan control.")
             return
         }
     }

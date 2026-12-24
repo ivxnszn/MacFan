@@ -64,7 +64,7 @@ final class StatusItemController: NSObject {
             }, onQuit: { [weak self] in
                 self?.popover.performClose(nil)
                 NSApp.terminate(nil)
-            }).environmentObject(model).environmentObject(settings)
+            }).environmentObject(model).environmentObject(settings).environment(\.locale, settings.locale)
         )
     }
 

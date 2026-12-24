@@ -10,6 +10,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     // tell us whether the SwiftUI hierarchy is attached.
     private var isContentAttached = false
     private let router = DashboardRouter()
+    static let windowIdentifier = NSUserInterfaceItemIdentifier("macfan.dashboard")
 
     init(model: AppModel, settings: AppSettings) {
         self.model = model
@@ -20,6 +21,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
+        window.identifier = Self.windowIdentifier
         window.title = "MacFan — Thermal History"
         // Preserve enough room for the denser control rail and the analytical
         // canvas. Below this width both surfaces begin competing for text and
@@ -35,7 +37,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     func show(tab: DashboardTab? = nil) {
         if let tab { router.selectedTab = tab }
         if !isContentAttached {
-            window.contentView = NSHostingView(rootView: DashboardView(router: router).environmentObject(model).environmentObject(settings))
+            window.contentView = NSHostingView(rootView: DashboardView(router: router).environmentObject(model).environmentObject(settings).environment(\.locale, settings.locale))
             isContentAttached = true
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -75,11 +77,19 @@ enum DashboardTab: String, CaseIterable, Identifiable {
         }
     }
 
+    var title: String {
+        switch self {
+        case .now: String(localized: "Now", locale: L10n.locale)
+        case .history: String(localized: "History", locale: L10n.locale)
+        case .machine: String(localized: "Machine", locale: L10n.locale)
+        }
+    }
+
     var subtitle: String {
         switch self {
         case .now: ""
-        case .history: "Derived from your recorded history"
-        case .machine: "Sensors, host usage, and battery"
+        case .history: String(localized: "Derived from your recorded history", locale: L10n.locale)
+        case .machine: String(localized: "Sensors, host usage, and battery", locale: L10n.locale)
         }
     }
 }
@@ -373,10 +383,11 @@ struct DashboardView: View {
             }
             .buttonStyle(.plain)
             .macFanHoverLift(scale: 1.08)
+            .accessibilityIdentifier("dashboard-sidebar-toggle")
             .accessibilityLabel(isSidebarVisible ? "Hide the control sidebar" : "Show the control sidebar")
             .padding(.trailing, 4)
             VStack(alignment: .leading, spacing: 6) {
-                Text(selectedTab.rawValue)
+                Text(selectedTab.title)
                     .macFanTitle1()
                     .foregroundStyle(Color.macFanPrimary)
                     .accessibilityIdentifier("dashboard-title")
@@ -418,6 +429,7 @@ struct DashboardView: View {
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .help("Customize dashboard")
+                .accessibilityIdentifier("dashboard-customize")
                 .accessibilityLabel("Customize dashboard")
 
                 HStack(spacing: 3) {
@@ -468,7 +480,7 @@ struct DashboardView: View {
                         Image(systemName: tab.icon)
                             .font(.system(size: 11, weight: .medium))
                         if showsTitles {
-                            Text(tab.rawValue)
+                            Text(tab.title)
                                 .macFanSubhead()
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
@@ -487,8 +499,9 @@ struct DashboardView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(MacFanPressableStyle(pressedScale: 0.97))
-                .help(tab.rawValue)
+                .help(tab.title)
                 .accessibilityIdentifier("dashboard-tab-\(tab.rawValue)")
+                .accessibilityLabel(tab.title)
                 .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
             }
         }
@@ -674,7 +687,7 @@ private struct DashboardInspector: View {
             InspectorEvidenceRow(label: "Mode", value: mode.uiTitle, tint: mode.uiAccent)
             InspectorEvidenceRow(label: "Behavior", value: mode.uiSubtitle, tint: Color.macFanSecondary)
             InspectorEvidenceRow(label: "Watchdog", value: mode == .system ? "macOS owns the fans" : "Restores Auto if MacFan exits", tint: .macFanMint)
-            Text("The helper only accepts validated fan targets and reverts control when its heartbeat expires.")
+            Text("The helper only accepts validated fan targets and returns control to macOS if MacFan stops responding.")
                 .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
         }

@@ -44,7 +44,7 @@ final class MacFanUITests: XCTestCase {
         XCTAssertTrue(rightFan.waitForExistence(timeout: 2))
         XCTAssertTrue(leftFan.exists)
         XCTAssertTrue(rightFan.exists)
-        let dashboardButton = app.buttons["Dashboard"]
+        let dashboardButton = app.buttons["popover-dashboard"]
         XCTAssertTrue(dashboardButton.isHittable)
         XCTAssertTrue(window.frame.contains(dashboardButton.frame), "The footer must be inside the compact window")
 
@@ -77,7 +77,7 @@ final class MacFanUITests: XCTestCase {
                        "Revealing evidence should uncover the thermal chart")
 
         app.buttons["dashboard-tab-History"].tap()
-        XCTAssertTrue(app.staticTexts["Thermal recap"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["history-recap-title"].waitForExistence(timeout: 4))
         let peakInsight = app.buttons["insight-row-peak"]
         XCTAssertTrue(peakInsight.waitForExistence(timeout: 4))
         peakInsight.tap()
@@ -88,7 +88,7 @@ final class MacFanUITests: XCTestCase {
         add(insightsScreenshot)
 
         app.buttons["dashboard-tab-Machine"].tap()
-        XCTAssertTrue(app.textFields["Search sensors or SMC keys"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.textFields["sensors-search"].waitForExistence(timeout: 4))
         let sensorsScreenshot = XCTAttachment(screenshot: app.screenshot())
         sensorsScreenshot.name = "MacFan sensors"
         sensorsScreenshot.lifetime = .keepAlways

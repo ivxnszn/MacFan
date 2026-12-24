@@ -158,7 +158,7 @@ struct DashboardSidebar: View {
                             .macFanLabel(tracking: 0.3)
                             .foregroundStyle(selectedTab == tab ? Color.macFanVioletLight : Color.macFanSecondary)
                             .frame(width: 24)
-                        Text(tab.rawValue)
+                        Text(tab.title)
                             .macFanSubhead()
                             .foregroundStyle(selectedTab == tab ? Color.macFanPrimary : Color.macFanSecondary)
                         Spacer()
@@ -186,6 +186,9 @@ struct DashboardSidebar: View {
                 .buttonStyle(MacFanPressableStyle())
                 .macFanHoverLift()
                 .accessibilityIdentifier("dashboard-tab-\(tab.rawValue)")
+                .accessibilityLabel(tab.title)
+                .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
+                .keyboardShortcut(tab == .now ? "1" : tab == .history ? "2" : "3", modifiers: .command)
             }
         }
         .animation(reduceMotion ? nil : MacFanMetrics.springSelection, value: selectedTab)
@@ -270,7 +273,7 @@ struct DashboardSidebar: View {
                     Image(systemName: "info.circle")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Color.macFanMuted)
-                        .help("Quitting MacFan or losing its heartbeat immediately returns every fan to Auto.")
+                        .help("Quitting MacFan or losing its connection immediately returns every fan to Auto.")
                 }
             }
 
@@ -395,22 +398,6 @@ struct DashboardSidebar: View {
 
         return HStack(spacing: 5) {
             quickActionButton(
-                icon: "moon",
-                label: "Auto",
-                accent: .macFanBlue,
-                disabled: hasPending,
-                action: { model.activate(.system); MacFanHaptics.tick() }
-            )
-
-            quickActionButton(
-                icon: "sparkles",
-                label: "Smart",
-                accent: .macFanViolet,
-                disabled: !canControl || hasPending,
-                action: { model.activate(.smartBoost); MacFanHaptics.tick() }
-            )
-
-            quickActionButton(
                 icon: "bolt.fill",
                 label: burstActive ? "Stop" : "Burst",
                 accent: .macFanCoral,
@@ -421,10 +408,8 @@ struct DashboardSidebar: View {
                     MacFanHaptics.success()
                 }
             )
+            .accessibilityIdentifier("sidebar-cool-burst")
 
-            // Keep-cool is a full-width action like the other three controls.
-            // The previous icon-only button made the four-item row collapse
-            // into clipped glyphs at the compact sidebar width.
             let coolOn = model.keepCoolAtLaunch
             quickActionButton(
                 icon: "snowflake",
@@ -438,9 +423,8 @@ struct DashboardSidebar: View {
                 }
             )
             .help(coolOn ? "Disable keep-cool" : "Keep lap cool (ramps at 80°C)")
+            .accessibilityIdentifier("sidebar-keep-cool")
         }
-        // Four equal columns keep the row legible at the 276pt sidebar width.
-        // Each action may shrink its caption slightly, but never ellipsizes it.
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 

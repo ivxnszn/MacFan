@@ -36,7 +36,6 @@ enum SensorModule: String, CaseIterable, Identifiable {
 /// Owns its sampler, so nothing polls while the Overview tab is hidden.
 struct OverviewModules: View {
     @EnvironmentObject private var model: AppModel
-    @EnvironmentObject private var settings: AppSettings
     @State private var usage: SystemUsage?
     /// Recent (received, sent) rates for the network mirror bars.
     @State private var networkTrail: [(down: Double, up: Double)] = []
@@ -50,6 +49,9 @@ struct OverviewModules: View {
         [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 12)]
     }
 
+    /// CPU temperature already has a dedicated summary card and chart on Now.
+    private static let overviewModules: [SensorModule] = [.processorLoad, .memory, .network, .disk]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 9) {
@@ -59,7 +61,7 @@ struct OverviewModules: View {
                 Text("Live metrics")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                Text("\(SensorModule.allCases.count) active")
+                Text("\(Self.overviewModules.count) active")
                     .macFanChartTick()
                     .foregroundStyle(Color.macFanMuted)
                     .padding(.horizontal, 8)
@@ -80,7 +82,6 @@ struct OverviewModules: View {
             LazyVGrid(columns: columns, spacing: 12) {
                 processorModule
                 memoryModule
-                temperatureModule
                 networkModule
                 diskModule
             }
@@ -137,38 +138,6 @@ struct OverviewModules: View {
                 ArcGauge(fraction: (usage?.memoryPercent ?? 0) / 100, from: .macFanBlue, to: .macFanCyan)
             },
             action: onSelectAction(for: .memory)
-        )
-    }
-
-    private var temperatureModule: some View {
-        let celsius = model.snapshot.displayTemperature?.celsius
-        let temps = model.history.suffix(12).compactMap(\.displayTemperatureCelsius)
-        let trend: String
-        if let celsius, temps.count > 3 {
-            let average = temps.reduce(0, +) / Double(temps.count)
-            trend = celsius - average > 1.5 ? "Trending up" : average - celsius > 1.5 ? "Trending down" : "Trending steady"
-        } else {
-            trend = "Waiting for sensor"
-        }
-        let band = ThermalPalette.band(for: celsius)
-        return MetricModuleCard(
-            icon: "thermometer.medium",
-            iconTint: band.color,
-            label: "Processor Temp",
-            value: celsius.map { "\(Int(settings.temperatureUnit.convert($0).rounded()))" } ?? "—",
-            unit: "°",
-            sub: trend,
-            badge: band.label,
-            badgeTone: band == .amber || band == .hot ? .warn : .ok,
-            visualization: {
-                if temps.count > 1 {
-                    Sparkline(values: temps, color: .macFanPurple)
-                        .frame(width: 76, height: 42)
-                } else {
-                    Color.clear.frame(width: 76, height: 42)
-                }
-            },
-            action: onSelectAction(for: .processorTemp)
         )
     }
 
@@ -377,45 +346,6 @@ struct ArcGauge: View {
                 .foregroundStyle(Color.macFanPrimary)
         }
         .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Segmented tick dial (battery-health look from the design).
-struct SegmentedDial: View {
-    let fraction: Double
-    let tint: Color
-    var size: CGFloat = 58
-
-    var body: some View {
-        Canvas { context, canvasSize in
-            let segments = 40
-            let centerX: Double = canvasSize.width / 2
-            let centerY: Double = canvasSize.height / 2
-            let outer: Double = centerX - 3
-            let inner: Double = centerX - 9
-            let lit: Double = min(max(fraction, 0), 1) * Double(segments)
-            for index in 0..<segments {
-                let progress: Double = Double(index) / Double(segments)
-                let angle: Double = (progress * 360 - 90) * Double.pi / 180
-                let cosine: Double = cos(angle)
-                let sine: Double = sin(angle)
-                let startPoint = CGPoint(x: centerX + cosine * inner, y: centerY + sine * inner)
-                let endPoint = CGPoint(x: centerX + cosine * outer, y: centerY + sine * outer)
-                var tick = Path()
-                tick.move(to: startPoint)
-                tick.addLine(to: endPoint)
-                let litColor: Color = tint.opacity(0.5 + 0.5 * progress)
-                let color: Color = Double(index) < lit ? litColor : Color.white.opacity(0.09)
-                context.stroke(tick, with: .color(color), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-            }
-        }
-        .frame(width: size, height: size)
-        .overlay {
-            Text("\(Int((min(max(fraction, 0), 1) * 100).rounded()))%")
-                .macFanNumber(12.5, weight: .semibold)
-                .foregroundStyle(Color.macFanPrimary)
-        }
         .accessibilityHidden(true)
     }
 }
