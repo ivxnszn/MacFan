@@ -137,6 +137,24 @@ final class ReliabilityRegressionTests: XCTestCase {
         await store.close()
     }
 
+    func testWeekHistoryKeepsRawSamplesThatAgedPastTheCutoffBeforeTheNextRollup() async {
+        let store = HistoryStore(inMemory: true)
+        let recordedAt = Date(timeIntervalSince1970: 1_800_001_850)
+        let rawCutoff = recordedAt.addingTimeInterval(-24 * 60 * 60).timeIntervalSince1970
+        let completedCutoff = floor(rawCutoff / 300) * 300
+        let aging = Date(timeIntervalSince1970: completedCutoff + 20)
+        await store.record(sample(at: aging, temperature: 71))
+        await store.record(sample(at: recordedAt, temperature: 60))
+
+        let later = recordedAt.addingTimeInterval(400)
+        let week = await store.samples(for: .week, now: later)
+        XCTAssertTrue(
+            week.contains { abs(($0.maxCPUCelsius ?? $0.cpuCelsius ?? 0) - 71) < 0.001 },
+            "A raw sample that aged past the 24 h cutoff must stay visible until rollup runs"
+        )
+        await store.close()
+    }
+
     private func sample(at timestamp: Date, temperature: Double) -> TelemetrySample {
         TelemetrySample(
             timestamp: timestamp,

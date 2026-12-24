@@ -10864,6 +10864,38 @@
           }
         }
       }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore vérifié"
+          }
+        }
+      }
+    },
+    "Per-fan controls stay unavailable while the helper is missing or another controller is active.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per-fan controls stay unavailable while the helper is missing or another controller is active."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les commandes par ventilateur restent indisponibles tant que l’assistant manque ou qu’un autre contrôleur est actif."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

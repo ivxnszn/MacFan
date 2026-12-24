@@ -249,7 +249,10 @@ actor HistoryStore {
         if tierTable != nil {
             sqlite3_bind_double(statement, 1, lowerBound)
             sqlite3_bind_double(statement, 2, rawWindowStart)
-            sqlite3_bind_double(statement, 3, max(lowerBound, rawWindowStart))
+            // Remaining raw rows are exactly the samples rollup has not deleted.
+            // Starting the raw half at the query-time cutoff hides samples that
+            // became older than 24 h before the next rollup ran.
+            sqlite3_bind_double(statement, 3, lowerBound)
         } else {
             sqlite3_bind_double(statement, 1, lowerBound)
         }

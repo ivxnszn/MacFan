@@ -589,8 +589,8 @@ struct DashboardSidebar: View {
 
     @ViewBuilder
     private var manualTuningSection: some View {
-        if !model.capability.canControl {
-            Text("Per-fan controls unlock after the local helper passes its hardware preflight.")
+        if !model.capability.canAttemptControl {
+            Text("Per-fan controls stay unavailable while the helper is missing or another controller is active.")
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
         } else if model.isExpertUnlocked {

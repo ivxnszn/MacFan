@@ -39,7 +39,7 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         case .monitoring: LocalizedCopy.text("Monitoring")
         case .helperUnavailable: LocalizedCopy.text("Helper unavailable")
         case .externalController: LocalizedCopy.text("External controller")
-        case .firmwareLimited: LocalizedCopy.text("Firmware limited")
+        case .firmwareLimited: LocalizedCopy.text("Not checked yet")
         case .ready: LocalizedCopy.text("Control ready")
         }
     }
@@ -132,7 +132,7 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         switch self {
         case .helperUnavailable: LocalizedCopy.text("No helper")
         case .externalController: LocalizedCopy.text("External controller")
-        case .firmwareLimited: LocalizedCopy.text("Firmware limited")
+        case .firmwareLimited: LocalizedCopy.text("Not checked yet")
         case .monitoring: LocalizedCopy.text("Detecting…")
         case .ready: LocalizedCopy.text("Ready")
         }
