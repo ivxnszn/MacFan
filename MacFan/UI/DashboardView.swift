@@ -53,7 +53,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
 
 @MainActor
 final class DashboardRouter: ObservableObject {
-    @Published var selectedTab: DashboardTab = .overview
+    @Published var selectedTab: DashboardTab = .now
     /// Kept by the router but intentionally not published through it. Only the
     /// visible System/Battery page observes this session, so a CPU sample does
     /// not invalidate the dashboard header, sidebar, and unrelated charts.
@@ -61,31 +61,25 @@ final class DashboardRouter: ObservableObject {
 }
 
 enum DashboardTab: String, CaseIterable, Identifiable {
-    case overview = "Overview"
-    case insights = "Insights"
-    case sensors = "Sensors"
-    case system = "System"
-    case battery = "Battery"
+    case now = "Now"
+    case history = "History"
+    case machine = "Machine"
 
     var id: String { rawValue }
 
     var icon: String {
         switch self {
-        case .overview: "square.grid.2x2"
-        case .insights: "sparkles"
-        case .sensors: "thermometer.medium"
-        case .system: "cpu"
-        case .battery: "battery.100"
+        case .now: "square.grid.2x2"
+        case .history: "chart.xyaxis.line"
+        case .machine: "laptopcomputer"
         }
     }
 
     var subtitle: String {
         switch self {
-        case .overview: ""
-        case .insights: "Derived from your recorded history"
-        case .sensors: "Live SMC readings with session statistics"
-        case .system: "Host usage · sampled only while visible"
-        case .battery: "Charge level, health, power flow, and visible-session history"
+        case .now: ""
+        case .history: "Derived from your recorded history"
+        case .machine: "Sensors, host usage, and battery"
         }
     }
 }
@@ -184,7 +178,7 @@ struct DashboardView: View {
                     evidenceSample: selectedSample,
                     onRevealInChart: { sample in
                         selectedSample = sample
-                        router.selectedTab = .overview
+                        router.selectedTab = .now
                         // The inspector otherwise remains over the chart when
                         // the user reveals evidence from an Overview card.
                         // Dismiss it so the selected point is immediately
@@ -244,7 +238,7 @@ struct DashboardView: View {
     @ViewBuilder
     private var activePage: some View {
         switch selectedTab {
-        case .overview:
+        case .now:
             // GLANCE ZONE — always visible, read top to bottom:
             // health headline → live power → what changed → heat over time.
             // NEW: Premium context strip for "hack the data" — specs + health + sensors count at a glance.
@@ -333,22 +327,22 @@ struct DashboardView: View {
                 SupportingAnalyticsRow(history: model.history, range: model.selectedRange)
                     .equatable()
             }
-        case .insights:
+        case .history:
             InsightsView { insight, sample in
                 selectedInsight = insight
                 selectedDetail = .insight(insight.id)
                 if let sample { selectedSample = sample }
             }
-        case .sensors:
-            SensorsView(session: model.sensorSession)
-        case .system:
-            SystemUsageView(
-                viewModel: systemSession,
-                isActive: model.isDashboardVisible,
-                onShowBattery: { router.selectedTab = .battery }
-            )
-        case .battery:
-            BatteryInsightsTab(viewModel: systemSession, isActive: model.isDashboardVisible)
+        case .machine:
+            VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
+                SensorsView(session: model.sensorSession)
+                SystemUsageView(
+                    viewModel: systemSession,
+                    isActive: model.isDashboardVisible,
+                    onShowBattery: { }
+                )
+                BatteryInsightsTab(viewModel: systemSession, isActive: model.isDashboardVisible)
+            }
         }
     }
 
@@ -388,7 +382,7 @@ struct DashboardView: View {
                     .accessibilityIdentifier("dashboard-title")
                 HStack(spacing: MacFanMetrics.spacingS) {
                     LiveDot()
-                    Text(selectedTab == .overview ? model.snapshot.sourceStatus : selectedTab.subtitle)
+                    Text(selectedTab == .now ? model.snapshot.sourceStatus : selectedTab.subtitle)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 }
@@ -401,7 +395,7 @@ struct DashboardView: View {
                 }
             }
             Spacer()
-            if selectedTab == .overview {
+            if selectedTab == .now {
                 Menu {
                     Toggle("Live sensors", isOn: $settings.showDashboardLiveModules)
                     Toggle("Inline insights", isOn: $settings.showDashboardInlineInsights)

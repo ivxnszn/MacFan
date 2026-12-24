@@ -76,7 +76,7 @@ final class MacFanUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [inspectorDismissed], timeout: 2), .completed,
                        "Revealing evidence should uncover the thermal chart")
 
-        app.buttons["dashboard-tab-Insights"].tap()
+        app.buttons["dashboard-tab-History"].tap()
         XCTAssertTrue(app.staticTexts["Thermal recap"].waitForExistence(timeout: 4))
         let peakInsight = app.buttons["insight-row-peak"]
         XCTAssertTrue(peakInsight.waitForExistence(timeout: 4))
@@ -87,19 +87,14 @@ final class MacFanUITests: XCTestCase {
         insightsScreenshot.lifetime = .keepAlways
         add(insightsScreenshot)
 
-        app.buttons["dashboard-tab-Sensors"].tap()
-        XCTAssertTrue(app.staticTexts["Sensors"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.textFields["Search sensors or SMC keys"].waitForExistence(timeout: 3))
+        app.buttons["dashboard-tab-Machine"].tap()
+        XCTAssertTrue(app.textFields["Search sensors or SMC keys"].waitForExistence(timeout: 4))
         let sensorsScreenshot = XCTAttachment(screenshot: app.screenshot())
         sensorsScreenshot.name = "MacFan sensors"
         sensorsScreenshot.lifetime = .keepAlways
         add(sensorsScreenshot)
-
-        app.buttons["dashboard-tab-System"].tap()
-        XCTAssertTrue(app.staticTexts["System"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Session activity"].waitForExistence(timeout: 5))
 
-        app.buttons["dashboard-tab-Battery"].tap()
         let powerMetric = app.buttons["battery-metric-power"]
         let emptyBattery = app.staticTexts["No battery data yet"]
         if powerMetric.waitForExistence(timeout: 5) {

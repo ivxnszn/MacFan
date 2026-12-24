@@ -201,7 +201,7 @@ struct PopoverView: View {
     }
 
     private func verdictCell(_ verdict: PowerVerdict) -> some View {
-        Button { onShowDashboard(.system) } label: {
+        Button { onShowDashboard(.machine) } label: {
             HStack(spacing: 8) {
                 Image(systemName: verdict.icon)
                     .macFanSubhead()
@@ -222,11 +222,11 @@ struct PopoverView: View {
 
     private func vitalsRow(_ vitals: PopoverVitals, expands: Bool) -> some View {
         HStack(spacing: 5) {
-            vitalCell(label: "CPU", value: "\(vitals.cpuPercent)%", fraction: Double(vitals.cpuPercent) / 100, tint: .macFanBlue, destination: .system, expands: expands)
+            vitalCell(label: "CPU", value: "\(vitals.cpuPercent)%", fraction: Double(vitals.cpuPercent) / 100, tint: .macFanBlue, destination: .machine, expands: expands)
             if let gpu = vitals.gpuPercent {
-                vitalCell(label: "GPU", value: "\(gpu)%", fraction: Double(gpu) / 100, tint: .macFanCyan, destination: .system, expands: expands)
+                vitalCell(label: "GPU", value: "\(gpu)%", fraction: Double(gpu) / 100, tint: .macFanCyan, destination: .machine, expands: expands)
             } else {
-                vitalCell(label: "MEM", value: "\(vitals.memoryPercent)%", fraction: Double(vitals.memoryPercent) / 100, tint: .macFanIndigo, destination: .system, expands: expands)
+                vitalCell(label: "MEM", value: "\(vitals.memoryPercent)%", fraction: Double(vitals.memoryPercent) / 100, tint: .macFanIndigo, destination: .machine, expands: expands)
             }
             if let battery = vitals.batteryPercent {
                 vitalCell(
@@ -234,7 +234,7 @@ struct PopoverView: View {
                     value: "\(battery)%",
                     fraction: Double(battery) / 100,
                     tint: vitals.flowState == .charging ? .macFanMint : .macFanVioletLight,
-                    destination: .battery,
+                    destination: .machine,
                     expands: expands
                 )
             }
