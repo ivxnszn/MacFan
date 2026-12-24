@@ -40,11 +40,63 @@ final class ReliabilityRegressionTests: XCTestCase {
 
         model.activate(.system)
         await waitUntil(model) { $0.activeMode == .system }
+        XCTAssertEqual(model.activeMode, .system)
         model.handleSleep()
         await fixture.telemetry.update(temperature: 62, timestamp: fixture.timestamp.addingTimeInterval(60))
         model.handleWake()
         try? await Task.sleep(nanoseconds: 80_000_000)
         XCTAssertEqual(model.activeMode, .system, "A manual Auto choice must stick across wake")
+        await store.close()
+    }
+
+    func testStoppingCoolBurstDoesNotSuppressKeepCool() async {
+        let fixture = makeFixture()
+        let backend = MutableCapabilityBackend(capability: .ready)
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+
+        await model.refresh()
+        await waitUntil(model) { $0.capability == .ready }
+        model.engageComfortCooling()
+        await waitUntil(model) { $0.activeMode == .smartBoost }
+        model.startCoolBurst()
+        await waitUntil(model) { $0.activeMode == .max }
+        model.stopCoolBurst()
+        await waitUntil(model) { $0.activeMode == .smartBoost }
+        XCTAssertEqual(model.activeMode, .smartBoost)
+        XCTAssertTrue(model.keepCoolAtLaunch)
+        await store.close()
+    }
+
+    func testFailedKeepCoolWaitsBeforeRetrying() async {
+        let fixture = makeFixture()
+        let backend = FailingSmartBoostBackend()
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(
+            telemetry: fixture.telemetry,
+            historyStore: store,
+            controls: backend,
+            comfortCoolingRetryInterval: 0.2
+        )
+
+        await model.refresh()
+        await waitUntil(model) { $0.capability == .firmwareLimited }
+        model.engageComfortCooling()
+        await waitUntil(model) { $0.activeMode == .system && $0.pendingMode == nil }
+        let firstAttempts = await backend.applyCount()
+        XCTAssertEqual(firstAttempts, 1)
+        await model.refresh()
+        try? await Task.sleep(nanoseconds: 40_000_000)
+        let duringBackoff = await backend.applyCount()
+        XCTAssertEqual(duringBackoff, 1, "A failed keep-cool attempt must not retry on the next poll")
+        try? await Task.sleep(nanoseconds: 250_000_000)
+        await model.refresh()
+        for _ in 0..<40 {
+            if await backend.applyCount() > 1 { break }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        let afterBackoff = await backend.applyCount()
+        XCTAssertGreaterThan(afterBackoff, 1)
         await store.close()
     }
 
@@ -109,6 +161,21 @@ final class ReliabilityRegressionTests: XCTestCase {
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
     }
+}
+
+private actor FailingSmartBoostBackend: FanControlBackend {
+    private var applies = 0
+
+    func capability() async -> ControlCapability { .firmwareLimited }
+
+    func apply(mode: FanMode, fans: [FanReading], targets: [Int: Double]) async -> ControlResult {
+        applies += 1
+        return .unavailable(.firmwareLimited, "Firmware declined the request")
+    }
+
+    func restoreSystem() async -> ControlResult { .accepted([:]) }
+
+    func applyCount() -> Int { applies }
 }
 
 private actor MutableCapabilityBackend: FanControlBackend {

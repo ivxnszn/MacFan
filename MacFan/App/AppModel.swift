@@ -65,7 +65,8 @@ final class AppModel: ObservableObject {
     /// A failed Smart Boost attempt must not re-arm on every capability poll
     /// while the helper is still firmware-limited. A later ready state, or the
     /// owner turning keep-cool on again, clears the block.
-    private var comfortCoolingBlockedByFailedAttempt = false
+    private var comfortCoolingRetryAfter: Date?
+    private let comfortCoolingRetryInterval: TimeInterval
     /// Incremented on every telemetry sample so alerts are not tied to UI redraws.
     @Published private(set) var measurementSerial: UInt = 0
     /// Window visibility, including minimization and full occlusion. Views with
@@ -156,7 +157,8 @@ final class AppModel: ObservableObject {
         historyStore: HistoryStore,
         controls: any FanControlBackend,
         usesTestFixture: Bool = false,
-        coolBurstDuration: TimeInterval = 10 * 60
+        coolBurstDuration: TimeInterval = 10 * 60,
+        comfortCoolingRetryInterval: TimeInterval = 30
     ) {
         self.telemetry = telemetry
         self.historyStore = historyStore
@@ -166,6 +168,9 @@ final class AppModel: ObservableObject {
         self.coolBurstDuration = coolBurstDuration.isFinite && coolBurstDuration >= 0
             ? coolBurstDuration
             : 10 * 60
+        self.comfortCoolingRetryInterval = comfortCoolingRetryInterval.isFinite && comfortCoolingRetryInterval >= 0
+            ? comfortCoolingRetryInterval
+            : 30
         // Only the production live-telemetry model may read the user's
         // persisted comfort preference. Dependency-injected models (including
         // tests and previews) must start from a neutral state; otherwise a
@@ -504,7 +509,7 @@ final class AppModel: ObservableObject {
     func engageComfortCooling() {
         keepCoolAtLaunch = true
         comfortCoolingSuppressedByManualAuto = false
-        comfortCoolingBlockedByFailedAttempt = false
+        comfortCoolingRetryAfter = nil
         smartBoostPolicy = .comfort
         if capability == .ready || capability == .firmwareLimited {
             activate(.smartBoost)
@@ -531,7 +536,7 @@ final class AppModel: ObservableObject {
             capabilityAllowsControlAttempt: capability == .ready || capability == .firmwareLimited,
             activeModeIsSystem: activeMode == .system,
             hasPendingMode: pendingMode != nil,
-            blockedByFailedAttempt: comfortCoolingBlockedByFailedAttempt && capability != .ready
+            retryAfter: comfortCoolingRetryAfter
         ) else { return }
         smartBoostPolicy = .comfort
         activate(.smartBoost)
@@ -612,6 +617,17 @@ final class AppModel: ObservableObject {
             } else {
                 presentToast("Monitoring only — \(capability.whyMessage)")
             }
+        }
+    }
+
+    /// Stopping a burst returns fans to macOS without treating that stop as a
+    /// manual Auto choice. Keep-cool can re-arm afterward.
+    func stopCoolBurst() {
+        queueSystemRestore(silent: false, forceHardware: false)
+        Task { [weak self] in
+            guard let self else { return }
+            await self.modeRequestTask?.value
+            self.maybeArmComfortCoolingAfterLaunch()
         }
     }
 
@@ -852,10 +868,6 @@ final class AppModel: ObservableObject {
                 || pendingMode.map { $0 != .system } == true
                 || !verifiedMacFanTargets.isEmpty
             if capability != nextCapability { capability = nextCapability }
-            if nextCapability == .ready {
-                comfortCoolingBlockedByFailedAttempt = false
-            }
-
             // Re-arm "keep cool" once control is confirmed available.
             maybeArmComfortCoolingAfterLaunch()
 
@@ -950,6 +962,7 @@ final class AppModel: ObservableObject {
             await performSystemRestore(context)
             guard context.generation == controlRequestGeneration else { return }
             presentToast("Cool Burst complete — back to System")
+            maybeArmComfortCoolingAfterLaunch()
         }
     }
 
@@ -1110,7 +1123,7 @@ final class AppModel: ObservableObject {
     ) async {
         guard expectedGeneration == controlRequestGeneration else { return }
         if keepCoolAtLaunch {
-            comfortCoolingBlockedByFailedAttempt = true
+            comfortCoolingRetryAfter = Date().addingTimeInterval(comfortCoolingRetryInterval)
         }
         let context = beginSystemRestore(
             silent: true,

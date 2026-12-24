@@ -45,9 +45,12 @@ enum ComfortCoolingPolicy {
         capabilityAllowsControlAttempt: Bool,
         activeModeIsSystem: Bool,
         hasPendingMode: Bool,
-        blockedByFailedAttempt: Bool = false
+        blockedByFailedAttempt: Bool = false,
+        retryAfter: Date? = nil,
+        now: Date = .now
     ) -> Bool {
-        preferenceEnabled
+        if let retryAfter, now < retryAfter { return false }
+        return preferenceEnabled
             && !suppressedByManualAuto
             && capabilityAllowsControlAttempt
             && activeModeIsSystem

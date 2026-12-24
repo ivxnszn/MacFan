@@ -473,7 +473,7 @@ struct PopoverView: View {
                 let fraction = model.coolBurstFractionRemaining ?? 0
                 let minutes = Int(remaining) / 60
                 let seconds = Int(remaining) % 60
-                Button { model.activate(.system) } label: {
+                Button { model.stopCoolBurst() } label: {
                     HStack(spacing: 11) {
                         ZStack {
                             Circle().stroke(Color.white.opacity(0.10), lineWidth: 3)

@@ -404,7 +404,7 @@ struct DashboardSidebar: View {
                 disabled: !canControl || hasPending,
                 isActive: burstActive,
                 action: {
-                    if burstActive { model.activate(.system) } else { model.startCoolBurst() }
+                    if burstActive { model.stopCoolBurst() } else { model.startCoolBurst() }
                     MacFanHaptics.success()
                 }
             )

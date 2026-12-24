@@ -94,6 +94,17 @@ final class ReliabilityRulesTests: XCTestCase {
                 blockedByFailedAttempt: true
             )
         )
+        XCTAssertFalse(
+            ComfortCoolingPolicy.shouldRearm(
+                preferenceEnabled: true,
+                suppressedByManualAuto: false,
+                capabilityAllowsControlAttempt: true,
+                activeModeIsSystem: true,
+                hasPendingMode: false,
+                retryAfter: Date(timeIntervalSince1970: 20),
+                now: Date(timeIntervalSince1970: 10)
+            )
+        )
     }
 
     func testRestoreRequiresNoPendingFlag() {
