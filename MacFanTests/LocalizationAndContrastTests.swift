@@ -37,6 +37,10 @@ final class LocalizationAndContrastTests: XCTestCase {
         XCTAssertEqual(LocalizedCopy.text("Below threshold"), "Sous le seuil")
         XCTAssertEqual(LocalizedCopy.format("%d sensors", 3), "3 capteurs")
         XCTAssertEqual(LocalizedCopy.format("%d cores active", 8), "8 cœurs actifs")
+        XCTAssertEqual(
+            LocalizedCopy.format("Fans reached 90%% max within %@ of heat", "12 s"),
+            "Les ventilateurs ont atteint 90 % du maximum en 12 s après la chaleur"
+        )
     }
 
     func testEveryCatalogEntryHasEnglishAndFrench() throws {

@@ -700,7 +700,7 @@ struct PopoverView: View {
 
     private var capabilityTitle: String {
         let c = model.capability
-        if c == .monitoring { return "Checking fan control…" }
+        if c == .monitoring { return LocalizedCopy.text("Checking fan control…") }
         return "\(c.title) — \(c.shortReason)"
     }
 

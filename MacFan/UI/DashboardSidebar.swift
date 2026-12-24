@@ -254,7 +254,7 @@ struct DashboardSidebar: View {
             // widths, which produced the visible "Control re…" truncation.
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 LiveDot(color: tint)
-                Text(ready ? "Control ready" : cap.shortReason)
+                Text(ready ? LocalizedCopy.text("Control ready") : cap.shortReason)
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                     .lineLimit(1)
@@ -292,7 +292,7 @@ struct DashboardSidebar: View {
 
             // Two readable lines beat a single clipped sentence. The full
             // capability detail remains available through the card's help text.
-            Text(cap.canControl ? "Smart Boost, Max, and Manual are ready." : cap.canAttemptControl ? "Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check." : "Monitoring stays active; fan control is unavailable.")
+            Text(cap.canControl ? LocalizedCopy.text("Smart Boost, Max, and Manual are ready.") : cap.canAttemptControl ? LocalizedCopy.text("Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check.") : LocalizedCopy.text("Monitoring stays active; fan control is unavailable."))
                 .macFanBody()
                 .foregroundStyle(Color.macFanSecondary)
                 .lineLimit(2)

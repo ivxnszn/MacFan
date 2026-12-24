@@ -332,11 +332,11 @@ enum InsightsEngine {
         if let match = fanResponseMatch(history: history, hardwareMaximumRPM: maxRPM) {
             let lag = match.seconds
             if lag < 45 {
-                return (LocalizedCopy.text("Fast response"), .info, String(format: LocalizedCopy.text("Fans reached 90% max within %@ of heat"), durationText(lag)))
+                return (LocalizedCopy.text("Fast response"), .info, LocalizedCopy.format("Fans reached 90%% max within %@ of heat", durationText(lag)))
             } else if lag < 180 {
-                return (LocalizedCopy.text("Responsive"), .notice, String(format: LocalizedCopy.text("Lag %@ — within healthy window"), durationText(lag)))
+                return (LocalizedCopy.text("Responsive"), .notice, LocalizedCopy.format("Lag %@ — within healthy window", durationText(lag)))
             } else {
-                return (LocalizedCopy.text("Delayed response"), .notice, String(format: LocalizedCopy.text("Lag %@ — consider Smart mode"), durationText(lag)))
+                return (LocalizedCopy.text("Delayed response"), .notice, LocalizedCopy.format("Lag %@ — consider Smart mode", durationText(lag)))
             }
         }
         return (LocalizedCopy.text("Limited response"), .info, LocalizedCopy.text("Heat crossed threshold but no near-max fan observed"))

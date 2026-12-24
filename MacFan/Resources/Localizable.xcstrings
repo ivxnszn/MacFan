@@ -3702,13 +3702,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fans reached 90% max within %@ of heat"
+            "value": "Fans reached 90%% max within %@ of heat"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les ventilateurs ont atteint 90 % du maximum en %@ après la chaleur"
+            "value": "Les ventilateurs ont atteint 90 %% du maximum en %@ après la chaleur"
           }
         }
       }
@@ -3725,6 +3725,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ventilateurs à 90 % du max en \\(durationText(lag)) après la chaleur"
+          }
+        }
+      }
+    },
+    "Fans reached 90%% max within %@ of heat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fans reached 90%% max within %@ of heat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les ventilateurs ont atteint 90 %% du maximum en %@ après la chaleur"
           }
         }
       }
@@ -6188,7 +6204,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La surveillance reste active. Max, Smart, Manuel ou Cool Burst peut lancer la vérification matérielle."
+            "value": "La surveillance reste active. Max, Smart, Manuel ou Cool Burst peuvent lancer la vérification matérielle."
           }
         }
       }
@@ -6204,7 +6220,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La surveillance reste active ; le contrôle ventilateur est indisponible."
+            "value": "La surveillance reste active ; le contrôle des ventilateurs est indisponible."
           }
         }
       }

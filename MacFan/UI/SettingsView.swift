@@ -61,7 +61,7 @@ struct SettingsView: View {
                                 .macFanCaption()
                                 .foregroundStyle(Color.macFanMint)
                         } else {
-                            Text("Monitoring only")
+                            Text(model.capability.monitorLabel.isEmpty ? LocalizedCopy.text("Monitoring only") : model.capability.monitorLabel)
                                 .macFanCaption()
                                 .foregroundStyle(Color.macFanAmberLight)
                                 .padding(.horizontal, 8)
