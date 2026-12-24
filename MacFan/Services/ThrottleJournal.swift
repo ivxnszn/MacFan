@@ -14,6 +14,14 @@ final class ThrottleJournal: ObservableObject {
         episodes = Self.load(from: fileURL)
     }
 
+    func closeOpenEpisode(at date: Date = .now) {
+        guard var open = openEpisode else { return }
+        open.endedAt = date
+        episodes.append(open)
+        openEpisode = nil
+        persist()
+    }
+
     func observe(thermalStateRaw: Int, at date: Date = .now) {
         let pressured = thermalStateRaw >= 2
         if pressured {

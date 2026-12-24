@@ -40,6 +40,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var workspaceObservers: [NSObjectProtocol] = []
     private var windowObservers: [NSObjectProtocol] = []
     private var isCoordinatingTermination = false
+    private var secretKeyMonitor: Any?
+    private var secretTyped = ""
     private var hasRepliedToTermination = false
     private var terminationRestoreTask: Task<Void, Never>?
     private var terminationDeadlineTask: Task<Void, Never>?
@@ -62,6 +64,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         observeSleepWake()
         observeDashboardVisibility()
+        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] != "1" {
+            observeSecretKeyboardCode()
+        }
         windowObservers.append(
             NotificationCenter.default.addObserver(
                 forName: .macFanCoolBurstRequested,
@@ -113,6 +118,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         windowObservers.forEach(NotificationCenter.default.removeObserver)
         workspaceObservers.removeAll()
         windowObservers.removeAll()
+        if let secretKeyMonitor {
+            NSEvent.removeMonitor(secretKeyMonitor)
+            self.secretKeyMonitor = nil
+        }
+    }
+
+    /// The island caption is a secret, so the code must work without first
+    /// focusing the drawing. Letters are observed and never swallowed.
+    private func observeSecretKeyboardCode() {
+        secretKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let chars = event.charactersIgnoringModifiers else { return event }
+            let letters = chars.filter(\.isLetter)
+            guard !letters.isEmpty else { return event }
+            self.secretTyped.append(contentsOf: letters)
+            if self.secretTyped.count > 16 {
+                self.secretTyped.removeFirst(self.secretTyped.count - 16)
+            }
+            if IslandSecrets.matchesKeyboardCode(self.secretTyped) {
+                IslandEncounterJournal.record("keyboard")
+                NotificationCenter.default.post(name: .macFanSalamanderNoticed, object: nil)
+            }
+            return event
+        }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

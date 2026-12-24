@@ -203,6 +203,7 @@ struct SystemUsageView: View {
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
         }
+        .accessibilityIdentifier("machine-system")
         .task(id: isActive) {
             guard isActive else { return }
             await viewModel.run()

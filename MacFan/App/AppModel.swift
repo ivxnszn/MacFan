@@ -81,6 +81,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var systemWatts: Double?
     private var lastCoderSample = Date.distantPast
     private var previousEnergy: [Int32: UInt64] = [:]
+    private var thermalObserver: NSObjectProtocol?
 
     private let telemetry: any ThermalTelemetryProviding
     private let historyStore: HistoryStore
@@ -185,6 +186,7 @@ final class AppModel: ObservableObject {
 
     func start() {
         guard samplerTask == nil else { return }
+        observeThermalPressure()
         samplerTask = Task { [weak self] in
             if self?.usesTestFixture == true {
                 await self?.seedTestHistory()
@@ -200,7 +202,21 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private func observeThermalPressure() {
+        guard thermalObserver == nil else { return }
+        thermalObserver = NotificationCenter.default.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.throttleJournal.observe(thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue)
+            }
+        }
+    }
+
     func stop() {
+        throttleJournal.closeOpenEpisode()
         let context = prepareForStop()
         modeRequestTask = Task { [weak self] in
             await self?.performSystemRestore(context)
@@ -210,6 +226,7 @@ final class AppModel: ObservableObject {
     /// Used by application termination so macOS does not tear down the XPC
     /// connection until the final System restore has replied (or timed out).
     func stopAndRestore() async {
+        throttleJournal.closeOpenEpisode()
         let context = prepareForStop()
         await performSystemRestore(context)
     }

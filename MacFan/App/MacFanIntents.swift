@@ -34,4 +34,5 @@ struct MacFanShortcuts: AppShortcutsProvider {
 
 extension Notification.Name {
     static let macFanCoolBurstRequested = Notification.Name("local.macfan.coolBurstRequested")
+    static let macFanSalamanderNoticed = Notification.Name("local.macfan.salamanderNoticed")
 }

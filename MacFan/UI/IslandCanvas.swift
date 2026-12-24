@@ -35,6 +35,7 @@ struct IslandCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var mood = 0
     @State private var typed = ""
+    @State private var keyboardNotice = false
 
     var body: some View {
         let motionOff = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || !animated
@@ -51,7 +52,7 @@ struct IslandCanvas: View {
                 .clipped()
                 .accessibilityLabel(accessibilityText)
                 .overlay(alignment: .bottom) {
-                    if IslandSecrets.isElevenEleven(context.date) || IslandSecrets.matchesKeyboardCode(typed) {
+                    if IslandSecrets.isElevenEleven(context.date) || keyboardNotice || IslandSecrets.matchesKeyboardCode(typed) {
                         Text("The salamander noticed.")
                             .macFanCaption()
                             .foregroundStyle(Color.macFanSecondary)
@@ -64,6 +65,10 @@ struct IslandCanvas: View {
                     IslandEncounterJournal.record("salamander")
                 }
                 .focusable()
+                .onReceive(NotificationCenter.default.publisher(for: .macFanSalamanderNoticed)) { _ in
+                    keyboardNotice = true
+                    mood = 2
+                }
                 .onKeyPress { press in
                     let letters = press.characters.filter(\.isLetter)
                     guard !letters.isEmpty else { return .ignored }

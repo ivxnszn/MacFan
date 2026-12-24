@@ -84,10 +84,8 @@ enum MacFanCLI {
     }
 
     private static func runMCP() {
-        while let line = readLine() {
-            guard let data = line.data(using: .utf8),
-                  let message = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let id = message["id"] else { continue }
+        while let message = readMCPMessage() {
+            guard let id = message["id"] else { continue }
             let method = message["method"] as? String ?? ""
             let result: [String: Any]
             switch method {
@@ -111,14 +109,74 @@ enum MacFanCLI {
                 let projects = report.projects.prefix(5).map(\.project).joined(separator: ", ")
                 let text = "CPU \(cpu). \(report.throttleSummary). Hottest local projects: \(projects.isEmpty ? "none measured" : projects)."
                 result = ["content": [["type": "text", "text": text]]]
+            case "ping":
+                result = [:]
             default:
                 result = [:]
             }
-            let response: [String: Any] = ["jsonrpc": "2.0", "id": id, "result": result]
-            if let encoded = try? JSONSerialization.data(withJSONObject: response),
-               let text = String(data: encoded, encoding: .utf8) {
-                print(text)
-            }
+            writeMCPMessage(["jsonrpc": "2.0", "id": id, "result": result])
         }
+    }
+
+    /// Claude Code speaks MCP with Content-Length frames. Newline JSON is kept
+    /// so a person can still smoke-test the server by hand. All reads use one
+    /// file handle so a framed body is not lost in the stdio line buffer.
+    private static var stdinBuffer = Data()
+
+    private static func readMCPMessage() -> [String: Any]? {
+        guard let first = readStdinLine() else { return nil }
+        if first.hasPrefix("{"),
+           let data = first.data(using: .utf8),
+           let message = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            return message
+        }
+        var length: Int?
+        var header = first
+        while true {
+            if header.lowercased().hasPrefix("content-length:") {
+                length = Int(header.split(separator: ":").last?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+            }
+            if header.isEmpty { break }
+            guard let next = readStdinLine() else { return nil }
+            header = next
+        }
+        guard let length, length > 0, length < 1_000_000 else { return nil }
+        return (try? JSONSerialization.jsonObject(with: readStdinBytes(length))) as? [String: Any]
+    }
+
+    private static func readStdinLine() -> String? {
+        while true {
+            if let range = stdinBuffer.range(of: Data([0x0a])) {
+                let line = stdinBuffer.subdata(in: stdinBuffer.startIndex..<range.lowerBound)
+                stdinBuffer.removeSubrange(stdinBuffer.startIndex...range.lowerBound)
+                return String(data: line, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            let chunk = FileHandle.standardInput.readData(ofLength: 4096)
+            if chunk.isEmpty {
+                guard !stdinBuffer.isEmpty else { return nil }
+                let line = String(data: stdinBuffer, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                stdinBuffer.removeAll()
+                return line
+            }
+            stdinBuffer.append(chunk)
+        }
+    }
+
+    private static func readStdinBytes(_ count: Int) -> Data {
+        while stdinBuffer.count < count {
+            let chunk = FileHandle.standardInput.readData(ofLength: max(4096, count - stdinBuffer.count))
+            if chunk.isEmpty { break }
+            stdinBuffer.append(chunk)
+        }
+        let body = stdinBuffer.prefix(count)
+        stdinBuffer.removeFirst(min(count, stdinBuffer.count))
+        return Data(body)
+    }
+
+    private static func writeMCPMessage(_ message: [String: Any]) {
+        guard let body = try? JSONSerialization.data(withJSONObject: message) else { return }
+        let header = "Content-Length: \(body.count)\r\n\r\n"
+        FileHandle.standardOutput.write(Data(header.utf8))
+        FileHandle.standardOutput.write(body)
     }
 }
