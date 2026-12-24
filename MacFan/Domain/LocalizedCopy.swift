@@ -12,7 +12,13 @@ enum LocalizedCopy {
         }
     }
 
-    static func text(_ key: String.LocalizationValue) -> String {
-        String(localized: key, locale: locale)
+    static func text(_ key: String) -> String {
+        // Linux Foundation used by CI does not expose String Catalog lookup.
+        // The English key is the source string, so returning it keeps tests honest.
+        #if canImport(Darwin)
+        String(localized: String.LocalizationValue(key), locale: locale)
+        #else
+        key
+        #endif
     }
 }
