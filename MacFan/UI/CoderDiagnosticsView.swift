@@ -92,7 +92,6 @@ struct CoderDiagnosticsView: View {
             }
             .macFanCard(padding: 14, radius: 14)
         }
-        .accessibilityIdentifier("coder-diagnostics")
         .confirmationDialog(
             "Stop this process?",
             isPresented: Binding(get: { pendingPort != nil }, set: { if !$0 { pendingPort = nil } }),

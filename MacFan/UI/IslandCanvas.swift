@@ -2,27 +2,31 @@ import AppKit
 import SwiftUI
 
 enum IslandImage {
-    static func nsImage(from bitmap: IslandEngine.Bitmap, pointScale: Int = IslandEngine.pixelScale) -> NSImage {
+    static func cgImage(from bitmap: IslandEngine.Bitmap) -> CGImage? {
         let width = bitmap.width
         let height = bitmap.height
         let data = Data(bitmap.pixels)
-        guard let provider = CGDataProvider(data: data as CFData),
-              let cgImage = CGImage(
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bitsPerPixel: 32,
-                bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                provider: provider,
-                decode: nil,
-                shouldInterpolate: false,
-                intent: .defaultIntent
-              ) else {
-            return NSImage(size: NSSize(width: width * pointScale, height: height * pointScale))
+        guard let provider = CGDataProvider(data: data as CFData) else { return nil }
+        return CGImage(
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bitsPerPixel: 32,
+            bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider,
+            decode: nil,
+            shouldInterpolate: false,
+            intent: .defaultIntent
+        )
+    }
+
+    static func nsImage(from bitmap: IslandEngine.Bitmap, pointScale: Int = IslandEngine.pixelScale) -> NSImage {
+        guard let cgImage = cgImage(from: bitmap) else {
+            return NSImage(size: NSSize(width: bitmap.width * pointScale, height: bitmap.height * pointScale))
         }
-        let image = NSImage(cgImage: cgImage, size: NSSize(width: width * pointScale, height: height * pointScale))
+        let image = NSImage(cgImage: cgImage, size: NSSize(width: bitmap.width * pointScale, height: bitmap.height * pointScale))
         image.cacheMode = .never
         return image
     }
@@ -41,10 +45,7 @@ struct IslandCanvas: View {
         let motionOff = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || !animated
         TimelineView(.animation(minimumInterval: motionOff ? 60 : 0.125, paused: motionOff)) { context in
             let frame = motionOff ? 0 : Int(context.date.timeIntervalSinceReferenceDate * 8)
-            let image = IslandImage.nsImage(from: IslandEngine.render(drawnState, frame: frame))
-            Image(nsImage: image)
-                .interpolation(.none)
-                .resizable()
+            islandImage(frame: frame)
                 .frame(
                     width: CGFloat(IslandEngine.width * IslandEngine.pixelScale),
                     height: displayHeight
@@ -80,6 +81,17 @@ struct IslandCanvas: View {
                     }
                     return .handled
                 }
+        }
+    }
+
+    @ViewBuilder
+    private func islandImage(frame: Int) -> some View {
+        if let cgImage = IslandImage.cgImage(from: IslandEngine.render(drawnState, frame: frame)) {
+            Image(decorative: cgImage, scale: 1)
+                .interpolation(.none)
+                .resizable()
+        } else {
+            Color.clear
         }
     }
 

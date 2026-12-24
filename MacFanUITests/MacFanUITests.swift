@@ -94,6 +94,11 @@ final class MacFanUITests: XCTestCase {
         sensorsScreenshot.lifetime = .keepAlways
         add(sensorsScreenshot)
         XCTAssertTrue(app.staticTexts["Session activity"].waitForExistence(timeout: 5))
+        let exportProfile = app.buttons["coder-export-profile"]
+        if !exportProfile.waitForExistence(timeout: 1) {
+            app.scrollViews.firstMatch.swipeUp()
+        }
+        XCTAssertTrue(exportProfile.waitForExistence(timeout: 4))
 
         let powerMetric = app.buttons["battery-metric-power"]
         let emptyBattery = app.staticTexts["No battery data yet"]

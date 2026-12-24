@@ -226,6 +226,7 @@ struct SensorsView: View {
                 Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.macFanMuted)
+                    .accessibilityIdentifier("sensors-clear-search")
                     .accessibilityLabel("Clear sensor search")
             }
         }
@@ -245,6 +246,7 @@ struct SensorsView: View {
                 }
                 .buttonStyle(MacFanPressableStyle())
                 .macFanCaption()
+                .accessibilityIdentifier("sensors-category-\(item.rawValue)")
                 .foregroundStyle(category == item ? Color.macFanPrimary : Color.macFanSecondary)
                 .macFanHoverSpecial(scale: 1.02)
                 .padding(.horizontal, 10)
@@ -289,6 +291,8 @@ struct SensorsView: View {
         }
         .buttonStyle(MacFanPressableStyle())
         .foregroundStyle(Color.macFanSecondary)
+        .accessibilityIdentifier("sensors-export")
+        .accessibilityLabel("Export sensor session as CSV")
         .help("Export sensor session as CSV")
     }
 
