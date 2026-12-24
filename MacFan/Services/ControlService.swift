@@ -143,12 +143,20 @@ actor LocalHelperControlBackend: FanControlBackend {
         defer { releaseCommand() }
 
         var state = await capabilityLocked()
-        if mode != .system, mode != .max, !state.canControl {
+        // Only a helper that has not preflighted may be asked to preflight.
+        // An external controller or a missing helper must stay refused.
+        if mode != .system, mode != .max, state == .firmwareLimited {
             state = await runExplicitPreflightIfNeeded()
         }
         // Max may proceed without a prior preflight: the helper treats the
         // first verified Max write as the hardware proof on a cool machine.
-        if mode != .max {
+        // It still must not write while another controller is active or the
+        // helper is missing.
+        if mode == .max {
+            guard state.canAttemptControl else {
+                return .unavailable(state, controlMessage(for: state))
+            }
+        } else if mode != .system {
             guard state.canControl, cachedCapabilities != nil else {
                 return .unavailable(state, controlMessage(for: state))
             }
@@ -377,7 +385,9 @@ actor LocalHelperControlBackend: FanControlBackend {
             lastAttempt: lastPreflightAttempt,
             now: now
         ) else {
-            return cachedCapabilities?.preflightPassed == true ? .ready : .firmwareLimited
+            // A cached pass is not enough. The live capability check already
+            // refused control, so a skipped preflight stays firmware-limited.
+            return .firmwareLimited
         }
 
         preflightInProgress = true

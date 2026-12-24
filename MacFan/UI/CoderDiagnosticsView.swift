@@ -66,8 +66,10 @@ struct CoderDiagnosticsView: View {
                             Spacer()
                             Button("Open") { open(port) }
                                 .accessibilityIdentifier("coder-port-open-\(port.port)")
+                                .accessibilityLabel("Open port \(port.port) in the browser")
                             Button("Stop") { pendingPort = port }
                                 .accessibilityIdentifier("coder-port-stop-\(port.port)")
+                                .accessibilityLabel("Stop \(port.processName) on port \(port.port)")
                         }
                     }
                 }
@@ -76,12 +78,12 @@ struct CoderDiagnosticsView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Build replay").macFanSectionLabel()
-                if builds.builds.isEmpty {
+                if builds.visibleBuilds.isEmpty {
                     Text("No build has been observed in this session.")
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 } else {
-                    ForEach(builds.builds.suffix(5).reversed()) { build in
+                    ForEach(builds.visibleBuilds.suffix(5).reversed()) { build in
                         Text(buildLine(build))
                             .macFanCallout()
                             .foregroundStyle(Color.macFanSecondary)

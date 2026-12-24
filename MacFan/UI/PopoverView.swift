@@ -73,7 +73,7 @@ struct PopoverView: View {
                         systemPulse
                         if !model.capability.canControl { capabilityBanner }
                         modeSelector
-                        if model.capability.canControl { boostBar }
+                        if model.capability.canAttemptControl { boostBar }
                         if settings.showPopoverFanBank { fanSummary }
                     }
                     .padding(.horizontal, 12)
@@ -473,7 +473,7 @@ struct PopoverView: View {
                 let fraction = model.coolBurstFractionRemaining ?? 0
                 let minutes = Int(remaining) / 60
                 let seconds = Int(remaining) % 60
-                Button { model.activate(.system) } label: {
+                Button { model.stopCoolBurst() } label: {
                     HStack(spacing: 11) {
                         ZStack {
                             Circle().stroke(Color.white.opacity(0.10), lineWidth: 3)
@@ -555,6 +555,7 @@ struct PopoverView: View {
             }
             .buttonStyle(MacFanPressableStyle(pressedScale: 0.98))
             .disabled(model.pendingMode != nil)
+            .accessibilityIdentifier("popover-cool-burst")
             .accessibilityLabel("Start a 10-minute Cool Burst")
         }
     }

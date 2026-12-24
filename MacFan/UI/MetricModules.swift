@@ -12,11 +12,11 @@ enum SensorModule: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .processorLoad: "Processor Load"
-        case .memory: "Memory"
-        case .processorTemp: "Processor Temperature"
-        case .network: "Network Activity"
-        case .disk: "Disk"
+        case .processorLoad: LocalizedCopy.text("Processor Load")
+        case .memory: LocalizedCopy.text("Memory")
+        case .processorTemp: LocalizedCopy.text("Processor Temperature")
+        case .network: LocalizedCopy.text("Network Activity")
+        case .disk: LocalizedCopy.text("Disk")
         }
     }
 

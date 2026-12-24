@@ -1,13 +1,13 @@
 # MacFan quick start
 
-MacFan lives in the menu bar. Click its fan icon to open the compact control surface; choose **History** for the full dashboard.
+MacFan lives in the menu bar. Click the island icon to open the compact control surface, or open the dashboard for **Now**, **History**, and **Machine**.
 
 ## A safe first run
 
 1. Start in **Auto**. This leaves every fan under macOS control.
 2. Let the app collect a few minutes of CPU temperature and RPM history.
-3. Open **Overview** to inspect the temperature timeline, fan response, and the latest explanation cards.
-4. Use **Sensors** when you want a specific die, GPU reading, or technical details.
+3. Open **Now** to inspect the temperature timeline, fan response, and the latest explanation cards.
+4. Use **History** for the longer recap, and **Machine** for sensors, battery, and local coder diagnostics.
 5. Install or repair the helper only if you want to try Smart, Max, or Manual control.
 
 ## Modes
@@ -17,7 +17,7 @@ MacFan lives in the menu bar. Click its fan icon to open the compact control sur
 - **Max** — requests the discovered hardware maximum for every fan.
 - **Manual** — exposes a bounded target for each fan. The slider never exceeds the hardware limits reported by the helper.
 
-If a mode is dimmed or says setup is required, the app is still monitoring normally; control has simply not passed its preflight gate.
+If a mode is dimmed or says setup is required, the app is still monitoring normally; control has simply not passed its preflight gate. A helper that has not been asked to preflight yet can still accept an explicit Max, Smart, Manual, or Cool Burst request.
 
 ## Reading the charts
 
@@ -27,7 +27,11 @@ Click an evidence card, peak, or sensor to reveal the supporting interval and te
 
 ## Cool Burst
 
-Option-click the menu-bar icon to start a ten-minute maximum-cooling burst. A countdown stays visible and Auto is restored automatically when it ends.
+Option-click the menu-bar icon, or use the Cool Burst shortcut, to start a ten-minute maximum-cooling burst. The shortcut asks for authentication. A countdown stays visible and Auto is restored automatically when it ends.
+
+## Local tools
+
+`macfan --json` reads the status file the app writes. `macfan mcp` is a read-only stdio server. Neither command can change fan speeds.
 
 ## Troubleshooting
 

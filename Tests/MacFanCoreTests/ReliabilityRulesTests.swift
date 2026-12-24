@@ -84,6 +84,27 @@ final class ReliabilityRulesTests: XCTestCase {
                 hasPendingMode: false
             )
         )
+        XCTAssertFalse(
+            ComfortCoolingPolicy.shouldRearm(
+                preferenceEnabled: true,
+                suppressedByManualAuto: false,
+                capabilityAllowsControlAttempt: true,
+                activeModeIsSystem: true,
+                hasPendingMode: false,
+                blockedByFailedAttempt: true
+            )
+        )
+        XCTAssertFalse(
+            ComfortCoolingPolicy.shouldRearm(
+                preferenceEnabled: true,
+                suppressedByManualAuto: false,
+                capabilityAllowsControlAttempt: true,
+                activeModeIsSystem: true,
+                hasPendingMode: false,
+                retryAfter: Date(timeIntervalSince1970: 20),
+                now: Date(timeIntervalSince1970: 10)
+            )
+        )
     }
 
     func testRestoreRequiresNoPendingFlag() {
@@ -102,6 +123,9 @@ final class ReliabilityRulesTests: XCTestCase {
         XCTAssertFalse(ThermalStatusCopy.popoverClaimsThrottling(thermalStateRaw: 0, bandIsHot: true))
         XCTAssertTrue(ThermalStatusCopy.popoverClaimsThrottling(thermalStateRaw: 2, bandIsHot: false))
         XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: nil), "Waiting for thermal state")
+        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 0), "Your Mac is running normally")
+        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 1), "macOS reports a fair thermal state")
+        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 2), "macOS reports thermal pressure")
         XCTAssertEqual(ThermalStatusCopy.healthDot(thermalStateRaw: nil), .unknown)
         XCTAssertEqual(ThermalStatusCopy.healthDot(thermalStateRaw: 0), .nominal)
     }

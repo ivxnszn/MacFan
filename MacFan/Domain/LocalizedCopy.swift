@@ -16,9 +16,36 @@ enum LocalizedCopy {
         // Linux Foundation used by CI does not expose String Catalog lookup.
         // The English key is the source string, so returning it keeps tests honest.
         #if canImport(Darwin)
-        String(localized: String.LocalizationValue(key), locale: locale)
+        // `String(localized:locale:)` uses the locale for interpolation only.
+        // Catalog lookup follows the process language, so an in-app French
+        // choice must read the matching `.lproj` bundle.
+        let language = languageCode(for: locale)
+        for bundle in lookupBundles() {
+            if let path = bundle.path(forResource: language, ofType: "lproj"),
+               let localized = Bundle(path: path) {
+                return localized.localizedString(forKey: key, value: key, table: nil)
+            }
+        }
+        return key
         #else
         key
         #endif
     }
+
+    #if canImport(Darwin)
+    private static func languageCode(for locale: Locale) -> String {
+        let identifier = locale.identifier.lowercased()
+        if identifier.hasPrefix("fr") { return "fr" }
+        if identifier.hasPrefix("en") { return "en" }
+        return locale.language.languageCode?.identifier ?? "en"
+    }
+
+    private static func lookupBundles() -> [Bundle] {
+        var bundles = [Bundle.main]
+        if let app = Bundle(identifier: "local.macfan") {
+            bundles.append(app)
+        }
+        return bundles
+    }
+    #endif
 }

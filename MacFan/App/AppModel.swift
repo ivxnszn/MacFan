@@ -45,6 +45,9 @@ final class AppModel: ObservableObject {
     /// Non-nil while a mode request is in flight so the UI can show progress.
     /// Verified hardware writes are legitimately slow (the M-series firmware
     /// unlock alone can take ~10 seconds); the interface must say so.
+    /// Latest measured CPU temperature, including readings the UI treats as
+    /// visually unchanged. Heat alerts must follow this value, not the gated snapshot.
+    @Published private(set) var measuredCPUCelsius: Double?
     @Published private(set) var pendingMode: FanMode?
     @Published private(set) var coolBurstUntil: Date?
     /// "Keep cool" preference: when set, MacFan re-arms comfort cooling
@@ -62,6 +65,11 @@ final class AppModel: ObservableObject {
     /// Manual Auto suppresses keep-cool until the owner turns it on again.
     /// Sleep, wake, and a delayed helper becoming ready do not count as Auto.
     private var comfortCoolingSuppressedByManualAuto = false
+    /// A failed Smart Boost attempt must not re-arm on every capability poll
+    /// while the helper is still firmware-limited. A later ready state, or the
+    /// owner turning keep-cool on again, clears the block.
+    private var comfortCoolingRetryAfter: Date?
+    private let comfortCoolingRetryInterval: TimeInterval
     /// Incremented on every telemetry sample so alerts are not tied to UI redraws.
     @Published private(set) var measurementSerial: UInt = 0
     /// Window visibility, including minimization and full occlusion. Views with
@@ -80,6 +88,9 @@ final class AppModel: ObservableObject {
     @Published private(set) var listeningPorts: [ListeningPort] = []
     @Published private(set) var systemWatts: Double?
     private var lastCoderSample = Date.distantPast
+    private var coderSampleInFlight = false
+    private var previousEnergy: [Int32: UInt64] = [:]
+    private var thermalObserver: NSObjectProtocol?
 
     private let telemetry: any ThermalTelemetryProviding
     private let historyStore: HistoryStore
@@ -150,7 +161,8 @@ final class AppModel: ObservableObject {
         historyStore: HistoryStore,
         controls: any FanControlBackend,
         usesTestFixture: Bool = false,
-        coolBurstDuration: TimeInterval = 10 * 60
+        coolBurstDuration: TimeInterval = 10 * 60,
+        comfortCoolingRetryInterval: TimeInterval = 30
     ) {
         self.telemetry = telemetry
         self.historyStore = historyStore
@@ -160,6 +172,9 @@ final class AppModel: ObservableObject {
         self.coolBurstDuration = coolBurstDuration.isFinite && coolBurstDuration >= 0
             ? coolBurstDuration
             : 10 * 60
+        self.comfortCoolingRetryInterval = comfortCoolingRetryInterval.isFinite && comfortCoolingRetryInterval >= 0
+            ? comfortCoolingRetryInterval
+            : 30
         // Only the production live-telemetry model may read the user's
         // persisted comfort preference. Dependency-injected models (including
         // tests and previews) must start from a neutral state; otherwise a
@@ -184,6 +199,7 @@ final class AppModel: ObservableObject {
 
     func start() {
         guard samplerTask == nil else { return }
+        observeThermalPressure()
         samplerTask = Task { [weak self] in
             if self?.usesTestFixture == true {
                 await self?.seedTestHistory()
@@ -199,7 +215,21 @@ final class AppModel: ObservableObject {
         }
     }
 
+    private func observeThermalPressure() {
+        guard thermalObserver == nil else { return }
+        thermalObserver = NotificationCenter.default.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.throttleJournal.observe(thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue)
+            }
+        }
+    }
+
     func stop() {
+        throttleJournal.closeOpenEpisode()
         let context = prepareForStop()
         modeRequestTask = Task { [weak self] in
             await self?.performSystemRestore(context)
@@ -209,6 +239,7 @@ final class AppModel: ObservableObject {
     /// Used by application termination so macOS does not tear down the XPC
     /// connection until the final System restore has replied (or timed out).
     func stopAndRestore() async {
+        throttleJournal.closeOpenEpisode()
         let context = prepareForStop()
         await performSystemRestore(context)
     }
@@ -321,6 +352,7 @@ final class AppModel: ObservableObject {
         lastTelemetryTimestamp = nextSnapshot.timestamp
         sensorSession.observe(nextSnapshot.sensors, at: nextSnapshot.timestamp)
         measurementSerial &+= 1
+        measuredCPUCelsius = nextSnapshot.displayTemperature?.celsius
         if !snapshot.isVisuallyEquivalent(to: nextSnapshot) {
             snapshot = nextSnapshot
         }
@@ -332,6 +364,7 @@ final class AppModel: ObservableObject {
         enqueueHistoryRecord(for: nextSnapshot)
         requestVisibleHistoryReloads(force: false)
         refreshCoderDiagnostics(snapshot: nextSnapshot)
+        MacFanIntentBridge.consumePending()
     }
 
     func terminateListeningPort(_ port: ListeningPort) {
@@ -358,29 +391,33 @@ final class AppModel: ObservableObject {
         throttleJournal.observe(thermalStateRaw: thermalRaw)
         guard !usesTestFixture else { return }
         let now = Date()
-        guard now.timeIntervalSince(lastCoderSample) >= 5 else { return }
+        guard !coderSampleInFlight, now.timeIntervalSince(lastCoderSample) >= 5 else { return }
         lastCoderSample = now
+        coderSampleInFlight = true
         let cpu = snapshot.displayTemperature?.celsius
         let fans = snapshot.fans
         let rpm = fans.isEmpty ? nil : fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)
-        let slowed = throttleJournal.slowedSeconds
+        let slowed = throttleJournal.observedSlowdownSeconds
         let summary = throttleJournal.summary
         let thermalTitle = ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: thermalRaw)
         Task.detached(priority: .utility) {
             let samples = CoderSampler.energySamples()
             let ports = CoderSampler.listeningPorts()
             let watts = (try? SMCConnection()).flatMap { CoderSampler.systemWatts(using: $0) }
-            let groups = ProjectEnergyGrouping.groups(from: samples)
             await MainActor.run { [weak self] in
                 guard let self else { return }
+                self.coderSampleInFlight = false
+                let deltas = EnergyDelta.apply(samples: samples, previous: &self.previousEnergy)
+                let groups = ProjectEnergyGrouping.groups(from: deltas)
                 self.projectEnergy = groups
                 self.listeningPorts = ports
                 self.systemWatts = watts
                 self.buildReplay.observe(
-                    samples: samples,
+                    samples: deltas,
                     cpuCelsius: cpu,
                     slowedSeconds: slowed
                 )
+                MacFanStatusStore.saveProfile(self.exportHardwareProfile())
                 MacFanStatusStore.save(
                     MacFanCLIReport(
                         schemaVersion: CoderDiagnostics.cliSchemaVersion,
@@ -392,7 +429,7 @@ final class AppModel: ObservableObject {
                         projects: groups,
                         ports: ports,
                         throttleSummary: summary,
-                        builds: self.buildReplay.builds
+                        builds: self.buildReplay.visibleBuilds
                     )
                 )
             }
@@ -412,7 +449,7 @@ final class AppModel: ObservableObject {
         // available even while a slower verified Max/Manual write is pending.
         guard mode == .system || pendingMode == nil else { return }
         guard mode != .expert || isExpertUnlocked else {
-            presentToast("Unlock Expert controls in the dashboard first")
+            presentToast("Unlock Manual controls in the dashboard first")
             return
         }
         // Intentionally do not guard on capability.canControl here for Max/Smart:
@@ -479,6 +516,7 @@ final class AppModel: ObservableObject {
     func engageComfortCooling() {
         keepCoolAtLaunch = true
         comfortCoolingSuppressedByManualAuto = false
+        comfortCoolingRetryAfter = nil
         smartBoostPolicy = .comfort
         if capability == .ready || capability == .firmwareLimited {
             activate(.smartBoost)
@@ -504,7 +542,8 @@ final class AppModel: ObservableObject {
             suppressedByManualAuto: comfortCoolingSuppressedByManualAuto,
             capabilityAllowsControlAttempt: capability == .ready || capability == .firmwareLimited,
             activeModeIsSystem: activeMode == .system,
-            hasPendingMode: pendingMode != nil
+            hasPendingMode: pendingMode != nil,
+            retryAfter: comfortCoolingRetryAfter
         ) else { return }
         smartBoostPolicy = .comfort
         activate(.smartBoost)
@@ -588,6 +627,17 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Stopping a burst returns fans to macOS without treating that stop as a
+    /// manual Auto choice. Keep-cool can re-arm afterward.
+    func stopCoolBurst() {
+        queueSystemRestore(silent: false, forceHardware: false)
+        Task { [weak self] in
+            guard let self else { return }
+            await self.modeRequestTask?.value
+            self.maybeArmComfortCoolingAfterLaunch()
+        }
+    }
+
     func startCoolBurst() {
         guard pendingMode == nil else { return }
         // Do not early-guard on canControl; the apply(.max) path (and its
@@ -631,10 +681,12 @@ final class AppModel: ObservableObject {
     }
 
     func handleSleep() {
+        throttleJournal.pauseForSleep()
         queueSystemRestore(silent: true, forceHardware: true)
     }
 
     func handleWake() {
+        throttleJournal.resumeAfterWake()
         wakeSampler()
         Task { [weak self] in
             guard let self else { return }
@@ -646,7 +698,7 @@ final class AppModel: ObservableObject {
     }
 
     func unlockExpert() {
-        guard capability.canControl else {
+        guard capability.canAttemptControl else {
             presentToast(capability.detail)
             return
         }
@@ -660,7 +712,7 @@ final class AppModel: ObservableObject {
                 FanCurvePoint(temperature: 95, rpm: fan.maximumRPM)
             ]).validated(minimumRPM: fan.minimumRPM, maximumRPM: fan.maximumRPM)
         }
-        presentToast("Expert controls unlocked — hardware limits still apply")
+        presentToast("Manual controls unlocked — hardware limits still apply")
     }
 
     func clearHistory() {
@@ -823,7 +875,6 @@ final class AppModel: ObservableObject {
                 || pendingMode.map { $0 != .system } == true
                 || !verifiedMacFanTargets.isEmpty
             if capability != nextCapability { capability = nextCapability }
-
             // Re-arm "keep cool" once control is confirmed available.
             maybeArmComfortCoolingAfterLaunch()
 
@@ -918,6 +969,7 @@ final class AppModel: ObservableObject {
             await performSystemRestore(context)
             guard context.generation == controlRequestGeneration else { return }
             presentToast("Cool Burst complete — back to System")
+            maybeArmComfortCoolingAfterLaunch()
         }
     }
 
@@ -1077,6 +1129,9 @@ final class AppModel: ObservableObject {
         expectedGeneration: UInt
     ) async {
         guard expectedGeneration == controlRequestGeneration else { return }
+        if keepCoolAtLaunch {
+            comfortCoolingRetryAfter = Date().addingTimeInterval(comfortCoolingRetryInterval)
+        }
         let context = beginSystemRestore(
             silent: true,
             forceHardware: true,

@@ -37,5 +37,23 @@ jobs:
             -destination 'platform=macOS,arch=arm64' \
             -only-testing:MacFanTests \
             test
+      - name: CLI and read-only MCP
+        run: |
+          xcodebuild -project MacFan.xcodeproj \
+            -scheme MacFanCLI \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/DerivedData \
+            build
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            | build/DerivedData/Build/Products/Debug/macfan mcp \
+            | grep -q '"name":"macfan"'
+      - name: UI tests
+        if: matrix.os == 'macos-15'
+        run: |
+          xcodebuild -project MacFan.xcodeproj \
+            -scheme MacFan \
+            -destination 'platform=macOS,arch=arm64' \
+            -only-testing:MacFanUITests \
+            test
       - name: Note
         run: echo "Hosted runners have no thermal sensors or fans. Passing tests do not prove hardware control."

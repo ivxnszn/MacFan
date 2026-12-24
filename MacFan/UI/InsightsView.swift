@@ -177,15 +177,15 @@ private struct ThermalBriefCard: View {
     private var recommendation: (icon: String, text: String, tint: Color)? {
         let corr = responseInfo
         if hotSeconds > 600 {
-            return ("exclamationmark.triangle", "High exposure: enable Smart Boost or check airflow for sustained loads.", .macFanCoral)
-        } else if corr.label.contains("Delayed") || corr.label.contains("Limited") {
-            return ("fanblades", "Fans slow to respond — consider Smart mode or vent cleaning.", .macFanAmber)
+            return ("exclamationmark.triangle", LocalizedCopy.text("High exposure: enable Smart Boost or check airflow for sustained loads."), .macFanCoral)
+        } else if InsightsEngine.responseNeedsAttention(history: history, hardwareMaximumRPM: hardwareMaximumRPM) {
+            return ("fanblades", LocalizedCopy.text("Fans slow to respond — consider Smart mode or vent cleaning."), .macFanAmber)
         } else if hotEpisodes >= 3 && hotSeconds > 120 {
-            return ("chart.line.uptrend.xyaxis", "Multiple spikes: review app usage or switch to proactive Smart control.", .macFanAmber)
+            return ("chart.line.uptrend.xyaxis", LocalizedCopy.text("Multiple spikes: review app usage or switch to proactive Smart control."), .macFanAmber)
         } else if coolPct > 0.75 {
-            return ("leaf", "Excellent baseline — most time spent cool or balanced.", .macFanMint)
+            return ("leaf", LocalizedCopy.text("Excellent baseline — most time spent cool or balanced."), .macFanMint)
         } else if let s = swing, s > 18 {
-            return ("arrow.up.and.down", "Large temp swings — Smart Boost can smooth response.", .macFanVioletLight)
+            return ("arrow.up.and.down", LocalizedCopy.text("Large temp swings — Smart Boost can smooth response."), .macFanVioletLight)
         }
         return nil
     }

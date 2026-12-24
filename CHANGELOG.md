@@ -2,6 +2,17 @@
 
 All notable changes to MacFan are documented here.
 
+## [Unreleased]
+
+Work toward 1.0 stays on review branches. It is not a published release.
+
+- Reliability fixes for preflight, keep-cool, history junctions, memory, network counters, and battery capacity.
+- Pixel island in the menu bar and popover.
+- Dashboard reduced to Now, History, and Machine, with English and French copy.
+- Local coder diagnostics, `macfan --json`, a read-only MCP server, and App Intents.
+- Quiet island secrets that never cover a live temperature.
+- Cool Burst from Shortcuts requires authentication and no longer starts from a preference or a distributed notification.
+
 ## [0.1.2] — 2026-07-15
 
 This release is a focused UX, performance, and telemetry-quality pass. It keeps MacFan compact and responsive while making the Battery workspace and menu-bar popover more useful at a glance.

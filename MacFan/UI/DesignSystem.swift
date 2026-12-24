@@ -108,7 +108,7 @@ extension Font {
 
     /// Base numeric (tabular figures). Always pair with .monospacedDigit() + tracking in modifiers.
     static func macFanNumeric(size: CGFloat, weight: Font.Weight = .semibold) -> Font {
-        .system(size: size, weight: weight, design: .default)
+        .custom("Jersey10-Regular", size: size)
     }
 
     // Dedicated display/hero for temps + live values that need to "sing".
@@ -171,7 +171,7 @@ extension View {
     /// Large dashboard numerals remain SF Pro so cards and chart HUDs share one
     /// typographic voice. The popover may opt into rounded display text itself.
     func macFanDisplayNumber(_ size: CGFloat, weight: Font.Weight = .semibold) -> some View {
-        font(.system(size: size, weight: weight, design: .default))
+        font(.custom("Jersey10-Regular", size: size))
             .monospacedDigit()
             .kerning(size >= 36 ? -0.8 : -0.4)
             .lineLimit(1)

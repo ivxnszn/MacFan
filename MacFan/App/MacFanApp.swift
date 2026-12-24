@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import CoreText
 import SwiftUI
 
 /// One global listener so arrival haptics fire exactly once per state change,
@@ -40,12 +41,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var workspaceObservers: [NSObjectProtocol] = []
     private var windowObservers: [NSObjectProtocol] = []
     private var isCoordinatingTermination = false
+    private var secretKeyMonitor: Any?
+    private var secretTyped = ""
     private var hasRepliedToTermination = false
     private var terminationRestoreTask: Task<Void, Never>?
     private var terminationDeadlineTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        registerJerseyFont()
         dashboardController = DashboardWindowController(model: model, settings: settings)
         settingsController = SettingsWindowController(model: model, settings: settings)
         statusController = StatusItemController(model: model, settings: settings) { [weak self] tab in
@@ -62,15 +66,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         observeSleepWake()
         observeDashboardVisibility()
-        windowObservers.append(
-            NotificationCenter.default.addObserver(
-                forName: .macFanCoolBurstRequested,
-                object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor [weak self] in self?.model.startCoolBurst() }
-            }
-        )
+        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] != "1" {
+            observeSecretKeyboardCode()
+        }
+        MacFanIntentBridge.attach(model)
         // UI fixtures must be deterministic even when a developer's normal
         // preferences have the optional popover modules hidden.
         if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1" {
@@ -100,6 +99,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         windowObservers.forEach(NotificationCenter.default.removeObserver)
         workspaceObservers.removeAll()
         windowObservers.removeAll()
+        if let secretKeyMonitor {
+            NSEvent.removeMonitor(secretKeyMonitor)
+            self.secretKeyMonitor = nil
+        }
+    }
+
+    private func registerJerseyFont() {
+        guard let url = Bundle.main.url(forResource: "Jersey10-Regular", withExtension: "ttf") else { return }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }
+
+    /// The island caption is a secret, so the code must work without first
+    /// focusing the drawing. Letters are observed and never swallowed.
+    private func observeSecretKeyboardCode() {
+        secretKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let chars = event.charactersIgnoringModifiers else { return event }
+            let letters = chars.filter(\.isLetter)
+            guard !letters.isEmpty else { return event }
+            self.secretTyped.append(contentsOf: letters)
+            if self.secretTyped.count > 16 {
+                self.secretTyped.removeFirst(self.secretTyped.count - 16)
+            }
+            if IslandSecrets.consumeKeyboardCode(&self.secretTyped) {
+                IslandEncounterJournal.record("keyboard")
+                NotificationCenter.default.post(name: .macFanSalamanderNoticed, object: nil)
+            }
+            return event
+        }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -145,14 +172,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let center = NSWorkspace.shared.notificationCenter
         workspaceObservers.append(
             center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor [weak self] in
+                MainActor.assumeIsolated {
                     self?.model.handleSleep()
                 }
             }
         )
         workspaceObservers.append(
             center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor [weak self] in self?.model.handleWake() }
+                MainActor.assumeIsolated {
+                    self?.model.handleWake()
+                }
             }
         )
     }

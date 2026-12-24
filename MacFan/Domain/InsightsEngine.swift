@@ -321,23 +321,28 @@ enum InsightsEngine {
     /// Returns label + severity hint for UI to map to color. Reuses existing fanResponseMatch logic (data hacking for recap).
     static func responseCorrelationLabel(history: [TelemetrySample], hardwareMaximumRPM: Double?) -> (label: String, severity: Insight.Severity, detail: String) {
         guard let maxRPM = hardwareMaximumRPM, maxRPM > 0 else {
-            return ("No fan data", .info, "Fan telemetry unavailable for correlation")
+            return (LocalizedCopy.text("No fan data"), .info, LocalizedCopy.text("Fan telemetry unavailable for correlation"))
         }
         let hotEpisodes = history.filter { ($0.displayMaximumTemperatureCelsius ?? -.infinity) >= hotThresholdCelsius }
         guard !hotEpisodes.isEmpty else {
-            return ("Stable cool", .info, "No elevated episodes — excellent baseline")
+            return (LocalizedCopy.text("Stable cool"), .info, LocalizedCopy.text("No elevated episodes — excellent baseline"))
         }
         if let match = fanResponseMatch(history: history, hardwareMaximumRPM: maxRPM) {
             let lag = match.seconds
             if lag < 45 {
-                return ("Fast response", .info, "Fans reached 90% max within \(durationText(lag)) of heat")
+                return (LocalizedCopy.text("Fast response"), .info, String(format: LocalizedCopy.text("Fans reached 90% max within %@ of heat"), durationText(lag)))
             } else if lag < 180 {
-                return ("Responsive", .notice, "Lag \(durationText(lag)) — within healthy window")
+                return (LocalizedCopy.text("Responsive"), .notice, String(format: LocalizedCopy.text("Lag %@ — within healthy window"), durationText(lag)))
             } else {
-                return ("Delayed response", .notice, "Lag \(durationText(lag)) — consider Smart mode")
+                return (LocalizedCopy.text("Delayed response"), .notice, String(format: LocalizedCopy.text("Lag %@ — consider Smart mode"), durationText(lag)))
             }
         }
-        return ("Limited response", .info, "Heat crossed threshold but no near-max fan observed")
+        return (LocalizedCopy.text("Limited response"), .info, LocalizedCopy.text("Heat crossed threshold but no near-max fan observed"))
+    }
+
+    static func responseNeedsAttention(history: [TelemetrySample], hardwareMaximumRPM: Double?) -> Bool {
+        let label = responseCorrelationLabel(history: history, hardwareMaximumRPM: hardwareMaximumRPM).label
+        return label == LocalizedCopy.text("Delayed response") || label == LocalizedCopy.text("Limited response")
     }
 
     // MARK: - Additional lightweight helpers for richer premium recaps (swing, stability, actionable context)

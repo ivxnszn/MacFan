@@ -167,6 +167,9 @@ actor HistoryStore {
                 Self.execute("UPDATE \(tier.table) SET firmware_target_sample_count = CASE WHEN firmware_target_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE firmware_target_sample_count IS NULL;", on: openedDatabase)
                 Self.execute("UPDATE \(tier.table) SET macfan_target_sample_count = CASE WHEN macfan_target_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE macfan_target_sample_count IS NULL;", on: openedDatabase)
             }
+            // Record the schema after the additive migrations. Existing rows
+            // stay readable; the version only marks that this file has been opened.
+            Self.execute("PRAGMA user_version = 2;", on: openedDatabase)
         } catch {
             self.database = nil
         }
@@ -246,7 +249,10 @@ actor HistoryStore {
         if tierTable != nil {
             sqlite3_bind_double(statement, 1, lowerBound)
             sqlite3_bind_double(statement, 2, rawWindowStart)
-            sqlite3_bind_double(statement, 3, max(lowerBound, rawWindowStart))
+            // Remaining raw rows are exactly the samples rollup has not deleted.
+            // Starting the raw half at the query-time cutoff hides samples that
+            // became older than 24 h before the next rollup ran.
+            sqlite3_bind_double(statement, 3, lowerBound)
         } else {
             sqlite3_bind_double(statement, 1, lowerBound)
         }

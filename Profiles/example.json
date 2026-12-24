@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "modelIdentifier": "Mac15,6",
+  "sensors": [
+    { "key": "TCMz", "name": "CPU" }
+  ],
+  "fans": [
+    { "index": 0, "name": "Left" }
+  ]
+}

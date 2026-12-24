@@ -82,9 +82,25 @@ MacFan has no cloud service, account, analytics, or public API. Detailed samples
 
 The database, build products, Xcode user data, signing material, and local configuration are ignored by Git. Please remove or redact telemetry before attaching diagnostics to an issue.
 
+## Dashboard, language, and local tools
+
+The dashboard has three screens: **Now**, **History**, and **Machine**. Settings can follow the system language or switch between English and French.
+
+Machine includes local coder diagnostics: energy by project, system power, listening ports, a thermal-slowdown journal, and build replay. Stopping a listener asks for confirmation and sends `SIGTERM` only to a process you own whose start time still matches.
+
+The `macfan` command reads the local status file. It never writes fan speeds.
+
+```sh
+macfan --json
+macfan --profile
+macfan mcp
+```
+
+`macfan mcp` is a read-only stdio server. `Scripts/claude-statusline.sh` is a one-line status example. Hardware checks that need a real Mac are listed in [docs/OWNER_CHECKLIST.md](docs/OWNER_CHECKLIST.md). To contribute a model profile, follow [docs/PROFILES.md](docs/PROFILES.md).
+
 ## Project status
 
-Monitoring and analysis are intended to remain reliable across macOS updates. Fan control is intentionally experimental: Apple Silicon SMC behavior is private and may be firmware- or OS-limited. If control is unavailable, MacFan remains a complete monitor and says so clearly.
+Monitoring and analysis are intended to remain reliable across macOS updates. Fan control is intentionally experimental: Apple Silicon SMC behavior is private and may be firmware- or OS-limited. If control is unavailable, MacFan remains a complete monitor and says so clearly. The current published release remains 0.1.2; later work stays on review branches until the owner approves a merge or a release.
 
 ## Contributing and security
 

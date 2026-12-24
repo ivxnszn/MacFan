@@ -11,7 +11,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .system: String(localized: "System", locale: L10n.locale)
+        case .system: LocalizedCopy.text("System")
         case .english: "English"
         case .french: "Français"
         }
@@ -36,10 +36,10 @@ enum MenuBarFormat: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .iconOnly: "Icon only"
-        case .temperature: "Temperature — 49°"
-        case .temperatureAndMode: "Temperature and mode — 49° · Max"
-        case .temperatureAndRPM: "Temperature and fan speed — 49° · 2100"
+        case .iconOnly: LocalizedCopy.text("Icon only")
+        case .temperature: LocalizedCopy.text("Temperature — 49°")
+        case .temperatureAndMode: LocalizedCopy.text("Temperature and mode — 49° · Max")
+        case .temperatureAndRPM: LocalizedCopy.text("Temperature and fan speed — 49° · 2100")
         }
     }
 }
@@ -62,9 +62,9 @@ enum ThermalChartStyle: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .line: "Line"
-        case .area: "Area"
-        case .ribbon: "Ribbon"
+        case .line: LocalizedCopy.text("Line")
+        case .area: LocalizedCopy.text("Area")
+        case .ribbon: LocalizedCopy.text("Ribbon")
         }
     }
 }

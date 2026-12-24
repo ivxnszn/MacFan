@@ -292,7 +292,7 @@ struct DashboardSidebar: View {
 
             // Two readable lines beat a single clipped sentence. The full
             // capability detail remains available through the card's help text.
-            Text(cap.canControl ? "Smart Boost, Max, and Expert are ready." : "Monitoring stays active; fan control is unavailable.")
+            Text(cap.canControl ? "Smart Boost, Max, and Manual are ready." : cap.canAttemptControl ? "Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check." : "Monitoring stays active; fan control is unavailable.")
                 .macFanBody()
                 .foregroundStyle(Color.macFanSecondary)
                 .lineLimit(2)
@@ -392,7 +392,7 @@ struct DashboardSidebar: View {
     /// Ultra-compact quick actions using micros. Icon-forward, high-signal, premium feel.
     /// Aligned to DesignSystem: tight capsules, pressables, accents, haptics.
     private var quickActions: some View {
-        let canControl = model.capability.canControl
+        let canControl = model.capability.canAttemptControl
         let hasPending = model.pendingMode != nil
         let burstActive = model.coolBurstUntil != nil
 
@@ -404,7 +404,7 @@ struct DashboardSidebar: View {
                 disabled: !canControl || hasPending,
                 isActive: burstActive,
                 action: {
-                    if burstActive { model.activate(.system) } else { model.startCoolBurst() }
+                    if burstActive { model.stopCoolBurst() } else { model.startCoolBurst() }
                     MacFanHaptics.success()
                 }
             )
@@ -589,8 +589,8 @@ struct DashboardSidebar: View {
 
     @ViewBuilder
     private var manualTuningSection: some View {
-        if !model.capability.canControl {
-            Text("Per-fan controls unlock after the local helper passes its hardware preflight.")
+        if !model.capability.canAttemptControl {
+            Text("Per-fan controls stay unavailable while the helper is missing or another controller is active.")
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
         } else if model.isExpertUnlocked {
