@@ -75,7 +75,7 @@ None of these can change a fan.
 
 ## Fan control
 
-Control is optional and off until you install the helper from **Settings**, which asks for your password once. MacFan is a complete monitor without it. The helper answers only the build it was installed with, so repair it from Settings if you replace the app by hand; the install script does it for you.
+Control is optional, experimental in 0.9, and off until you install the helper from **Settings**, which asks for your password once. MacFan is a complete monitor without it. The helper answers only the build it was installed with, so repair it from Settings if you replace the app by hand; the install script does it for you.
 
 - **Auto** leaves the fans to macOS. This is the default.
 - **Smart** starts them earlier when the CPU crosses your threshold, and lets go once it has settled.

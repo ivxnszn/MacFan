@@ -1,11 +1,13 @@
 name: Release
 
-# Builds the files people download. The release stays a draft until the owner
-# has tried it on a real Mac and publishes it.
+# A version tag builds the files people download and prepares a draft. Once the
+# draft is published, a clean Mac runs the very line that the README gives.
 
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -15,6 +17,7 @@ permissions:
 jobs:
   draft:
     name: Draft release
+    if: github.event_name == 'push'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -44,3 +47,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "MacFan ${GITHUB_REF_NAME#v}" --notes-file notes.md build/release/*
+
+  published:
+    name: Install the published version
+    if: github.event_name == 'release'
+    runs-on: macos-15
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: The install line from the README
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/ivxnszn/MacFan/main/Scripts/install.sh | zsh
+          test "$(/Applications/MacFan.app/Contents/Helpers/macfan --version)" = "macfan ${GITHUB_REF_NAME#v}"
+          sleep 5
+          pgrep -x MacFan
+      - name: The proof of origin from the README
+        run: |
+          curl -fsSLO https://github.com/ivxnszn/MacFan/releases/latest/download/MacFan.zip
+          gh attestation verify MacFan.zip --repo ivxnszn/MacFan
+      - name: The removal from the README
+        run: |
+          zsh /Applications/MacFan.app/Contents/Resources/Installer/uninstall.sh
+          test ! -e /Applications/MacFan.app

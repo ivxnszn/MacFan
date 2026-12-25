@@ -2,9 +2,11 @@
 
 All notable changes to MacFan are documented here.
 
-## [0.9.0]
+## [0.9.0] — 2026-12-25
 
-The first version anyone can download. Fan control, sleep and battery still need wider testing on real Macs before 1.0.
+The first version anyone can download.
+
+This build was tested on hosted Macs, which have no fans, no temperature sensors and no battery. Monitoring is safe to try: it only reads. Fan control is optional, off until you install it, and experimental in this version. If you try it, please [say how it went](https://github.com/ivxnszn/MacFan/issues), with your Mac model.
 
 ### Install
 
