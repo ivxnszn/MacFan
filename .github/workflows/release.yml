@@ -1,33 +1,32 @@
 name: Release
 
-# A version tag builds the files people download and prepares a draft. Once the
-# draft is published, a clean Mac runs the very line that the README gives.
+# Publish a release as a pre-release, with a new tag such as v0.9.0. This builds
+# the files people download, attaches them, and only then makes the release the
+# latest one, so the install line never meets a version without files. A clean
+# Mac finally runs the very lines that the README gives.
 
 on:
-  push:
-    tags: ["v*"]
   release:
     types: [published]
 
-permissions:
-  contents: write
-  id-token: write
-  attestations: write
-
 jobs:
-  draft:
-    name: Draft release
-    if: github.event_name == 'push'
+  build:
+    name: Build and attach
     runs-on: macos-15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag, the app and the changelog agree
+      - name: Check that the tag and the app agree
         run: |
           version="${GITHUB_REF_NAME#v}"
           grep -q "CFBundleShortVersionString: \"$version\"" project.yml
           grep -q "static let current = \"$version\"" MacFan/Domain/MacFanMCP.swift
-          awk -v v="$version" '/^## \[/ { on = index($0, "[" v "]") > 0; next } on' CHANGELOG.md > notes.md
-          grep -q '[^[:space:]]' notes.md
+          grep -q "^## \[$version\]" CHANGELOG.md
       - name: Release build
         run: |
           brew install xcodegen
@@ -43,14 +42,14 @@ jobs:
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: build/release/MacFan.zip
-      - name: Draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "MacFan ${GITHUB_REF_NAME#v}" --notes-file notes.md build/release/*
+      - name: Attach the files, then make it the latest release
+        run: |
+          gh release upload "$GITHUB_REF_NAME" build/release/MacFan.zip build/release/MacFan.zip.sha256
+          gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest
 
-  published:
+  install:
     name: Install the published version
-    if: github.event_name == 'release'
+    needs: build
     runs-on: macos-15
     permissions:
       contents: read
