@@ -17,6 +17,8 @@ struct UITestScenario: Sendable {
     var capability: ControlCapability = .helperUnavailable
 
     static let isActive = ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1"
+    /// Screenshots need a still island. `Scripts/measure-footprint.sh` needs it moving.
+    static let keepsStill = isActive && ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MOTION"] != "1"
 
     static let current: UITestScenario? = isActive
         ? named(ProcessInfo.processInfo.environment["MACFAN_UI_TEST_SCENARIO"] ?? "")

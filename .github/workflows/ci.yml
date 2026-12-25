@@ -70,6 +70,9 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$products/MacFan.app"
           codesign -dvvv "$products/MacFan.app" 2>&1 | grep -E '^CDHash=[0-9a-f]{40}$'
           du -sh "$products/MacFan.app"
+      - name: Processor and memory cost
+        run: |
+          zsh Scripts/measure-footprint.sh build/DerivedData/Build/Products/Release/MacFan.app | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: generated-project

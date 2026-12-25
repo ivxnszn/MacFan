@@ -32,6 +32,8 @@ A battery temperature near 20 °C should read about 2930 if MacFan's scaling is 
 
 ## 1.0 measurements
 
+`zsh Scripts/measure-footprint.sh` prints both figures below. CI runs it on every pull request, on a virtual machine without sensors, so a real Mac has the last word.
+
 - Popover closed: under 0.5% CPU and under 60 MB.
 - Popover open with the island animating: under 3% CPU.
 - 48 hours with sleep and wake, no crash.

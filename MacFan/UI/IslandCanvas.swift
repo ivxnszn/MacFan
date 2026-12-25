@@ -49,7 +49,7 @@ struct IslandCanvas: View {
     var body: some View {
         IslandAnimation(
             state: state,
-            isStill: reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || UITestScenario.isActive,
+            isStill: reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || UITestScenario.keepsStill,
             celebratesUntil: celebratesUntil
         )
         .frame(maxWidth: .infinity)
