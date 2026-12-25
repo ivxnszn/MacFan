@@ -170,6 +170,35 @@ struct PixelBar: View {
     }
 }
 
+/// The small text button of the dashboard and the settings.
+struct MacFanSmallButton: View {
+    let title: String
+    var isSelected = false
+    var isWide = false
+    let action: () -> Void
+
+    init(_ title: String, isSelected: Bool = false, isWide: Bool = false, action: @escaping () -> Void) {
+        self.title = title
+        self.isSelected = isSelected
+        self.isWide = isWide
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .macFanSubhead()
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 10)
+                .frame(maxWidth: isWide ? .infinity : nil)
+                .frame(height: isWide ? 30 : 26)
+        }
+        .buttonStyle(PixelButtonStyle(isSelected: isSelected))
+    }
+}
+
 /// Buttons on a mood-coloured surface: a stepped frame that inverts when
 /// selected. Nothing glows and nothing slides.
 struct PixelButtonStyle: ButtonStyle {

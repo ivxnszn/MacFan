@@ -169,9 +169,9 @@ private struct ThermalBriefCard: View {
     private var advice: (icon: String, text: String, tint: Color)? {
         switch InsightsEngine.recapAdvice(history: history, hardwareMaximumRPM: hardwareMaximumRPM, now: .now) {
         case .slowFans(let delay):
-            ("fanblades", LocalizedCopy.format("The fans needed %@ to follow the heat. Smart starts them earlier.", InsightsEngine.durationText(delay)), .macFanAmber)
+            ("fanblades", LocalizedCopy.format("The fans needed %@ to follow the heat. Smart starts them earlier.", Readout.duration(delay)), .macFanAmber)
         case .longHeat(let seconds):
-            ("flame", LocalizedCopy.format("%@ above %@ in 24 hours. Smart starts the fans earlier under long loads.", InsightsEngine.durationText(seconds), unit.degreesWithUnit(InsightsEngine.hotThresholdCelsius)), .macFanAmber)
+            ("flame", LocalizedCopy.format("%@ above %@ in 24 hours. Smart starts the fans earlier under long loads.", Readout.duration(seconds), unit.degreesWithUnit(InsightsEngine.hotThresholdCelsius)), .macFanAmber)
         case .mostlyCool(let share):
             ("leaf", LocalizedCopy.format("%d%% of the recorded time under %@.", Int((share * 100).rounded()), unit.degreesWithUnit(ThermalPalette.violetMinimum)), .macFanMint)
         case nil:
@@ -271,16 +271,16 @@ private struct ThermalBriefCard: View {
 
             }
 
-            HStack(spacing: MacFanMetrics.spacing) {
+            EvenGrid(minimum: 130) {
                 RecapMetric(
                     label: LocalizedCopy.text("RECORDED"),
-                    value: coverage > 0 ? InsightsEngine.durationText(coverage) : "—",
+                    value: coverage > 0 ? Readout.duration(coverage) : "—",
                     tint: .macFanVioletLight,
                     icon: "clock"
                 )
                 RecapMetric(
                     label: LocalizedCopy.text("HOT EXPOSURE"),
-                    value: InsightsEngine.durationText(hotSeconds),
+                    value: Readout.duration(hotSeconds),
                     tint: .macFanAmber,
                     icon: "flame"
                 )
@@ -296,14 +296,11 @@ private struct ThermalBriefCard: View {
                     tint: .macFanMint,
                     icon: "thermometer.low"
                 )
+            }
 
-                Spacer(minLength: 8)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(LocalizedCopy.text("DISTRIBUTION")).macFanSectionLabel()
-                    MiniBandDistributionCanvas(bandFracs: bandFracs)
-                        .frame(width: 196, height: 12)
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(LocalizedCopy.text("DISTRIBUTION")).macFanSectionLabel()
+                MiniBandDistributionCanvas(bandFracs: bandFracs).frame(height: 12)
             }
 
             if let advice {

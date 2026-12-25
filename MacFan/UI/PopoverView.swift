@@ -16,7 +16,11 @@ private struct PopoverVitals: Equatable {
 /// why. The island carries the answer; everything below it is the evidence.
 /// Every colour comes from the ramp of the current temperature.
 struct PopoverView: View {
-    static let size = NSSize(width: 388, height: 640)
+    /// Tall enough for three projects and both fans, and never taller than the
+    /// screen: the evidence scrolls, the controls stay.
+    static var size: NSSize {
+        NSSize(width: 388, height: min(664, (NSScreen.main?.visibleFrame.height ?? 700) - 32))
+    }
 
     @EnvironmentObject private var session: AppSession
     @EnvironmentObject private var thermal: ThermalLiveState
@@ -31,6 +35,7 @@ struct PopoverView: View {
     // Host load is sampled only while the popover is on screen: the .task
     // below is cancelled the moment it closes, so nothing polls in the menu bar.
     @State private var vitals: PopoverVitals?
+    private let size = Self.size
     private let usageSampler = SystemUsageScheduler.shared
 
     private var model: AppModel { session.model }
@@ -40,7 +45,7 @@ struct PopoverView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     IslandScene(memoryPercent: vitals.map { Double($0.memoryPercent) }, identifier: "popover")
                     Group {
                         vitalsRow
@@ -58,7 +63,7 @@ struct PopoverView: View {
             }
             controls
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: size.width, height: size.height)
         .background(theme.ink)
         .overlay(alignment: .bottom) { toast }
         .environment(\.pixelTheme, theme)
@@ -270,17 +275,13 @@ struct PopoverView: View {
         }
         switch control.capability {
         case .ready: return LocalizedCopy.text(control.activeMode == .system ? "macOS drives the fans" : "Back to Auto when MacFan quits")
-        case .firmwareLimited: return LocalizedCopy.text("Fans not checked yet")
-        case .monitoring: return LocalizedCopy.text("Checking fan control…")
-        case .externalController: return LocalizedCopy.text("Another app controls the fans")
         case .helperUnavailable: return LocalizedCopy.text("Reading only, fan control is not installed")
+        case .firmwareLimited, .monitoring, .externalController: return control.capability.title
         }
     }
 
     private var statusHelp: String {
-        [control.capability.whyMessage, control.capability.whatItMeans, control.capability.howToFix]
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
+        [control.capability.detail, control.capability.howToFix].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     private func smallButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
@@ -480,7 +481,7 @@ private struct PopoverThermalChart: View {
             }
             if let inspectedDate,
                let entry = nearestPopoverEntry(to: inspectedDate, in: presentation.entries, tolerance: presentation.hoverTolerance) {
-                Text("\(entry.timestamp.formatted(date: .omitted, time: .shortened)) · \(unit.degreesWithUnit(entry.temperature))")
+                Text("\(Readout.time(entry.timestamp)) · \(unit.degreesWithUnit(entry.temperature))")
                     .macFanInspectionPill()
                     .padding(5)
                     .transition(.move(edge: .top).combined(with: .opacity))

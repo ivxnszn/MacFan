@@ -25,11 +25,7 @@ struct DashboardSidebar: View {
                 identityRow
                 navigation
                 statusCard
-                glanceRow
-                    .padding(.top, -3)
-
-                quickActions
-                    .padding(.top, MacFanMetrics.spacingXS)
+                coolBurstButton
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -59,16 +55,6 @@ struct DashboardSidebar: View {
                         }
                     }
 
-                    HStack(spacing: 5) {
-                        LiveDot(color: control.activeMode.uiAccent.opacity(0.75))
-                        Text(modeExplanation)
-                            .macFanCallout()
-                            .foregroundStyle(Color.macFanSecondary)
-                            .lineLimit(1)
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.top, 0)
-                    .padding(.bottom, 2)
                 }
 
                 comfortCoolCard
@@ -241,81 +227,24 @@ struct DashboardSidebar: View {
     }
 
     private var statusCard: some View {
-        let cap = control.capability
-        let ready = cap.canControl
-        let tint: Color = ready ? .macFanMint : .macFanAmberLight
-        return VStack(alignment: .leading, spacing: MacFanMetrics.spacingXS) {
-            // Keep the title and the safety affordance in separate columns. The
-            // old single-line row gave "Control ready" and its badge competing
-            // widths, which produced the visible "Control re…" truncation.
+        let capability = control.capability
+        let tint: Color = capability.canControl ? .macFanMint : .macFanAmberLight
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 LiveDot(color: tint)
-                Text(ready ? LocalizedCopy.text("Control ready") : cap.shortReason)
+                Text(capability.title)
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .layoutPriority(1)
                     .accessibilityIdentifier("control-status-title")
-                if !cap.monitorLabel.isEmpty {
-                    Text(cap.monitorLabel)
-                        .macFanCallout()
-                        .foregroundStyle(Color.macFanSecondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(Color.white.opacity(0.04), in: PixelRect(4))
-                }
-                Spacer(minLength: 0)
-                if ready {
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Color.macFanMuted)
-                        .help(LocalizedCopy.text("Quitting MacFan or losing its connection immediately returns every fan to Auto."))
-                }
             }
-
-            if ready {
-                HStack(spacing: 5) {
-                    Image(systemName: "checkmark.shield")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Color.macFanMint)
-                    Text(LocalizedCopy.text("Auto on exit · safety restore"))
-                        .macFanCallout()
-                        .foregroundStyle(Color.macFanSecondary)
-                        .lineLimit(1)
-                }
-                .padding(.leading, 2)
-            }
-
-            // Two readable lines beat a single clipped sentence. The full
-            // capability detail remains available through the card's help text.
-            Text(cap.canControl ? LocalizedCopy.text("Smart Boost, Max, and Manual are ready.") : cap.canAttemptControl ? LocalizedCopy.text("Monitoring stays active. Max, Smart, Manual, or Cool Burst can run the hardware check.") : LocalizedCopy.text("Monitoring stays active; fan control is unavailable."))
-                .macFanBody()
+            Text(capability.detail)
+                .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
-                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 2)
-
-            if !ready {
-                Text(LocalizedCopy.format("Why: %@", cap.whyMessage))
-                    .macFanSubhead()
-                    .foregroundStyle(Color.macFanSecondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 2)
+            if !capability.canControl, capability != .monitoring {
                 HStack(spacing: 6) {
-                    Button(LocalizedCopy.text("Recheck")) { model.forceCapabilityRefresh() }
-                        .buttonStyle(MacFanPressableStyle(pressedScale: 0.94))
-                        .macFanCallout()
-                        .foregroundStyle(Color.macFanSecondary)
-                    Button(LocalizedCopy.text("Open Settings")) {
-                        SettingsOpener.show()
-                    }
-                        .buttonStyle(MacFanPressableStyle(pressedScale: 0.94))
-                        .macFanCallout()
-                        .foregroundStyle(Color.macFanBlue)
+                    MacFanSmallButton(LocalizedCopy.text("Set up"), action: SettingsOpener.show)
+                    MacFanSmallButton(LocalizedCopy.text("Check again")) { model.forceCapabilityRefresh() }
                 }
                 .padding(.top, 4)
             }
@@ -327,143 +256,30 @@ struct DashboardSidebar: View {
             PixelRect(MacFanMetrics.radius)
                 .strokeBorder(Color.white.opacity(0.065), lineWidth: 1)
         }
-        .help([cap.whatItMeans, cap.whyMessage, cap.howToFix]
-            .filter { !$0.isEmpty }
-            .joined(separator: " "))
+        .help(capability.howToFix)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("control-status-card")
-        .accessibilityLabel(ready ? LocalizedCopy.text("Control ready. Auto on exit.") : "\(cap.shortReason). \(cap.monitorLabel)")
     }
 
-    /// One readable status sentence. Previous micro-capsules abbreviated
-    /// sensors/fans to "s" and "f" and scaled text below the 10pt floor.
-    private var glanceRow: some View {
-        let sensorCount = thermal.snapshot.sensors.count
-        let fanCount = thermal.snapshot.fans.count
-        let ready = control.capability.canControl
-        let canAttempt = control.capability.canAttemptControl
-        let healthTint: Color = ready ? .macFanMint : .macFanAmberLight
-        let avgRPM = thermal.snapshot.averageActualRPM
-        let fanActivity = avgRPM.map { $0 < 1 ? LocalizedCopy.text("idle") : Readout.rpm($0) } ?? LocalizedCopy.text("waiting")
-
-        return HStack(spacing: 7) {
-            Image(systemName: ready ? "checkmark.shield.fill" : (canAttempt ? "shield" : "lock.slash"))
-                .macFanCaption()
-                .foregroundStyle(healthTint)
-            Text(ready ? LocalizedCopy.text("Ready") : control.capability.shortReason)
-                .foregroundStyle(Color.macFanPrimary)
-            statusDivider
-            Text(LocalizedCopy.format("%d sensors", sensorCount))
-            statusDivider
-            Text(LocalizedCopy.format("%d fans", fanCount))
-            Spacer(minLength: 6)
-            Text(fanActivity)
-                .monospacedDigit()
-                .foregroundStyle(Color.macFanSecondary)
-        }
-        .macFanCaption()
-        .foregroundStyle(Color.macFanSecondary)
-        .lineLimit(2)
-        .minimumScaleFactor(0.85)
-        .padding(.horizontal, 10)
-        .frame(minHeight: 34)
-        .background(
-            Color.macFanSurfaceHigh.opacity(0.6),
-            in: PixelRect(MacFanMetrics.radiusS)
-        )
-        .overlay {
-            PixelRect(MacFanMetrics.radiusS)
-                .strokeBorder(Color.macFanStroke.opacity(0.32), lineWidth: 1)
-        }
-        .help(LocalizedCopy.format("%d live sensors, %d fans, %@. Session uptime: %@", sensorCount, fanCount, fanActivity, uptimeText(ProcessInfo.processInfo.systemUptime)))
-    }
-
-    private var statusDivider: some View {
-        Color.macFanMuted.frame(width: 2, height: 2)
-    }
-
-    /// The two actions worth reaching without opening a section.
-    private var quickActions: some View {
-        let canControl = control.capability.canAttemptControl
-        let hasPending = control.pendingMode != nil
-        let burstActive = control.coolBurstUntil != nil
-
-        return HStack(spacing: 5) {
-            quickActionButton(
-                icon: "bolt.fill",
-                label: burstActive ? LocalizedCopy.text("Stop") : LocalizedCopy.text("Burst"),
-                accent: .macFanCoral,
-                disabled: !canControl || hasPending,
-                isActive: burstActive,
-                action: {
-                    if burstActive { model.stopCoolBurst() } else { model.startCoolBurst() }
-                    MacFanHaptics.success()
-                }
-            )
+    @ViewBuilder
+    private var coolBurstButton: some View {
+        if let until = control.coolBurstUntil {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let remaining = max(0, Int(until.timeIntervalSince(context.date)))
+                MacFanSmallButton(
+                    LocalizedCopy.format("Stop Cool Burst · %@", String(format: "%d:%02d", remaining / 60, remaining % 60)),
+                    isSelected: true, isWide: true
+                ) { model.stopCoolBurst() }
+            }
             .accessibilityIdentifier("sidebar-cool-burst")
-
-            let coolOn = control.keepCoolAtLaunch
-            quickActionButton(
-                icon: "snowflake",
-                label: LocalizedCopy.text("Cool"),
-                accent: .macFanCyan,
-                disabled: hasPending || (!canControl && !coolOn),
-                isActive: coolOn,
-                action: {
-                    if coolOn { model.stopComfortCooling() } else { model.engageComfortCooling() }
-                    MacFanHaptics.tick()
-                }
-            )
-            .help(coolOn ? LocalizedCopy.text("Disable keep-cool") : LocalizedCopy.format("Keep lap cool (ramps at %@)", settings.temperatureUnit.degreesWithUnit(80)))
-            .accessibilityIdentifier("sidebar-keep-cool")
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func quickActionButton(icon: String, label: String, accent: Color, disabled: Bool, isActive: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 3) {
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(isActive ? accent : (disabled ? Color.macFanMuted : accent))
-                Text(label)
-                    .macFanCaption()
-                    .lineLimit(1)
-                    .foregroundStyle(isActive ? Color.macFanPrimary : (disabled ? Color.macFanMuted : Color.macFanSecondary))
+        } else if control.capability.canAttemptControl {
+            MacFanSmallButton(LocalizedCopy.text("Max for 10 min"), isWide: true) {
+                model.startCoolBurst()
+                MacFanHaptics.success()
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(
-                isActive ? accent.opacity(0.18) : Color.white.opacity(disabled ? 0.02 : 0.045),
-                in: PixelRect(6)
-            )
-            .overlay {
-                PixelRect(6)
-                    .strokeBorder(isActive ? accent.opacity(0.35) : Color.white.opacity(0.08), lineWidth: 1)
-            }
-            .frame(maxWidth: .infinity, minHeight: 28)
-        }
-        .buttonStyle(MacFanPressableStyle(pressedScale: 0.94))
-        .macFanHoverLift()
-        .disabled(disabled)
-        .opacity(disabled ? 0.55 : 1)
-    }
-
-    private func uptimeText(_ interval: TimeInterval) -> String {
-        let secs = max(0, Int(interval))
-        let h = secs / 3600
-        let m = (secs % 3600) / 60
-        if h >= 24 { return "\(h / 24)d \(h % 24)h" }
-        if h > 0 { return "\(h)h \(m)m" }
-        return "\(m)m"
-    }
-
-    private var modeExplanation: String {
-        switch control.activeMode {
-        case .system: LocalizedCopy.text("macOS decides fan speeds for balance and quiet.")
-        case .smartBoost: LocalizedCopy.text("Heat-aware: boosts only while needed, then eases.")
-        case .max: LocalizedCopy.text("Full blast on every fan. Highest airflow.")
-        case .expert: LocalizedCopy.text("Per-fan or curve targets. Advanced only.")
+            .disabled(control.pendingMode != nil)
+            .accessibilityLabel(LocalizedCopy.text("Start a 10-minute Cool Burst"))
+            .accessibilityIdentifier("sidebar-cool-burst")
         }
     }
 

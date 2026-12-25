@@ -84,20 +84,11 @@ enum CoderDiagnostics {
         return abs(confirmedStart - observedStart) < 0.5
     }
 
-    static func durationText(_ seconds: TimeInterval) -> String {
-        let total = max(0, Int(seconds.rounded()))
-        let minutes = total / 60
-        let remain = total % 60
-        if minutes == 0 { return "\(remain) s" }
-        if remain == 0 { return "\(minutes) min" }
-        return "\(minutes) min \(remain) s"
-    }
-
     static func throttleSummary(slowedSeconds: TimeInterval) -> String {
         guard slowedSeconds >= 1 else {
             return LocalizedCopy.text("No thermal slowdown recorded")
         }
-        return LocalizedCopy.format("Thermal slowdown recorded for %@", durationText(slowedSeconds))
+        return LocalizedCopy.format("Thermal slowdown recorded for %@", Readout.duration(slowedSeconds, showsSeconds: true))
     }
 }
 

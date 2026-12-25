@@ -96,6 +96,7 @@ private func friendlyModelName(model: String, cpuBrand: String) -> String {
 }
 
 func fetchMacSpecs() -> MacSpecs {
+    if UITestScenario.isActive { return .sample }
     struct Cache {
         static var specs: MacSpecs?
     }

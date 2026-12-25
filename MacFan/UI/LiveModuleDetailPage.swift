@@ -99,9 +99,9 @@ struct LiveModuleDetailPage: View {
         if let usage, usage.diskTotalBytes > 0 {
             PixelBar(fraction: usage.diskPercent / 100, tint: usage.diskPercent >= 90 ? .macFanAmber : .macFanVioletLight, height: 16)
             HStack(spacing: 10) {
-                figure(LocalizedCopy.text("USED"), Readout.bytes(usage.diskUsedBytes).text)
-                figure(LocalizedCopy.text("FREE"), Readout.bytes(usage.diskTotalBytes - min(usage.diskUsedBytes, usage.diskTotalBytes)).text)
-                figure(LocalizedCopy.text("CAPACITY"), Readout.bytes(usage.diskTotalBytes).text)
+                figure(LocalizedCopy.text("USED"), Readout.storage(usage.diskUsedBytes).text)
+                figure(LocalizedCopy.text("FREE"), Readout.storage(usage.diskTotalBytes - min(usage.diskUsedBytes, usage.diskTotalBytes)).text)
+                figure(LocalizedCopy.text("CAPACITY"), Readout.storage(usage.diskTotalBytes).text)
             }
         }
     }

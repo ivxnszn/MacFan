@@ -8,7 +8,7 @@ final class ReadoutTests: XCTestCase {
     func testDecimalsFollowTheChosenLanguage() {
         XCTAssertEqual(Readout.decimal(4.56, locale: english), "4.6")
         XCTAssertEqual(Readout.decimal(4.56, locale: french), "4,6")
-        XCTAssertEqual(Readout.watts(12.34, locale: french), "12,3 W")
+        XCTAssertEqual(Readout.watts(12.34, locale: french), "12,3\u{00A0}W")
     }
 
     func testAChangeKeepsItsSignOnlyWhenItIsVisible() {
@@ -24,9 +24,27 @@ final class ReadoutTests: XCTestCase {
     }
 
     func testBytesPickTheUnitThatStaysReadable() {
-        XCTAssertEqual(Readout.bytes(512 * 1_048_576, locale: english).text, "512 MB")
-        XCTAssertEqual(Readout.bytes(18 * 1_073_741_824, locale: english).text, "18.0 GB")
-        XCTAssertEqual(Readout.bytes(1_536 * 1_073_741_824, locale: english).text, "1.50 TB")
+        XCTAssertEqual(Readout.bytes(512 * 1_048_576, locale: english).text, "512\u{00A0}MB")
+        XCTAssertEqual(Readout.bytes(18 * 1_073_741_824, locale: english).text, "18.0\u{00A0}GB")
+        XCTAssertEqual(Readout.bytes(1_536 * 1_073_741_824, locale: english).text, "1.50\u{00A0}TB")
+    }
+
+    /// The Finder counts in thousands. Two capacities for one disk look like a bug.
+    func testStorageMatchesTheFinder() {
+        XCTAssertEqual(Readout.storage(994_000_000_000, locale: english), .init(value: "994", unit: "GB"))
+        XCTAssertEqual(Readout.storage(2_000_000_000_000, locale: french), .init(value: "2,00", unit: "TB"))
+    }
+
+    func testDurationsKeepTwoUnitsAtMost() {
+        XCTAssertEqual(Readout.duration(45), "45 s")
+        XCTAssertEqual(Readout.duration(600), "10 min")
+        XCTAssertEqual(Readout.duration(160), "2 min")
+        XCTAssertEqual(Readout.duration(160, showsSeconds: true), "2 min 40 s")
+        XCTAssertEqual(Readout.duration(2 * 3_600 + 120), "2 h 2 min")
+        XCTAssertEqual(Readout.duration(3 * 3_600), "3 h")
+        XCTAssertEqual(Readout.duration(26 * 3_600), "1 d 2 h")
+        XCTAssertEqual(Readout.duration(-5), "0 s")
+        XCTAssertEqual(Readout.duration(.infinity), "0 s")
     }
 
     func testRateAxisEndsOnARoundNumberAboveThePeak() {

@@ -21,7 +21,7 @@ Work toward 1.0. It is not a published release.
 ### For coders
 
 - Energy is measured in watts per project.
-- Build replay, a journal of macOS slowdowns, and listening ports you can open or stop.
+- Recent builds, a journal of macOS slowdowns, and listening ports you can open or stop.
 - The `macfan` command and its read-only MCP server ship inside the app. The dashboard shows the command that connects Claude Code.
 
 ### Fixed
@@ -31,11 +31,13 @@ Work toward 1.0. It is not a published release.
 - The 24-hour recap no longer suggests cleaning the vents whenever the Mac gets hot, and its cool share is the real share of recorded time.
 - Reading a day of history is about ten times faster.
 - History junctions, memory, network counters and battery capacity.
-- Network speeds no longer mix kilobytes with a megabyte unit.
+- Network speeds no longer mix kilobytes with a megabyte unit, and disk sizes match the Finder.
+- The dashboard opens inside the screen, whatever its size, and cards never leave one of them alone on a row.
+- Fan control explains itself once, in one sentence, instead of repeating its status three times.
 
 ### Languages
 
-- English and French everywhere, including alerts, units and decimal separators, switchable without a restart.
+- English and French everywhere, including alerts, units, times and decimal separators, switchable without a restart.
 
 ## [0.1.2] — 2026-07-15
 

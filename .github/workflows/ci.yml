@@ -86,6 +86,8 @@ jobs:
         run: |
           brew install xcodegen
           xcodegen generate
+      - name: Widen the display
+        run: swift Scripts/ci-widen-display.swift
       - name: UI tests
         run: |
           xcodebuild -project MacFan.xcodeproj -scheme MacFan \

@@ -157,6 +157,10 @@ final class MacFanUITests: XCTestCase {
             XCTAssertTrue(window.frame.contains(app.buttons["popover-settings"].frame), "\(scenario): the footer left the window")
             // The first processor sample needs a moment.
             _ = app.staticTexts["never"].waitForExistence(timeout: 1)
+            if scenario != "fanless" {
+                let fan = app.descendants(matching: .any)["popover-fan-1"]
+                XCTAssertLessThanOrEqual(fan.frame.maxY, app.buttons["popover-mode-system"].frame.minY, "\(scenario): a fan is hidden under the controls")
+            }
             capture(window, "popover-\(scenario)")
             app.terminate()
         }

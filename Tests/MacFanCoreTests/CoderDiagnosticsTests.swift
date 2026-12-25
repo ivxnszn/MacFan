@@ -58,7 +58,6 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertTrue(CoderDiagnostics.isBuildProcess("cargo"))
         XCTAssertFalse(CoderDiagnostics.isBuildProcess("Safari"))
         XCTAssertFalse(CoderDiagnostics.isBuildProcess("node"), "A dev server is not a build")
-        XCTAssertEqual(CoderDiagnostics.durationText(160), "2 min 40 s")
         XCTAssertTrue(CoderDiagnostics.throttleSummary(slowedSeconds: 160).contains("2 min 40 s"))
         XCTAssertTrue(CoderDiagnostics.throttleSummary(slowedSeconds: 160).contains("Thermal slowdown"))
     }

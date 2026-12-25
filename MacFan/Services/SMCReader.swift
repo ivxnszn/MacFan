@@ -450,7 +450,7 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
             }
         }
         guard let celsius = scenario.cpuCelsius else {
-            return ThermalSnapshot(timestamp: .now, hottest: nil, cpu: nil, gpu: nil, fans: fans, sensors: [], sourceStatus: LocalizedCopy.text("UI test fixture · local and isolated"))
+            return ThermalSnapshot(timestamp: .now, hottest: nil, cpu: nil, gpu: nil, fans: fans, sensors: [], sourceStatus: LocalizedCopy.text("Sample readings"))
         }
         let cpu = SensorReading(key: "TC0P", name: LocalizedCopy.text("CPU thermal"), celsius: celsius + wobble * 0.4)
         let gpu = SensorReading(key: "TG0P", name: LocalizedCopy.text("GPU thermal"), celsius: celsius - 4)
@@ -462,7 +462,7 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
             gpu: gpu,
             fans: fans,
             sensors: [cpu, gpu, battery],
-            sourceStatus: LocalizedCopy.text("UI test fixture · local and isolated")
+            sourceStatus: LocalizedCopy.text("Sample readings")
         )
     }
 

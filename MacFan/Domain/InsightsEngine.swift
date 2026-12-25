@@ -61,7 +61,7 @@ enum InsightsEngine {
             result.append(Insight(
                 id: "uptime",
                 icon: "clock",
-                title: LocalizedCopy.format("Uptime %@", durationText(uptime)),
+                title: LocalizedCopy.format("Uptime %@", Readout.duration(uptime)),
                 detail: LocalizedCopy.text("Time since the last macOS boot."),
                 severity: .info
             ))
@@ -179,13 +179,10 @@ enum InsightsEngine {
             ($0.displayMaximumTemperatureCelsius ?? -.infinity) < ($1.displayMaximumTemperatureCelsius ?? -.infinity)
         }
         guard let peak, let celsius = peak.displayMaximumTemperatureCelsius else { return nil }
-        let time = peak.timestamp.formatted(
-            Date.FormatStyle(date: .omitted, time: .shortened).locale(LocalizedCopy.locale)
-        )
         return Insight(
             id: "peak",
             icon: "flame",
-            title: LocalizedCopy.format("Peak %@ at %@", unit.degreesWithUnit(celsius), time),
+            title: LocalizedCopy.format("Peak %@ at %@", unit.degreesWithUnit(celsius), Readout.time(peak.timestamp)),
             detail: celsius >= hotThresholdCelsius
                 ? LocalizedCopy.format("The hottest recorded moment in the last 24 hours crossed the %@ line.", unit.degreesWithUnit(hotThresholdCelsius))
                 : LocalizedCopy.format("The hottest recorded moment in the last 24 hours stayed under %@.", unit.degreesWithUnit(hotThresholdCelsius)),
@@ -207,7 +204,7 @@ enum InsightsEngine {
         return Insight(
             id: "time-above",
             icon: "thermometer.high",
-            title: LocalizedCopy.format("%@ above %@", durationText(seconds), unit.degreesWithUnit(hotThresholdCelsius)),
+            title: LocalizedCopy.format("%@ above %@", Readout.duration(seconds), unit.degreesWithUnit(hotThresholdCelsius)),
             detail: LocalizedCopy.format("Total recorded time at or above %@ in the last 24 hours.", unit.degreesWithUnit(hotThresholdCelsius)),
             severity: .notice
         )
@@ -221,7 +218,7 @@ enum InsightsEngine {
             return Insight(
                 id: "fan-response",
                 icon: "fanblades",
-                title: LocalizedCopy.format("Fans hit near-max %@ after the spike", durationText(delay)),
+                title: LocalizedCopy.format("Fans hit near-max %@ after the spike", Readout.duration(delay)),
                 detail: LocalizedCopy.format("Delay between first crossing %@ and fans reaching 90%% of their maximum.", TemperatureUnit.current.degreesWithUnit(hotThresholdCelsius)),
                 severity: delay > 120 ? .notice : .info
             )
@@ -250,7 +247,7 @@ enum InsightsEngine {
         return Insight(
             id: "control-time",
             icon: "wind",
-            title: LocalizedCopy.format("MacFan controlled the fans for %@", durationText(total)),
+            title: LocalizedCopy.format("MacFan controlled the fans for %@", Readout.duration(total)),
             detail: LocalizedCopy.text("Recorded time in Smart, Max or Manual mode over the last 24 hours."),
             severity: .info
         )
@@ -266,15 +263,6 @@ enum InsightsEngine {
             detail: LocalizedCopy.text("Sustained swap use can add background I/O and heat."),
             severity: gigabytes > 4 ? .warning : .notice
         )
-    }
-
-    static func durationText(_ seconds: TimeInterval) -> String {
-        let total = Int(seconds.rounded())
-        if total < 60 { return "\(total) s" }
-        if total < 3_600 { return "\(total / 60) min" }
-        let hours = total / 3_600
-        if hours < 24 { return "\(hours) h \((total % 3_600) / 60) min" }
-        return "\(hours / 24) d \(hours % 24) h"
     }
 
     private static func observedDwell(

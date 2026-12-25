@@ -58,6 +58,16 @@ struct UITestScenario: Sendable {
     }
 }
 
+extension MacSpecs {
+    /// The Mac the scenarios describe: twelve cores, 32 GB and two fans.
+    static let sample = MacSpecs(
+        model: "Mac14,10", name: MacModelCatalog.friendlyName(model: "Mac14,10", cpuBrand: "Apple M2 Pro"),
+        cpuBrand: "Apple M2 Pro", physicalCores: 12, logicalCores: 12, cpuPCores: 8, cpuECores: 4,
+        memoryGB: 32, gpu: "19-core GPU", gpuCores: 19, maxCPUMHz: nil, l2CacheMB: 36, l3CacheMB: nil,
+        smcVersion: nil, firmwareVersion: nil
+    )
+}
+
 /// Replaces live host readings while a UI test scenario is active, so a
 /// screenshot does not depend on how busy the test machine is.
 struct ScenarioUsageSampler: SystemUsageSampling {

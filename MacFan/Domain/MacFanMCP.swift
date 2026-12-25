@@ -102,7 +102,7 @@ enum MacFanStatusText {
         let ports = report.ports.prefix(12).map { ":\($0.port) \($0.project ?? $0.processName)" }
         lines.append("Local servers: \(ports.isEmpty ? "none" : ports.joined(separator: ", "))")
         lines.append(report.throttledSecondsLast24h >= 1
-            ? "Slowed by macOS in the last 24 h: \(CoderDiagnostics.durationText(report.throttledSecondsLast24h))"
+            ? "Slowed by macOS in the last 24 h: \(Readout.duration(report.throttledSecondsLast24h, showsSeconds: true))"
             : "Not slowed by macOS in the last 24 h")
         return lines.joined(separator: "\n")
     }

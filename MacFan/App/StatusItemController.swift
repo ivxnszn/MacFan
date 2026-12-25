@@ -42,7 +42,6 @@ final class StatusItemController: NSObject {
         button.imagePosition = .imageLeft
         button.target = self
         button.action = #selector(togglePopover(_:))
-        button.toolTip = LocalizedCopy.text("MacFan — Option-click for a 10-minute Cool Burst after verified experimental control is enabled")
         button.setAccessibilityLabel(LocalizedCopy.text("MacFan thermal status"))
     }
 
@@ -50,7 +49,6 @@ final class StatusItemController: NSObject {
         popover.behavior = .transient
         popover.animates = true
         popover.appearance = NSAppearance(named: .darkAqua)
-        popover.contentSize = PopoverView.size
         popover.delegate = self
     }
 
@@ -115,8 +113,8 @@ final class StatusItemController: NSObject {
             title = " \(temperature) · \(rpm)"
         }
         let tooltip = LocalizedCopy.format(
-            "MacFan · %@ · %@ · %@ (%@) · Option-click for Cool Burst (needs control)",
-            temperature, mode.uiTitle, capability.title, capability.shortReason
+            "MacFan · %@ · %@ · %@ · Option-click for a 10-minute Cool Burst",
+            temperature, mode.uiTitle, capability.title
         )
         let accessibility = LocalizedCopy.format("%@, %@ mode, %@", temperature, mode.uiTitle, capability.title)
         if title != lastStatusTitle {
@@ -146,6 +144,7 @@ final class StatusItemController: NSObject {
         if popover.contentViewController == nil {
             popover.contentViewController = makePopoverContent()
         }
+        popover.contentSize = PopoverView.size
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
         model.surfaceDidShow(.popover)

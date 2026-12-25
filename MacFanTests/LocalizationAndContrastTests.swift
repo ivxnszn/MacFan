@@ -30,15 +30,15 @@ final class LocalizationAndContrastTests: XCTestCase {
             }
         }
         XCTAssertEqual(LocalizedCopy.text("Now"), "Maintenant")
-        XCTAssertEqual(LocalizedCopy.text("History"), "Histoire")
+        XCTAssertEqual(LocalizedCopy.text("History"), "Historique")
         XCTAssertEqual(LocalizedCopy.text("Manual"), "Manuel")
         XCTAssertEqual(LocalizedCopy.text("Processor Load"), "Charge processeur")
-        XCTAssertEqual(LocalizedCopy.text("Helper unavailable"), "Service indisponible")
-        XCTAssertEqual(LocalizedCopy.text("Below threshold"), "Sous le seuil")
+        XCTAssertEqual(LocalizedCopy.text("Reading only"), "Lecture seule")
+        XCTAssertEqual(LocalizedCopy.text("Recent builds"), "Builds récents")
         XCTAssertEqual(LocalizedCopy.text("General"), "Général")
         XCTAssertEqual(
-            LocalizedCopy.text("Current control capability. Ready means fan changes are verified. Not checked yet means Max, Smart, Manual, or Cool Burst can run the hardware check."),
-            "Capacité de contrôle actuelle. Prêt signifie que les changements de ventilateurs sont vérifiés. Pas encore vérifié signifie que Max, Smart, Manuel ou Cool Burst peuvent lancer le contrôle matériel."
+            LocalizedCopy.text("Every fan returns to Auto when MacFan quits or loses its connection."),
+            "Chaque ventilateur revient en Auto si MacFan se ferme ou perd sa connexion."
         )
         XCTAssertEqual(LocalizedCopy.format("%d sensors", 3), "3 capteurs")
         XCTAssertEqual(LocalizedCopy.format("%d cores active", 8), "8 cœurs actifs")

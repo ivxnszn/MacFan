@@ -17,17 +17,14 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
         self.model = model
         self.settings = settings
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1_440, height: 940),
+            contentRect: NSRect(origin: .zero, size: Self.initialSize),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
         window.identifier = Self.windowIdentifier
         window.title = "MacFan"
-        // Preserve enough room for the denser control rail and the analytical
-        // canvas. Below this width both surfaces begin competing for text and
-        // chart space, which makes the app feel like a miniature utility.
-        window.minSize = NSSize(width: 1_100, height: 680)
+        window.minSize = NSSize(width: 900, height: 560)
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.center()
@@ -44,6 +41,12 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     }
 
     private var languageObservers = Set<AnyCancellable>()
+
+    /// As large as is useful, and never wider or taller than the screen.
+    private static var initialSize: NSSize {
+        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1_440, height: 900)
+        return NSSize(width: min(1_360, screen.width - 24), height: min(900, screen.height - 40))
+    }
 
     private func attachContent() {
         window.title = "MacFan"
@@ -130,6 +133,8 @@ struct DashboardView: View {
     @State private var showClearHistoryConfirmation = false
     @ObservedObject private var router: DashboardRouter
     @State private var isSidebarVisible = true
+    /// Too narrow for the sidebar, the page and the inspector side by side.
+    @State private var isNarrow = false
     @Namespace private var pillNamespace
     @Namespace private var tabNamespace
     @State private var selectedSample: TelemetrySample? = nil
@@ -142,6 +147,7 @@ struct DashboardView: View {
     }
 
     private var selectedTab: DashboardTab { router.selectedTab }
+    private var showsSidebar: Bool { isSidebarVisible && !(isNarrow && selectedDetail != nil) }
     private var systemSession: SystemUsageViewModel { router.systemSession }
     /// History is built from recorded samples, so it needs no live counters.
     private var needsLiveUsage: Bool { thermal.isDashboardVisible && selectedTab != .history }
@@ -150,7 +156,7 @@ struct DashboardView: View {
         ZStack {
             MacFanBackdrop()
             HStack(spacing: 0) {
-                if isSidebarVisible {
+                if showsSidebar {
                     DashboardSidebar(
                         selectedTab: $router.selectedTab,
                         showExpertConfirmation: $showExpertConfirmation,
@@ -238,6 +244,7 @@ struct DashboardView: View {
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width < 1_180 } action: { isNarrow = $0 }
         .confirmationDialog(
             LocalizedCopy.text("Unlock Manual controls?"),
             isPresented: $showExpertConfirmation,
@@ -412,7 +419,12 @@ struct DashboardView: View {
                 // Changing a 328pt column width in an animation forces every
                 // visible chart to relayout on each frame. Commit the layout
                 // once; the button's press feedback still acknowledges input.
-                isSidebarVisible.toggle()
+                if isSidebarVisible, !showsSidebar {
+                    selectedDetail = nil
+                    selectedInsight = nil
+                } else {
+                    isSidebarVisible.toggle()
+                }
                 MacFanHaptics.tick()
             } label: {
                 Image(systemName: "sidebar.leading")
@@ -425,7 +437,7 @@ struct DashboardView: View {
             .buttonStyle(.plain)
             .macFanHoverLift(scale: 1.08)
             .accessibilityIdentifier("dashboard-sidebar-toggle")
-            .accessibilityLabel(isSidebarVisible ? LocalizedCopy.text("Hide the control sidebar") : LocalizedCopy.text("Show the control sidebar"))
+            .accessibilityLabel(showsSidebar ? LocalizedCopy.text("Hide the control sidebar") : LocalizedCopy.text("Show the control sidebar"))
             .padding(.trailing, 4)
             VStack(alignment: .leading, spacing: 6) {
                 Text(selectedTab.title)
@@ -440,7 +452,7 @@ struct DashboardView: View {
                 }
             }
             Spacer(minLength: 12)
-            if !isSidebarVisible {
+            if !showsSidebar {
                 ViewThatFits(in: .horizontal) {
                     dashboardTabBar(showsTitles: true)
                     dashboardTabBar(showsTitles: false)
@@ -469,6 +481,7 @@ struct DashboardView: View {
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
+                .fixedSize()
                 .help(LocalizedCopy.text("Customize dashboard"))
                 .accessibilityIdentifier("dashboard-customize")
                 .accessibilityLabel(LocalizedCopy.text("Customize dashboard"))
@@ -484,6 +497,8 @@ struct DashboardView: View {
                         }
                             .buttonStyle(MacFanPressableStyle())
                             .macFanSubhead()
+                            .lineLimit(1)
+                            .fixedSize()
                             .foregroundStyle(thermal.selectedRange == range ? Color.macFanPrimary : Color.macFanSecondary)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)
@@ -1196,7 +1211,7 @@ private struct BatteryWorkspace: View, Equatable {
 
     private var stateDetail: String {
         if let minutes = battery.minutesRemaining, minutes > 0 {
-            return isCharging ? LocalizedCopy.format("About %@ until full", durationText(minutes)) : LocalizedCopy.format("About %@ remaining", durationText(minutes))
+            return isCharging ? LocalizedCopy.format("About %@ until full", Readout.duration(TimeInterval(minutes * 60))) : LocalizedCopy.format("About %@ remaining", Readout.duration(TimeInterval(minutes * 60)))
         }
         switch battery.flowState {
         case .charging: return LocalizedCopy.text("Energy is flowing into the battery cell")
@@ -1206,7 +1221,7 @@ private struct BatteryWorkspace: View, Equatable {
         }
     }
 
-    private var remainingText: String { battery.minutesRemaining.map(durationText) ?? "—" }
+    private var remainingText: String { battery.minutesRemaining.map { Readout.duration(TimeInterval($0 * 60)) } ?? "—" }
     private var remainingDetail: String { battery.minutesRemaining == nil ? LocalizedCopy.text("macOS has no estimate") : (isCharging ? LocalizedCopy.text("Until full") : LocalizedCopy.text("Estimated")) }
     private var signedWattsText: String {
         guard let watts = battery.signedWatts else { return "—" }
@@ -1253,7 +1268,7 @@ private struct BatteryWorkspace: View, Equatable {
     }
     private var observedDuration: String {
         guard let first = history.first?.timestamp, let last = history.last?.timestamp else { return LocalizedCopy.text("Collecting") }
-        return durationText(max(0, Int(last.timeIntervalSince(first) / 60)))
+        return Readout.duration(last.timeIntervalSince(first))
     }
     private var sessionChange: String {
         guard let first = history.first?.percent, let last = history.last?.percent else { return "—" }
@@ -1267,11 +1282,6 @@ private struct BatteryWorkspace: View, Equatable {
     }
     private var sessionMinimumTemperature: String { history.compactMap(\.temperatureCelsius).min().map { temperatureUnit.degreesWithUnit($0) } ?? "—" }
     private var sessionMaximumTemperature: String { history.compactMap(\.temperatureCelsius).max().map { temperatureUnit.degreesWithUnit($0) } ?? "—" }
-
-    private func durationText(_ minutes: Int) -> String {
-        if minutes >= 60 { return "\(minutes / 60)h \(minutes % 60)m" }
-        return minutes > 0 ? "\(minutes)m" : "<1m"
-    }
 }
 
 private struct BatteryLevelGraphic: View {

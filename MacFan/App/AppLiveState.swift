@@ -61,7 +61,6 @@ final class ControlLiveState: ObservableObject {
     var onPolicyChange: (() -> Void)?
     var onKeepCoolChange: ((Bool) -> Void)?
 
-    var isMonitoringOnly: Bool { capability.isMonitoringOnly }
 
     /// Keep-cool is on, but the fans have not been checked on this start and
     /// the Mac is not hot, so nothing runs yet.

@@ -147,13 +147,6 @@ final class InsightsEngineTests: XCTestCase {
         XCTAssertTrue(insights.contains { $0.id == "peak" })
     }
 
-    func testDurationText() {
-        XCTAssertEqual(InsightsEngine.durationText(45), "45 s")
-        XCTAssertEqual(InsightsEngine.durationText(600), "10 min")
-        XCTAssertEqual(InsightsEngine.durationText(2 * 3_600 + 120), "2 h 2 min")
-        XCTAssertEqual(InsightsEngine.durationText(26 * 3_600), "1 d 2 h")
-    }
-
     func testExactRollupDurationsOverrideBucketAverage() {
         var rollup = sample(offset: 0, temperature: 72, rpm: 3_000, mode: .system)
         rollup.recordedCoverageSeconds = 300

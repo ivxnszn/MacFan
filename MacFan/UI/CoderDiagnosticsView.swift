@@ -24,7 +24,7 @@ struct CoderDiagnosticsView: View {
             HStack {
                 Text(LocalizedCopy.text("Coder diagnostics")).macFanTitle2().foregroundStyle(Color.macFanPrimary)
                 Spacer()
-                Button(LocalizedCopy.text("Export Mac profile"), action: onExportProfile)
+                MacFanSmallButton(LocalizedCopy.text("Export Mac profile"), action: onExportProfile)
                     .accessibilityIdentifier("coder-export-profile")
             }
             Text(journal.summary)
@@ -78,11 +78,11 @@ struct CoderDiagnosticsView: View {
                             }
                             Spacer()
                             if port.opensInBrowser {
-                                Button(LocalizedCopy.text("Open")) { open(port) }
+                                MacFanSmallButton(LocalizedCopy.text("Open")) { open(port) }
                                     .accessibilityIdentifier("coder-port-open-\(port.port)")
                                     .accessibilityLabel(LocalizedCopy.format("Open port %@ in the browser", String(port.port)))
                             }
-                            Button(LocalizedCopy.text("Stop")) { pendingPort = port }
+                            MacFanSmallButton(LocalizedCopy.text("Stop")) { pendingPort = port }
                                 .accessibilityIdentifier("coder-port-stop-\(port.port)")
                                 .accessibilityLabel(LocalizedCopy.format("Stop %@ on port %@", port.processName, String(port.port)))
                         }
@@ -92,7 +92,7 @@ struct CoderDiagnosticsView: View {
             .macFanCard(padding: 14, radius: 14)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(LocalizedCopy.text("Build replay")).macFanSectionLabel()
+                Text(LocalizedCopy.text("Recent builds")).macFanSectionLabel()
                 if builds.visibleBuilds.isEmpty {
                     Text(LocalizedCopy.text("No build has been observed in this session."))
                         .macFanCallout()
@@ -105,6 +105,7 @@ struct CoderDiagnosticsView: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .macFanCard(padding: 14, radius: 14)
 
             if let connectionCommand { agentCard(connectionCommand) }
@@ -139,7 +140,7 @@ struct CoderDiagnosticsView: View {
                     .truncationMode(.middle)
                     .textSelection(.enabled)
                 Spacer(minLength: 8)
-                Button(copiedConnection ? LocalizedCopy.text("Copied") : LocalizedCopy.text("Copy command")) {
+                MacFanSmallButton(LocalizedCopy.text(copiedConnection ? "Copied" : "Copy command"), isSelected: copiedConnection) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(command, forType: .string)
                     copiedConnection = true
@@ -172,7 +173,7 @@ struct CoderDiagnosticsView: View {
     }
 
     private func buildLine(_ build: BuildReplay) -> String {
-        let duration = CoderDiagnostics.durationText((build.endedAt ?? .now).timeIntervalSince(build.startedAt))
+        let duration = Readout.duration((build.endedAt ?? .now).timeIntervalSince(build.startedAt), showsSeconds: true)
         let peak = build.peakCelsius.map { TemperatureUnit.current.degreesWithUnit($0) } ?? "—"
         return LocalizedCopy.format("%@ · %@ · peak %@", build.processNames.joined(separator: ", "), duration, peak)
     }

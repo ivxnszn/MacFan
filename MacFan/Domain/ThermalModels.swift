@@ -36,26 +36,48 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .monitoring: LocalizedCopy.text("Monitoring")
-        case .helperUnavailable: LocalizedCopy.text("Helper unavailable")
-        case .externalController: LocalizedCopy.text("External controller")
-        case .firmwareLimited: LocalizedCopy.text("Not checked yet")
+        case .monitoring: LocalizedCopy.text("Checking fan control…")
+        case .helperUnavailable: LocalizedCopy.text("Reading only")
+        case .externalController: LocalizedCopy.text("Another app controls the fans")
+        case .firmwareLimited: LocalizedCopy.text("Fans not checked yet")
         case .ready: LocalizedCopy.text("Control ready")
         }
     }
 
+    /// Why, and what still works, in the words every surface shares.
     var detail: String {
         switch self {
         case .monitoring:
-            LocalizedCopy.text("Reading sensors locally. Fan control (tweaking speeds) is disabled.")
+            LocalizedCopy.text("This takes a moment after launch.")
         case .helperUnavailable:
-            LocalizedCopy.text("The MacFan helper (needed for fan control) is not installed or not responding. Install it to tweak fans.")
+            LocalizedCopy.text("Temperatures, projects and history work. Changing fan speeds needs the MacFan helper.")
         case .externalController:
-            LocalizedCopy.text("Another fan control app’s helper is installed (e.g. Macs Fan Control). MacFan stays in monitoring mode to avoid conflict.")
+            LocalizedCopy.text("MacFan only reads while another fan app is installed, so two controllers never fight over the fans.")
         case .firmwareLimited:
-            LocalizedCopy.text("Fan control has not been verified yet. Max, Smart, Manual, or Cool Burst can run the hardware check.")
+            LocalizedCopy.text("The first mode you choose runs the fans at full speed for a few seconds, to check that they obey.")
         case .ready:
-            LocalizedCopy.text("Fan control has passed its hardware check. Full control is available.")
+            LocalizedCopy.text("Every fan returns to Auto when MacFan quits or loses its connection.")
+        }
+    }
+
+    /// The next step, empty when there is nothing to do.
+    var howToFix: String {
+        switch self {
+        case .helperUnavailable:
+            LocalizedCopy.text("Install the helper from Settings. It asks for your password once.")
+        case .externalController:
+            LocalizedCopy.text("Quit and remove the other app, then install the MacFan helper.")
+        case .firmwareLimited:
+            LocalizedCopy.text("If that check fails, repair the helper.")
+        case .monitoring, .ready:
+            ""
+        }
+    }
+
+    var actionLabel: String {
+        switch self {
+        case .externalController: LocalizedCopy.text("Remove other controller & repair")
+        default: LocalizedCopy.text("Install or repair helper")
         }
     }
 
@@ -64,80 +86,6 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
     /// because capability polls must not spin the fans. Explicit Max, Smart,
     /// Manual, and Cool Burst may still be attempted.
     var canAttemptControl: Bool { self == .ready || self == .firmwareLimited }
-    var isMonitoringOnly: Bool { !canControl }
-
-    /// Short label used in headers / status: "Monitoring only", "Checking…", or empty for ready.
-    var monitorLabel: String {
-        switch self {
-        case .ready: ""
-        case .monitoring: LocalizedCopy.text("Checking…")
-        case .firmwareLimited: LocalizedCopy.text("Not checked yet")
-        default: LocalizedCopy.text("Monitoring only")
-        }
-    }
-
-    /// Precise reason the user is limited to monitoring (no control modes).
-    var whyMessage: String {
-        switch self {
-        case .monitoring:
-            LocalizedCopy.text("Detecting control availability on this Mac.")
-        case .helperUnavailable:
-            LocalizedCopy.text("No MacFan helper installed (or it is stopped/not responding).")
-        case .externalController:
-            LocalizedCopy.text("External fan controller detected (its helper is present).")
-        case .firmwareLimited:
-            LocalizedCopy.text("The helper is installed, but fan control has not passed its hardware check yet.")
-        case .ready:
-            ""
-        }
-    }
-
-    /// Plain-language meaning of being in this state.
-    var whatItMeans: String {
-        switch self {
-        case .ready:
-            LocalizedCopy.text("Full control (Smart Boost, Max, Manual) is available. Automatic safety restore on quit.")
-        case .firmwareLimited:
-            LocalizedCopy.text("Temperatures, charts, and history work normally. Fan writes stay off until an explicit control request succeeds.")
-        default:
-            LocalizedCopy.text("Temperatures, charts, and history work normally. You cannot tweak fan speeds, Smart Boost, Max, Cool Burst, or manual curves.")
-        }
-    }
-
-    /// Concrete steps to leave monitor-only mode.
-    var howToFix: String {
-        switch self {
-        case .helperUnavailable:
-            LocalizedCopy.text("Use the Install/Repair helper button below. It runs a local installer in Terminal (one admin password prompt).")
-        case .externalController:
-            LocalizedCopy.text("Quit and uninstall the other fan control app + its helper, then Install/Repair MacFan’s helper.")
-        case .firmwareLimited:
-            LocalizedCopy.text("Choose Max or Cool Burst to run the hardware check. If that check fails, repair the helper.")
-        case .monitoring:
-            LocalizedCopy.text("Wait a moment; this state is transient at launch.")
-        case .ready:
-            ""
-        }
-    }
-
-    /// Button label for the primary fix action.
-    var actionLabel: String {
-        switch self {
-        case .externalController: LocalizedCopy.text("Remove other controller & repair")
-        default: LocalizedCopy.text("Install or repair helper")
-        }
-    }
-
-    /// Short reason label for badges and status rows.
-    var shortReason: String {
-        switch self {
-        case .helperUnavailable: LocalizedCopy.text("No helper")
-        case .externalController: LocalizedCopy.text("External controller")
-        case .firmwareLimited: LocalizedCopy.text("Not checked yet")
-        case .monitoring: LocalizedCopy.text("Detecting…")
-        case .ready: LocalizedCopy.text("Ready")
-        }
-    }
 }
 
 enum SmartBoostStatus: String, Codable, Equatable, Sendable {

@@ -178,7 +178,7 @@ struct DashboardHistoryCharts: View, Equatable {
             Spacer(minLength: 8)
             thermalDistributionStrip
             if let average = data.averageTemperature {
-                headerMetric("Average", value: temperatureUnit.degrees(average))
+                headerMetric(LocalizedCopy.text("Average"), value: temperatureUnit.degrees(average))
             }
             styleToggle
             peakButton
@@ -262,7 +262,7 @@ struct DashboardHistoryCharts: View, Equatable {
                     .foregroundStyle(Color.macFanPrimary)
                 Spacer()
                 if let response = data.eventMarkers.first {
-                    Text(LocalizedCopy.format("Response %@", responseDuration(response.responseSeconds)))
+                    Text(LocalizedCopy.format("Response %@", Readout.duration(response.responseSeconds, showsSeconds: true)))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanCyan)
                 }
@@ -290,11 +290,6 @@ struct DashboardHistoryCharts: View, Equatable {
     private func pinHoveredSample() {
         let candidate = hoveredSample ?? inspectedSample ?? history.last
         inspectedSample = inspectedSample?.id == candidate?.id ? nil : candidate
-    }
-
-    private func responseDuration(_ seconds: TimeInterval) -> String {
-        let rounded = Int(seconds.rounded())
-        return rounded < 60 ? "\(rounded)s" : "\(rounded / 60)m \(rounded % 60)s"
     }
 
     static func == (lhs: DashboardHistoryCharts, rhs: DashboardHistoryCharts) -> Bool {
@@ -437,23 +432,13 @@ struct ChartData: Equatable {
     }
 
     var xAxisFormat: Date.FormatStyle {
-        usesCalendarDates ? .dateTime.month(.abbreviated).day() : .dateTime.hour().minute()
+        (usesCalendarDates ? Date.FormatStyle.dateTime.month(.abbreviated).day() : .dateTime.hour().minute()).locale(LocalizedCopy.locale)
     }
 
     var coverageLabel: String {
         guard recordedCoverageSeconds > 0 else { return LocalizedCopy.text("Collecting recorded coverage") }
         let percent = Int((coverageFraction * 100).rounded())
-        let duration: String
-        if recordedCoverageSeconds >= 86_400 {
-            duration = "\(Int((recordedCoverageSeconds / 86_400).rounded()))d"
-        } else if recordedCoverageSeconds >= 3_600 {
-            duration = "\(Int((recordedCoverageSeconds / 3_600).rounded()))h"
-        } else if recordedCoverageSeconds >= 60 {
-            duration = "\(Int((recordedCoverageSeconds / 60).rounded()))m"
-        } else {
-            duration = "\(Int(recordedCoverageSeconds.rounded()))s"
-        }
-        return LocalizedCopy.format("%d%% recorded · %@", percent, duration)
+        return LocalizedCopy.format("%d%% recorded · %@", percent, Readout.duration(recordedCoverageSeconds))
     }
 
     var distributionSummary: String {
@@ -794,7 +779,7 @@ struct ThermalCanvas: View {
 
         let showsDate = data.domainEnd.timeIntervalSince(data.domainStart) > 24 * 3_600 + 1
         let timeText = context.resolve(
-            Text("\(sample.timestamp.formatted(date: showsDate ? .abbreviated : .omitted, time: .shortened)) · \(sample.mode.uiTitle)")
+            Text("\(Readout.time(sample.timestamp, showsDay: showsDate)) · \(sample.mode.uiTitle)")
                 .font(.macFanChartTick)
                 .foregroundStyle(Color.macFanSecondary)
         )

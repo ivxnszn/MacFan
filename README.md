@@ -25,7 +25,7 @@ Colours change with two degrees of slack, so a Mac that hovers around a limit do
 ![The Machine page](docs/screenshots/machine.png)
 
 - **Who is heating.** Watts per project, not per anonymous process.
-- **Build replay.** Duration and peak temperature of recent builds.
+- **Recent builds.** How long each one took and how hot it ran.
 - **Throttle journal.** When macOS limited the machine, and for how long.
 - **Open ports.** Open a development server in the browser, or stop it. Stopping asks first, and only reaches a process you own.
 - **Sensors, history, battery.** Every temperature sensor, up to 30 days of history, and battery power, health and cycles.

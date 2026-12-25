@@ -45,7 +45,7 @@ struct SystemUsageView: View {
                 Text(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: usage?.thermalStateRaw))
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                Text(LocalizedCopy.format("%@ · uptime %@", usage?.thermalStateTitle ?? LocalizedCopy.text("Sampling"), Self.uptimeText(usage?.uptime ?? 0)))
+                Text(LocalizedCopy.format("%@ · uptime %@", usage?.thermalStateTitle ?? LocalizedCopy.text("Sampling"), Readout.duration(usage?.uptime ?? 0)))
                     .macFanCallout()
                     .foregroundStyle(Color.macFanSecondary)
             }
@@ -63,7 +63,7 @@ struct SystemUsageView: View {
     }
 
     private var primaryMetrics: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 11)], spacing: 11) {
+        EvenGrid(minimum: 200) {
             SystemMetricCard(
                 title: LocalizedCopy.text("Processor"),
                 icon: "cpu",
@@ -129,7 +129,7 @@ struct SystemUsageView: View {
     }
 
     private var secondaryMetrics: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 390), spacing: 11)], spacing: 11) {
+        EvenGrid(minimum: 200) {
             SecondarySystemCard(
                 title: LocalizedCopy.text("Network"),
                 icon: "network",
@@ -137,20 +137,29 @@ struct SystemUsageView: View {
                 detail: "↓ \(Readout.rate(kilobytesPerSecond: usage?.networkReceivedKBps ?? 0).text) · ↑ \(Readout.rate(kilobytesPerSecond: usage?.networkSentKBps ?? 0).text)",
                 color: .macFanBlue
             )
-            SystemBatteryLink(
-                percent: usage?.batteryPercent,
-                flowState: usage?.batteryFlowState ?? .unknown,
-                signedWatts: usage?.batterySignedWatts,
-                health: usage?.batteryHealthPercent
-            )
+            if let percent = usage?.batteryPercent {
+                SecondarySystemCard(
+                    title: LocalizedCopy.text("Battery"),
+                    icon: "battery.100",
+                    primary: "\(Int(percent.rounded()))%",
+                    detail: batteryFlow,
+                    color: .macFanMint
+                )
+            }
             SecondarySystemCard(
                 title: LocalizedCopy.text("Storage"),
                 icon: "internaldrive",
                 primary: usage.map { $0.diskTotalBytes > 0 ? LocalizedCopy.format("%d%% used", Int($0.diskPercent.rounded())) : LocalizedCopy.text("Unavailable") } ?? LocalizedCopy.text("Sampling…"),
-                detail: usage.map { LocalizedCopy.format("%@ of %@", Readout.bytes($0.diskUsedBytes).text, Readout.bytes($0.diskTotalBytes).text) } ?? LocalizedCopy.text("Reading capacity…"),
+                detail: usage.map { LocalizedCopy.format("%@ of %@", Readout.storage($0.diskUsedBytes).text, Readout.storage($0.diskTotalBytes).text) } ?? LocalizedCopy.text("Reading capacity…"),
                 color: .macFanIndigo
             )
         }
+    }
+
+    private var batteryFlow: String {
+        let state = usage?.batteryFlowState ?? .unknown
+        guard let watts = usage?.batterySignedWatts, abs(watts) >= 0.05 else { return state.title }
+        return "\(state.title) · \(Readout.signed(watts)) W"
     }
 
     private var technicalDetails: some View {
@@ -181,10 +190,10 @@ struct SystemUsageView: View {
                     technicalMetric(LocalizedCopy.text("Load average"), Readout.decimal(usage.loadAverage, digits: 2))
                     technicalMetric(LocalizedCopy.text("Swap used"), Readout.bytes(usage.swapUsedBytes).text)
                     technicalMetric(LocalizedCopy.text("Memory used"), Readout.bytes(usage.memoryUsedBytes).text)
-                    technicalMetric(LocalizedCopy.text("Disk used"), Readout.bytes(usage.diskUsedBytes).text)
+                    technicalMetric(LocalizedCopy.text("Disk used"), Readout.storage(usage.diskUsedBytes).text)
                     technicalMetric(LocalizedCopy.text("Download"), Readout.rate(kilobytesPerSecond: usage.networkReceivedKBps ?? 0).text)
                     technicalMetric(LocalizedCopy.text("Upload"), Readout.rate(kilobytesPerSecond: usage.networkSentKBps ?? 0).text)
-                    technicalMetric(LocalizedCopy.text("Uptime"), Self.uptimeText(usage.uptime))
+                    technicalMetric(LocalizedCopy.text("Uptime"), Readout.duration(usage.uptime))
                     technicalMetric(LocalizedCopy.text("Thermal state"), usage.thermalStateTitle)
                     if let bp = usage.batteryPercent { technicalMetric(LocalizedCopy.text("Battery level"), "\(Int(bp.rounded()))%") }
                     if let bw = usage.batteryWatts { technicalMetric(LocalizedCopy.text("Battery power"), Readout.watts(bw)) }
@@ -231,11 +240,6 @@ struct SystemUsageView: View {
         default: .macFanMint
         }
     }
-
-    static func uptimeText(_ uptime: TimeInterval) -> String {
-        let hours = Int(uptime) / 3_600
-        return hours >= 24 ? "\(hours / 24)d \(hours % 24)h" : "\(hours)h \((Int(uptime) % 3_600) / 60)m"
-    }
 }
 
 private struct SystemMetricCard: View {
@@ -281,6 +285,7 @@ private struct SystemMetricCard: View {
                 .frame(height: 4)
                 .padding(.top, 8)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .macFanCard(padding: 14, radius: 13)
             .overlay {
                 PixelRect(13)
@@ -317,6 +322,7 @@ private struct ThermalPressureCard: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .macFanCard(padding: 14, radius: 13)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(LocalizedCopy.format("Thermal pressure %@", title))
@@ -339,79 +345,17 @@ private struct SecondarySystemCard: View {
                 .background(Color.white.opacity(0.04), in: PixelRect(8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
-                Text(primary).macFanNumber(15, weight: .semibold).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+                Text(primary).macFanNumber(20, weight: .semibold).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
                 Text(detail).macFanCallout().foregroundStyle(Color.macFanSecondary).lineLimit(1)
             }
             .animation(.easeOut(duration: 0.22), value: primary)
-            Spacer()
+            Spacer(minLength: 0)
         }
+        .frame(maxHeight: .infinity)
         .padding(13)
         .background(Color.white.opacity(0.025), in: PixelRect(12))
         .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// The battery at a glance. Its full workspace sits further down the page.
-private struct SystemBatteryLink: View {
-    let percent: Double?
-    let flowState: BatteryFlowState
-    let signedWatts: Double?
-    let health: Double?
-
-    private var tint: Color {
-        switch flowState {
-        case .charging: .macFanMint
-        case .discharging: .macFanVioletLight
-        case .connectedIdle: .macFanCyan
-        case .unknown: .macFanMuted
-        }
-    }
-
-    private var flowText: String {
-        guard let signedWatts else { return flowState.title }
-        if abs(signedWatts) < 0.05 { return flowState.title }
-        return "\(flowState.title) · \(signedWatts > 0 ? "+" : "−")\(Readout.watts(abs(signedWatts)))"
-    }
-
-    private var batterySymbol: String {
-        guard flowState != .charging else { return "bolt.fill" }
-        switch percent ?? 100 {
-        case ..<25: return "battery.25"
-        case ..<50: return "battery.50"
-        case ..<75: return "battery.75"
-        default: return "battery.100"
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 13) {
-            Image(systemName: batterySymbol)
-                .macFanTitle2().foregroundStyle(tint)
-                .frame(width: 38, height: 38)
-                .background(tint.opacity(0.11), in: PixelRect(11))
-            VStack(alignment: .leading, spacing: 5) {
-                Text(LocalizedCopy.text("Battery")).macFanSubhead().foregroundStyle(Color.macFanSecondary)
-                HStack(alignment: .lastTextBaseline, spacing: 5) {
-                    Text(percent.map { "\(Int($0.rounded()))%" } ?? "—")
-                        .macFanNumber(24, weight: .semibold)
-                        .foregroundStyle(Color.macFanPrimary)
-                        .macFanLiveNumberTransition()
-                    if let health {
-                        Text(LocalizedCopy.format("· %d%% health", Int(health.rounded())))
-                            .macFanCaption().foregroundStyle(Color.macFanMuted)
-                    }
-                }
-                Text(flowText).macFanCaption().foregroundStyle(tint).lineLimit(1)
-            }
-            Spacer()
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
-        .background(Color.white.opacity(0.028), in: PixelRect(13))
-        .overlay { PixelRect(13).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(LocalizedCopy.format("Battery, %@", flowText))
     }
 }
 
@@ -513,7 +457,7 @@ struct CPUCoresGrid: View, Equatable {
             VStack(alignment: .leading, spacing: 6) {
                 Text(LocalizedCopy.text("CPU CORES"))
                     .macFanSectionLabel()
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 58))], spacing: 6) {
+                EvenGrid(minimum: 52, spacing: 6) {
                     ForEach(Array(perCore.enumerated()), id: \.offset) { idx, pct in
                         VStack(spacing: 2) {
                             Text("C\(idx)").macFanCaption().foregroundStyle(Color.macFanMuted)

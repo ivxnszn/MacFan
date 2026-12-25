@@ -527,12 +527,14 @@ struct RecapMetric: View {
                 Text(label)
                     .macFanSubhead()
                     .textCase(.uppercase)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             Text(value)
                 .macFanNumber(20, weight: .semibold)
                 .foregroundStyle(tint)
                 .macFanLiveNumberTransition()
         }
-        .frame(minWidth: 72, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

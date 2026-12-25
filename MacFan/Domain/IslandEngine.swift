@@ -230,13 +230,14 @@ struct IslandRenderer: Sendable {
         }
     }
 
+    /// The wind carries it towards the mill, clear of the sentences.
     private static func paintSmoke(_ canvas: inout PixelCanvas, frame: Int) {
         let centre = Double(canvas.width / 2), time = Double(frame) / 8
         for index in 0..<9 {
             let age = (time * 0.5 + Double(index) / 9).truncatingRemainder(dividingBy: 1)
             let radius = 2 + age * 6
-            let x = centre + age * age * 16 + sin(Double(index) * 2.1 + time) * 3
-            let y = Double(craterY) - 2 - age * 26
+            let x = centre + 6 + age * 58 + sin(Double(index) * 2.1 + time) * 2
+            let y = Double(craterY) - 2 - age * 20
             let reach = Int(radius)
             for dy in -reach...reach {
                 for dx in -reach...reach where Double(dx * dx + dy * dy) < radius * radius {

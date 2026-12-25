@@ -57,7 +57,7 @@ enum SensorModule: String {
             return "↓ \(Readout.rate(kilobytesPerSecond: down).text) · ↑ \(Readout.rate(kilobytesPerSecond: up).text)"
         case .disk:
             guard usage.diskTotalBytes > 0 else { return LocalizedCopy.text("capacity unavailable") }
-            return LocalizedCopy.format("%@ of %@", Readout.bytes(usage.diskUsedBytes).text, Readout.bytes(usage.diskTotalBytes).text)
+            return LocalizedCopy.format("%@ of %@", Readout.storage(usage.diskUsedBytes).text, Readout.storage(usage.diskTotalBytes).text)
         }
     }
 }
@@ -68,10 +68,6 @@ struct OverviewModules: View {
     let onSelectModule: (SensorModule) -> Void
 
     private var usage: SystemUsage? { live.usage }
-
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 12)]
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -89,7 +85,7 @@ struct OverviewModules: View {
             }
             .padding(.top, 8)
 
-            LazyVGrid(columns: columns, spacing: 12) {
+            EvenGrid(minimum: 200) {
                 processorModule
                 memoryModule
                 networkModule
@@ -233,15 +229,14 @@ struct MetricModuleCard<Viz: View>: View {
                         .background(badgeTone.color.opacity(0.10), in: PixelRect(6))
                         .overlay { PixelRect(6).strokeBorder(badgeTone.color.opacity(0.18), lineWidth: 1) }
                         .padding(.top, 11)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 visualization()
             }
             .padding(.top, 12)
         }
-        .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 128, maxHeight: .infinity, alignment: .topLeading)
         .padding(EdgeInsets(top: 15, leading: 16, bottom: 15, trailing: 16))
         .background(Color.white.opacity(0.032), in: PixelRect(MacFanMetrics.radiusL))
         .overlay { PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }

@@ -24,7 +24,6 @@ final class AppModel {
     }
 
     /// Convenience for UI. True whenever control modes are unavailable (monitoring-only).
-    var isMonitoringOnly: Bool { capability.isMonitoringOnly }
     var activeMode: FanMode {
         get { control.activeMode }
         set { control.activeMode = newValue }
@@ -732,11 +731,7 @@ final class AppModel {
             } else if context.hadVerifiedControl {
                 presentToast(LocalizedCopy.text("Auto requested — the helper is confirming the return to macOS"))
             } else {
-                if capability.canAttemptControl {
-                    presentToast(LocalizedCopy.format("Not checked yet — %@", capability.whyMessage))
-                } else {
-                    presentToast(LocalizedCopy.format("Monitoring only — %@", capability.whyMessage))
-                }
+                presentToast("\(capability.title). \(capability.detail)")
             }
         }
     }

@@ -573,7 +573,7 @@ private struct SensorFocusCard: View {
                 detailMetric(LocalizedCopy.text("Average"), stats.map { unit.degreesWithUnit($0.average) } ?? "—")
                 detailMetric(LocalizedCopy.text("Maximum"), stats.map { unit.degreesWithUnit($0.maximum) } ?? "—")
                 detailMetric(LocalizedCopy.text("Change"), primaryTrail.delta.map { signedDegrees($0) } ?? "—")
-                detailMetric(LocalizedCopy.text("Duration"), durationText(primaryTrail.duration))
+                detailMetric(LocalizedCopy.text("Duration"), Readout.duration(primaryTrail.duration, showsSeconds: true))
             }
 
             if showsTechnicalDetails {
@@ -619,12 +619,6 @@ private struct SensorFocusCard: View {
         let convertedDelta = unit == .celsius ? celsiusDelta : celsiusDelta * 9 / 5
         let rounded = Int(convertedDelta.rounded())
         return "\(rounded > 0 ? "+" : "")\(rounded)°"
-    }
-
-    private func durationText(_ duration: TimeInterval) -> String {
-        let seconds = Int(duration.rounded())
-        if seconds < 60 { return "\(seconds)s" }
-        return "\(seconds / 60)m \(seconds % 60)s"
     }
 }
 
@@ -753,7 +747,7 @@ private struct SensorComparisonChart: View {
 
     private func sensorInspector(data: SensorChartPresentation, at date: Date) -> some View {
         HStack(spacing: 9) {
-            Text(date.formatted(date: .omitted, time: .shortened))
+            Text(Readout.time(date))
             ForEach(data.series) { item in
                 if let point = nearestPoint(to: date, in: item.points, tolerance: data.hoverTolerance) {
                     HStack(spacing: 4) {
@@ -813,7 +807,7 @@ private struct SensorLinesCanvas: View, Equatable {
                 context.draw(Text(unit.degrees(value)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX - 7, y: yy), anchor: .trailing)
             }
 
-            context.draw(Text(data.start.formatted(date: .omitted, time: .shortened)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX, y: plot.maxY + 17), anchor: .leading)
+            context.draw(Text(Readout.time(data.start)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX, y: plot.maxY + 17), anchor: .leading)
             context.draw(Text(LocalizedCopy.text("Now")).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.maxX, y: plot.maxY + 17), anchor: .trailing)
 
             for item in data.series {

@@ -6,7 +6,8 @@ enum Readout {
     struct Quantity: Equatable {
         let value: String
         let unit: String
-        var text: String { "\(value) \(unit)" }
+        /// The unit never wraps away from its number.
+        var text: String { "\(value)\u{00A0}\(unit)" }
     }
 
     static func decimal(_ value: Double, digits: Int = 1, locale: Locale = LocalizedCopy.locale) -> String {
@@ -21,7 +22,7 @@ enum Readout {
     }
 
     static func watts(_ value: Double, digits: Int = 1, locale: Locale = LocalizedCopy.locale) -> String {
-        "\(decimal(value, digits: digits, locale: locale)) W"
+        "\(decimal(value, digits: digits, locale: locale))\u{00A0}W"
     }
 
     static func rpm(_ value: Double) -> String {
@@ -44,6 +45,31 @@ enum Readout {
             return Quantity(value: decimal(megabytes / 1_024, locale: locale), unit: LocalizedCopy.text("GB"))
         }
         return Quantity(value: decimal(megabytes / 1_048_576, digits: 2, locale: locale), unit: LocalizedCopy.text("TB"))
+    }
+
+    /// Storage counts in thousands, like the Finder, so both show one number.
+    static func storage(_ bytes: UInt64, locale: Locale = LocalizedCopy.locale) -> Quantity {
+        let gigabytes = Double(bytes) / 1_000_000_000
+        return gigabytes < 1_000
+            ? Quantity(value: decimal(gigabytes, digits: 0, locale: locale), unit: LocalizedCopy.text("GB"))
+            : Quantity(value: decimal(gigabytes / 1_000, digits: 2, locale: locale), unit: LocalizedCopy.text("TB"))
+    }
+
+    /// "45 s", "12 min", "3 h 5 min", "2 d 4 h". Seconds stay visible under an
+    /// hour only where they matter, as in the length of a build.
+    static func duration(_ seconds: TimeInterval, showsSeconds: Bool = false) -> String {
+        let total = seconds.isFinite ? max(0, Int(seconds.rounded())) : 0
+        let days = total / 86_400, hours = total / 3_600 % 24, minutes = total / 60 % 60, rest = total % 60
+        if days > 0 { return LocalizedCopy.format("%d d %d h", days, hours) }
+        if hours > 0 { return minutes > 0 ? "\(hours) h \(minutes) min" : "\(hours) h" }
+        if minutes > 0 { return showsSeconds && rest > 0 ? "\(minutes) min \(rest) s" : "\(minutes) min" }
+        return "\(rest) s"
+    }
+
+    static func time(_ date: Date, showsDay: Bool = false) -> String {
+        date.formatted(
+            Date.FormatStyle(date: showsDay ? .abbreviated : .omitted, time: .shortened).locale(LocalizedCopy.locale)
+        )
     }
 }
 

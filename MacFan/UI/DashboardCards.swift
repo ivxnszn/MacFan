@@ -146,7 +146,7 @@ private struct ThermalSummaryCard: View {
                         Text(sensorName ?? LocalizedCopy.text("Waiting for sensor")).macFanCallout()
                         if let delta, abs(delta) >= 0.5 {
                             let displayDelta = unit == .celsius ? delta : delta * 9 / 5
-                            Text(LocalizedCopy.format("%@%d° vs %@", displayDelta > 0 ? "+" : "", Int(displayDelta.rounded()), rangeTitle))
+                            Text(LocalizedCopy.format("%@%d° in %@", displayDelta > 0 ? "+" : "", Int(displayDelta.rounded()), rangeTitle))
                                 .macFanChartTick()
                                 .foregroundStyle(delta > 0 ? Color.macFanAmberLight : Color.macFanSky)
                         }
@@ -251,18 +251,11 @@ private struct ThermalLoadCard: View {
                     Spacer()
                     Text(rangeTitle).macFanCallout().foregroundStyle(Color.macFanMuted)
                 }
-                HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text(isHot ? InsightsEngine.durationText(secondsAbove) : LocalizedCopy.text("Below threshold"))
-                        .macFanDisplayNumber(34)
-                        .foregroundStyle(tint)
-                        .macFanLiveNumberTransition()
-                    if isHot {
-                        RecapMetric(label: LocalizedCopy.text("THRESHOLD"), value: unit.degreesWithUnit(thresholdCelsius), tint: .macFanAmber)
-                    }
-                }
-                Text(isHot
-                     ? LocalizedCopy.format("above Smart threshold · %@", rangeTitle)
-                     : LocalizedCopy.format("below Smart threshold · %@", rangeTitle))
+                Text(isHot ? Readout.duration(secondsAbove) : "0 min")
+                    .macFanDisplayNumber(34)
+                    .foregroundStyle(tint)
+                    .macFanLiveNumberTransition()
+                Text(LocalizedCopy.format("above the Smart threshold, %@", unit.degreesWithUnit(thresholdCelsius)))
                     .macFanBody()
                     .foregroundStyle(Color.macFanPrimary)
 
@@ -337,9 +330,7 @@ struct InlineOverviewInsights: View {
             OverviewInsightChip(
                 icon: "thermometer.high",
                 title: LocalizedCopy.format("Peak %@", temperatureUnit.degreesWithUnit(temperature)),
-                detail: peak.timestamp.formatted(
-                    Date.FormatStyle(date: .omitted, time: .shortened).locale(LocalizedCopy.locale)
-                ),
+                detail: Readout.time(peak.timestamp),
                 tint: ThermalPalette.band(for: temperature).color
             ) { onSelect(peak) }
         }
@@ -351,7 +342,7 @@ struct InlineOverviewInsights: View {
         )
         OverviewInsightChip(
             icon: seconds > 0 ? "flame.fill" : "checkmark.seal.fill",
-            title: seconds > 0 ? LocalizedCopy.format("Above Smart for %@", InsightsEngine.durationText(seconds)) : LocalizedCopy.text("Below Smart threshold"),
+            title: seconds > 0 ? LocalizedCopy.format("Above Smart for %@", Readout.duration(seconds)) : LocalizedCopy.text("Below Smart threshold"),
             detail: LocalizedCopy.format("Threshold %@", temperatureUnit.degreesWithUnit(thresholdCelsius)),
             tint: seconds > 0 ? .macFanAmber : .macFanMint
         ) {
@@ -361,7 +352,7 @@ struct InlineOverviewInsights: View {
         if let fanResponse {
             OverviewInsightChip(
                 icon: "fanblades.fill",
-                title: LocalizedCopy.format("Fan response %@", InsightsEngine.durationText(fanResponse.seconds)),
+                title: LocalizedCopy.format("Fan response %@", Readout.duration(fanResponse.seconds)),
                 detail: LocalizedCopy.text("Reached 90% of maximum"),
                 tint: .macFanVioletLight
             ) { onSelect(fanResponse.response) }
@@ -649,7 +640,7 @@ struct OverviewContextStrip: View, Equatable {
                     .macFanChartTick()
                     .foregroundStyle(Color.macFanSecondary)
                 if let u = usage, u.uptime > 3600 {
-                    Text(SystemUsageView.uptimeText(u.uptime))
+                    Text(Readout.duration(u.uptime))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted)
                 }
@@ -666,7 +657,7 @@ struct OverviewContextStrip: View, Equatable {
         lhs.snapshot.sensors.count == rhs.snapshot.sensors.count &&
         lhs.snapshot.fans.count == rhs.snapshot.fans.count &&
         lhs.usage?.thermalStateRaw == rhs.usage?.thermalStateRaw &&
-        lhs.usage.map { SystemUsageView.uptimeText($0.uptime) } == rhs.usage.map { SystemUsageView.uptimeText($0.uptime) }
+        lhs.usage.map { Readout.duration($0.uptime) } == rhs.usage.map { Readout.duration($0.uptime) }
     }
 }
 
