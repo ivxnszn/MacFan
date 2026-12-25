@@ -2,7 +2,11 @@ import AppKit
 import SwiftUI
 
 struct SettingsView: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @State private var showClearHistoryConfirmation = false
     @State private var showMissingInstallerAlert = false
@@ -29,19 +33,19 @@ struct SettingsView: View {
                 // Prominent, scannable status with clear state, why, meaning, and fix.
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
-                        Image(systemName: model.capability.statusIcon)
+                        Image(systemName: control.capability.statusIcon)
                             .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(model.capability.canControl ? Color.macFanMint : Color.macFanAmberLight)
+                            .foregroundStyle(control.capability.canControl ? Color.macFanMint : Color.macFanAmberLight)
                             .frame(width: 24, height: 24)
-                            .background((model.capability.canControl ? Color.macFanMint : Color.macFanAmberLight).opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .background((control.capability.canControl ? Color.macFanMint : Color.macFanAmberLight).opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
 
                         VStack(alignment: .leading, spacing: 1) {
                             HStack(spacing: 6) {
-                                Text(model.capability.title)
+                                Text(control.capability.title)
                                     .macFanSubhead()
                                     .foregroundStyle(Color.macFanPrimary)
-                                if !model.capability.canControl && !model.capability.monitorLabel.isEmpty {
-                                    Text(model.capability.monitorLabel)
+                                if !control.capability.canControl && !control.capability.monitorLabel.isEmpty {
+                                    Text(control.capability.monitorLabel)
                                         .macFanCaption()
                                         .foregroundStyle(Color.macFanAmberLight)
                                         .padding(.horizontal, 6)
@@ -49,19 +53,19 @@ struct SettingsView: View {
                                         .background(Color.macFanAmberLight.opacity(0.15), in: Capsule())
                                 }
                             }
-                            Text(model.capability.shortReason)
+                            Text(control.capability.shortReason)
                                 .macFanCaption()
                                 .foregroundStyle(Color.macFanSecondary)
                         }
 
                         Spacer()
 
-                        if model.capability.canControl {
+                        if control.capability.canControl {
                             Label(LocalizedCopy.text("Full control"), systemImage: "checkmark.circle.fill")
                                 .macFanCaption()
                                 .foregroundStyle(Color.macFanMint)
                         } else {
-                            Text(model.capability.monitorLabel.isEmpty ? LocalizedCopy.text("Monitoring only") : model.capability.monitorLabel)
+                            Text(control.capability.monitorLabel.isEmpty ? LocalizedCopy.text("Monitoring only") : control.capability.monitorLabel)
                                 .macFanCaption()
                                 .foregroundStyle(Color.macFanAmberLight)
                                 .padding(.horizontal, 8)
@@ -77,7 +81,7 @@ struct SettingsView: View {
                         Text(LocalizedCopy.text("Why"))
                             .macFanSectionLabel()
                             .foregroundStyle(Color.macFanMuted)
-                        Text(model.capability.whyMessage.isEmpty ? LocalizedCopy.text("Control is fully available.") : model.capability.whyMessage)
+                        Text(control.capability.whyMessage.isEmpty ? LocalizedCopy.text("Control is fully available.") : control.capability.whyMessage)
                             .macFanCallout()
                             .foregroundStyle(Color.macFanPrimary)
                     }
@@ -87,18 +91,18 @@ struct SettingsView: View {
                         Text(LocalizedCopy.text("What this means"))
                             .macFanSectionLabel()
                             .foregroundStyle(Color.macFanMuted)
-                        Text(model.capability.whatItMeans)
+                        Text(control.capability.whatItMeans)
                             .macFanCallout()
                             .foregroundStyle(Color.macFanPrimary)
                     }
 
                     // HOW TO FIX (only when limited)
-                    if model.capability.isMonitoringOnly {
+                    if control.capability.isMonitoringOnly {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(LocalizedCopy.text("How to enable control"))
                                 .macFanSectionLabel()
                                 .foregroundStyle(Color.macFanMuted)
-                            Text(model.capability.howToFix)
+                            Text(control.capability.howToFix)
                                 .macFanCallout()
                                 .foregroundStyle(Color.macFanPrimary)
                         }
@@ -189,12 +193,12 @@ struct SettingsView: View {
 
         Button {
             if !ControlSetupLauncher.openInstallerInTerminal(
-                replacingCompetingController: model.capability == .externalController
+                replacingCompetingController: control.capability == .externalController
             ) {
                 showMissingInstallerAlert = true
             }
         } label: {
-            Label(model.capability.actionLabel, systemImage: "wrench.and.screwdriver")
+            Label(control.capability.actionLabel, systemImage: "wrench.and.screwdriver")
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
         }

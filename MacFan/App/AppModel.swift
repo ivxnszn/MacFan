@@ -9,57 +9,91 @@ enum VisibleSurface: Hashable, Sendable {
 }
 
 @MainActor
-final class AppModel: ObservableObject {
-    @Published private(set) var snapshot: ThermalSnapshot = .unavailable
-    @Published private(set) var capability: ControlCapability = .monitoring
+final class AppModel {
+    let thermal = ThermalLiveState()
+    let control = ControlLiveState()
+    let coder = CoderLiveState()
+
+    var snapshot: ThermalSnapshot {
+        get { thermal.snapshot }
+        set { thermal.snapshot = newValue }
+    }
+    var capability: ControlCapability {
+        get { control.capability }
+        set { control.capability = newValue }
+    }
 
     /// Convenience for UI. True whenever control modes are unavailable (monitoring-only).
     var isMonitoringOnly: Bool { capability.isMonitoringOnly }
-    @Published private(set) var activeMode: FanMode = .system
-    @Published private(set) var history: [TelemetrySample] = []
-    @Published private(set) var thermalTrail: [TelemetrySample] = []
-    @Published var selectedRange: HistoryRange = .hour {
-        didSet {
-            guard selectedRange != oldValue else { return }
-            requestDashboardHistoryReload(force: true)
-        }
+    var activeMode: FanMode {
+        get { control.activeMode }
+        set { control.activeMode = newValue }
     }
-    @Published var smartBoostPolicy = SmartBoostPolicy() {
-        didSet {
-            guard smartBoostPolicy != oldValue else { return }
-            smartBoost.updatePolicy(smartBoostPolicy)
-            // The value shown by the slider and chart must also be the value
-            // driving an already-armed Smart mode. Coalescing keeps slider
-            // edits from building a helper-command backlog.
-            if activeMode == .smartBoost {
-                schedulePeriodicControlRuleIfNeeded(force: true)
-            }
-        }
+    var history: [TelemetrySample] {
+        get { thermal.history }
+        set { thermal.history = newValue }
     }
-    @Published private(set) var smartBoostStatus: SmartBoostStatus = .inactive
-    @Published var isExpertUnlocked = false
-    @Published var expertRPM: [Int: Double] = [:]
-    @Published var expertCurves: [Int: FanCurve] = [:]
-    @Published var expertUsesCurve = false
-    @Published var toast: String?
+    var thermalTrail: [TelemetrySample] {
+        get { thermal.thermalTrail }
+        set { thermal.thermalTrail = newValue }
+    }
+    var selectedRange: HistoryRange {
+        get { thermal.selectedRange }
+        set { thermal.selectedRange = newValue }
+    }
+    var smartBoostPolicy: SmartBoostPolicy {
+        get { control.smartBoostPolicy }
+        set { control.smartBoostPolicy = newValue }
+    }
+    var smartBoostStatus: SmartBoostStatus {
+        get { control.smartBoostStatus }
+        set { control.smartBoostStatus = newValue }
+    }
+    var isExpertUnlocked: Bool {
+        get { control.isExpertUnlocked }
+        set { control.isExpertUnlocked = newValue }
+    }
+    var expertRPM: [Int: Double] {
+        get { control.expertRPM }
+        set { control.expertRPM = newValue }
+    }
+    var expertCurves: [Int: FanCurve] {
+        get { control.expertCurves }
+        set { control.expertCurves = newValue }
+    }
+    var expertUsesCurve: Bool {
+        get { control.expertUsesCurve }
+        set { control.expertUsesCurve = newValue }
+    }
+    var toast: String? {
+        get { control.toast }
+        set { control.toast = newValue }
+    }
     /// Non-nil while a mode request is in flight so the UI can show progress.
     /// Verified hardware writes are legitimately slow (the M-series firmware
     /// unlock alone can take ~10 seconds); the interface must say so.
     /// Latest measured CPU temperature, including readings the UI treats as
     /// visually unchanged. Heat alerts must follow this value, not the gated snapshot.
-    @Published private(set) var measuredCPUCelsius: Double?
-    @Published private(set) var pendingMode: FanMode?
-    @Published private(set) var coolBurstUntil: Date?
+    var measuredCPUCelsius: Double? {
+        get { thermal.measuredCPUCelsius }
+        set { thermal.measuredCPUCelsius = newValue }
+    }
+    var pendingMode: FanMode? {
+        get { control.pendingMode }
+        set { control.pendingMode = newValue }
+    }
+    var coolBurstUntil: Date? {
+        get { control.coolBurstUntil }
+        set { control.coolBurstUntil = newValue }
+    }
     /// "Keep cool" preference: when set, MacFan re-arms comfort cooling
     /// automatically once hardware control is available after launch. Persisted
     /// so the machine stays cool across restarts without the owner re-enabling
     /// it. The failsafe is unchanged — this only re-issues the ordinary,
     /// preflighted Smart Boost activation.
-    @Published private(set) var keepCoolAtLaunch = false {
-        didSet {
-            guard keepCoolAtLaunch != oldValue, !usesTestFixture else { return }
-            UserDefaults.standard.set(keepCoolAtLaunch, forKey: Self.keepCoolDefaultsKey)
-        }
+    var keepCoolAtLaunch: Bool {
+        get { control.keepCoolAtLaunch }
+        set { control.keepCoolAtLaunch = newValue }
     }
     private static let keepCoolDefaultsKey = "macfan.keepCoolAtLaunch"
     /// Manual Auto suppresses keep-cool until the owner turns it on again.
@@ -71,11 +105,17 @@ final class AppModel: ObservableObject {
     private var comfortCoolingRetryAfter: Date?
     private let comfortCoolingRetryInterval: TimeInterval
     /// Incremented on every telemetry sample so alerts are not tied to UI redraws.
-    @Published private(set) var measurementSerial: UInt = 0
+    var measurementSerial: UInt {
+        get { thermal.measurementSerial }
+        set { thermal.measurementSerial = newValue }
+    }
     /// Window visibility, including minimization and full occlusion. Views with
     /// their own expensive samplers can use this to pause without throwing
     /// away transient dashboard state.
-    @Published private(set) var isDashboardVisible = false
+    var isDashboardVisible: Bool {
+        get { thermal.isDashboardVisible }
+        set { thermal.isDashboardVisible = newValue }
+    }
 
     /// Session sensor statistics belong to the app process, not to a window.
     /// Keeping this model here preserves min/average/max and trails when the
@@ -84,9 +124,18 @@ final class AppModel: ObservableObject {
     let sensorSession = SensorSessionModel()
     let throttleJournal = ThrottleJournal()
     let buildReplay = BuildReplayDetector()
-    @Published private(set) var projectEnergy: [ProjectEnergyGroup] = []
-    @Published private(set) var listeningPorts: [ListeningPort] = []
-    @Published private(set) var systemWatts: Double?
+    var projectEnergy: [ProjectEnergyGroup] {
+        get { coder.projectEnergy }
+        set { coder.projectEnergy = newValue }
+    }
+    var listeningPorts: [ListeningPort] {
+        get { coder.listeningPorts }
+        set { coder.listeningPorts = newValue }
+    }
+    var systemWatts: Double? {
+        get { coder.systemWatts }
+        set { coder.systemWatts = newValue }
+    }
     private var lastCoderSample = Date.distantPast
     private var coderSampleInFlight = false
     private var previousEnergy: [Int32: UInt64] = [:]
@@ -175,6 +224,23 @@ final class AppModel: ObservableObject {
         self.comfortCoolingRetryInterval = comfortCoolingRetryInterval.isFinite && comfortCoolingRetryInterval >= 0
             ? comfortCoolingRetryInterval
             : 30
+        thermal.onRangeChange = { [weak self] in
+            self?.requestDashboardHistoryReload(force: true)
+        }
+        control.onPolicyChange = { [weak self] in
+            guard let self else { return }
+            self.smartBoost.updatePolicy(self.smartBoostPolicy)
+            // The value shown by the slider and chart must also be the value
+            // driving an already-armed Smart mode. Coalescing keeps slider
+            // edits from building a helper-command backlog.
+            if self.activeMode == .smartBoost {
+                self.schedulePeriodicControlRuleIfNeeded(force: true)
+            }
+        }
+        control.onKeepCoolChange = { [weak self] enabled in
+            guard let self, !self.usesTestFixture else { return }
+            UserDefaults.standard.set(enabled, forKey: Self.keepCoolDefaultsKey)
+        }
         // Only the production live-telemetry model may read the user's
         // persisted comfort preference. Dependency-injected models (including
         // tests and previews) must start from a neutral state; otherwise a

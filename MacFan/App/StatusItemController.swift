@@ -64,12 +64,17 @@ final class StatusItemController: NSObject {
             }, onQuit: { [weak self] in
                 self?.popover.performClose(nil)
                 NSApp.terminate(nil)
-            }).environmentObject(model).environmentObject(settings).environment(\.locale, settings.locale)
+            }).environmentObject(AppSession(model: model))
+            .environmentObject(model.thermal)
+            .environmentObject(model.control)
+            .environmentObject(model.coder)
+            .environmentObject(settings)
+            .environment(\.locale, settings.locale)
         )
     }
 
     private func observeModel() {
-        Publishers.CombineLatest3(model.$snapshot, model.$capability, model.$activeMode)
+        Publishers.CombineLatest3(model.thermal.$snapshot, model.control.$capability, model.control.$activeMode)
             .receive(on: RunLoop.main)
             .sink { [weak self] _, _, _ in self?.renderStatusItem() }
             .store(in: &subscriptions)
@@ -81,7 +86,7 @@ final class StatusItemController: NSObject {
                 self?.refreshPopoverLocaleIfShown()
             }
             .store(in: &subscriptions)
-        model.$listeningPorts
+        model.coder.$listeningPorts
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.renderStatusItem() }
             .store(in: &subscriptions)

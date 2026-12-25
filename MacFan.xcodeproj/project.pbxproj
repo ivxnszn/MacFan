@@ -93,6 +93,7 @@
 		E9CF8DAA860DB39AEF710150 /* LocalizedCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D6F8528C4C68A4193F57B6 /* LocalizedCopy.swift */; };
 		EA06A1D024A97CED96B5C7E7 /* DashboardCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C35BB5FF384FDD5F2964D5 /* DashboardCards.swift */; };
 		ECAAB0077DC38CC4B851BFFE /* SmartBoost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C0A8FFE33228CCBEF061381 /* SmartBoost.swift */; };
+		ED03B4088600CCC26E6EB665 /* AppLiveState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43FCE0D91E9C1367EA3BCE8A /* AppLiveState.swift */; };
 		ED24D9E36873454716F2AB67 /* HelperMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCE46BD63DB9AC2C53E71C1C /* HelperMain.swift */; };
 		F186C1848500DAAB994B25BD /* FanControlSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0F91D6465826B5F3AE29C8 /* FanControlSafetyTests.swift */; };
 		F6224701A242710A16DC5289 /* InsightsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D987B6EC32CB85D33C92D8A7 /* InsightsEngine.swift */; };
@@ -135,6 +136,7 @@
 		4097E13EC783810DDE632F54 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		4225101AEB6331D71756E859 /* MacModelCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacModelCatalog.swift; sourceTree = "<group>"; };
 		43A60639669CCD07ECA07C54 /* HelperMessageCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperMessageCopy.swift; sourceTree = "<group>"; };
+		43FCE0D91E9C1367EA3BCE8A /* AppLiveState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLiveState.swift; sourceTree = "<group>"; };
 		47EDB15D6400CD256F799E5C /* ReliabilityRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReliabilityRegressionTests.swift; sourceTree = "<group>"; };
 		487F58B9A671FDECCC0F2156 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		516BAF359A87DA04E763A14D /* DashboardCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardCharts.swift; sourceTree = "<group>"; };
@@ -243,6 +245,7 @@
 			isa = PBXGroup;
 			children = (
 				802401F7B48C07A0E90E2865 /* AlertCoordinator.swift */,
+				43FCE0D91E9C1367EA3BCE8A /* AppLiveState.swift */,
 				68E5FC686CF31AF99978263A /* AppModel.swift */,
 				2E07F2CB24ABCFE6A3A734BE /* AppSettings.swift */,
 				6D14623F1C015FA820251190 /* L10n.swift */,
@@ -568,6 +571,7 @@
 			files = (
 				B1B0FACEBDB27BB76DFB0953 /* AlertCoordinator.swift in Sources */,
 				46D2F5E633DC8812783BEF70 /* AlertEngine.swift in Sources */,
+				ED03B4088600CCC26E6EB665 /* AppLiveState.swift in Sources */,
 				D8879FD7B390621F773F5B14 /* AppModel.swift in Sources */,
 				C445E7B7FB842EB195814260 /* AppSettings.swift in Sources */,
 				07D3C2A66E6A4D6866E72001 /* BatteryTelemetryRules.swift in Sources */,

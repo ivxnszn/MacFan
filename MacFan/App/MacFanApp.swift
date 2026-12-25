@@ -11,13 +11,13 @@ final class FeedbackCoordinator {
     private var subscriptions = Set<AnyCancellable>()
 
     init(model: AppModel) {
-        model.$activeMode
+        model.control.$activeMode
             .removeDuplicates()
             .dropFirst()
             .receive(on: RunLoop.main)
             .sink { _ in MacFanHaptics.success() }
             .store(in: &subscriptions)
-        model.$capability
+        model.control.$capability
             .map(\.canControl)
             .removeDuplicates()
             .dropFirst()
@@ -238,7 +238,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 },
                 onQuit: { NSApp.terminate(nil) }
             )
-            .environmentObject(model)
+            .environmentObject(AppSession(model: model))
+            .environmentObject(model.thermal)
+            .environmentObject(model.control)
+            .environmentObject(model.coder)
             .environmentObject(settings)
             .environment(\.locale, settings.locale)
         )
@@ -264,7 +267,10 @@ struct MacFanApp: App {
     var body: some Scene {
         Settings {
             SettingsView()
-                .environmentObject(appDelegate.model)
+                .environmentObject(AppSession(model: appDelegate.model))
+                .environmentObject(appDelegate.model.thermal)
+                .environmentObject(appDelegate.model.control)
+                .environmentObject(appDelegate.model.coder)
                 .environmentObject(appDelegate.settings)
                 .environment(\.locale, appDelegate.settings.locale)
         }

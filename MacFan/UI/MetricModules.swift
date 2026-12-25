@@ -35,7 +35,11 @@ enum SensorModule: String, CaseIterable, Identifiable {
 /// mixing host counters with thermal data, each with a compact visualization.
 /// Owns its sampler, so nothing polls while the Overview tab is hidden.
 struct OverviewModules: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @State private var usage: SystemUsage?
     /// Recent (received, sent) rates for the network mirror bars.
     @State private var networkTrail: [(down: Double, up: Double)] = []

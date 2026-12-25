@@ -49,7 +49,10 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
         window.title = "MacFan"
         window.contentView = NSHostingView(
             rootView: DashboardView(router: router)
-                .environmentObject(model)
+                .environmentObject(AppSession(model: model))
+                .environmentObject(model.thermal)
+                .environmentObject(model.control)
+                .environmentObject(model.coder)
                 .environmentObject(settings)
                 .environment(\.locale, settings.locale)
         )
@@ -116,7 +119,11 @@ enum DashboardTab: String, CaseIterable, Identifiable {
 }
 
 struct DashboardView: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showExpertConfirmation = false
@@ -173,7 +180,7 @@ struct DashboardView: View {
         // popover gives: a quiet capsule that floats up from the bottom.
         .overlay(alignment: .bottom) {
             ZStack {
-                if let toast = model.toast {
+                if let toast = control.toast {
                     Text(toast)
                         .macFanSubhead()
                         .foregroundStyle(Color.macFanPrimary)
@@ -186,7 +193,7 @@ struct DashboardView: View {
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(reduceMotion ? nil : MacFanMetrics.springStandard, value: model.toast)
+            .animation(reduceMotion ? nil : MacFanMetrics.springStandard, value: control.toast)
         }
         .onChange(of: router.selectedTab) { _, _ in
             selectedDetail = nil
@@ -201,10 +208,10 @@ struct DashboardView: View {
                 DashboardInspector(
                     detail: detail,
                     insight: selectedInsight,
-                    history: model.history,
-                    snapshot: model.snapshot,
-                    mode: model.activeMode,
-                    range: model.selectedRange,
+                    history: thermal.history,
+                    snapshot: thermal.snapshot,
+                    mode: control.activeMode,
+                    range: thermal.selectedRange,
                     temperatureUnit: settings.temperatureUnit,
                     evidenceSample: selectedSample,
                     onRevealInChart: { sample in
@@ -287,22 +294,22 @@ struct DashboardView: View {
             // health headline → live power → what changed → heat over time.
             // NEW: Premium context strip for "hack the data" — specs + health + sensors count at a glance.
             OverviewContextStrip(
-                snapshot: model.snapshot,
+                snapshot: thermal.snapshot,
                 usage: systemSession.usage,
-                rangeTitle: model.selectedRange.title
+                rangeTitle: thermal.selectedRange.title
             )
             .equatable()
             .padding(.bottom, MacFanMetrics.spacingS)
 
             if selectedLiveModule == nil {
                 OverviewStatRow(
-                    history: model.history,
-                    displayTemperature: model.snapshot.displayTemperature,
-                    fans: model.snapshot.fans,
-                    mode: model.activeMode,
-                    rangeTitle: model.selectedRange.title,
+                    history: thermal.history,
+                    displayTemperature: thermal.snapshot.displayTemperature,
+                    fans: thermal.snapshot.fans,
+                    mode: control.activeMode,
+                    rangeTitle: thermal.selectedRange.title,
                     temperatureUnit: settings.temperatureUnit,
-                    thresholdCelsius: model.smartBoostPolicy.triggerCelsius,
+                    thresholdCelsius: control.smartBoostPolicy.triggerCelsius,
                     onSelect: revealDetail
                 )
                 .equatable()
@@ -314,10 +321,10 @@ struct DashboardView: View {
                     VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
                         LiveModuleDetailPage(
                             module: module,
-                            snapshot: model.snapshot,
-                            history: model.history,
+                            snapshot: thermal.snapshot,
+                            history: thermal.history,
                             usage: systemSession.usage,
-                            isActive: model.isDashboardVisible,
+                            isActive: thermal.isDashboardVisible,
                             temperatureUnit: settings.temperatureUnit,
                             onClose: { selectedLiveModule = nil },
                             onRevealSample: { sample in
@@ -331,7 +338,7 @@ struct DashboardView: View {
                     .overlay(RoundedRectangle(cornerRadius: MacFanMetrics.radiusL).stroke(Color.white.opacity(0.06), lineWidth: 0.5))
                     .transition(reduceMotion ? .identity : .opacity)
                 } else {
-                    OverviewModules(isActive: model.isDashboardVisible, onSelectModule: { module in
+                    OverviewModules(isActive: thermal.isDashboardVisible, onSelectModule: { module in
                         selectedLiveModule = module
                         MacFanHaptics.tick()
                     })
@@ -340,20 +347,20 @@ struct DashboardView: View {
 
             if settings.showDashboardInlineInsights && selectedLiveModule == nil {
                 InlineOverviewInsights(
-                    history: model.history,
-                    thresholdCelsius: model.smartBoostPolicy.triggerCelsius,
-                    hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max() ?? 0,
+                    history: thermal.history,
+                    thresholdCelsius: control.smartBoostPolicy.triggerCelsius,
+                    hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max() ?? 0,
                     temperatureUnit: settings.temperatureUnit,
                     onSelect: { selectedSample = $0 }
                 )
             }
 
             DashboardHistoryCharts(
-                history: model.history,
-                range: model.selectedRange,
-                hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max() ?? 0,
+                history: thermal.history,
+                range: thermal.selectedRange,
+                hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max() ?? 0,
                 temperatureUnit: settings.temperatureUnit,
-                smartBoostThresholdCelsius: model.smartBoostPolicy.triggerCelsius,
+                smartBoostThresholdCelsius: control.smartBoostPolicy.triggerCelsius,
                 showsRPMChart: settings.showDashboardRPMChart,
                 thermalChartStyle: settings.thermalChartStyle,
                 onSelectStyle: { settings.thermalChartStyle = $0 },
@@ -368,7 +375,7 @@ struct DashboardView: View {
                     .frame(height: 1)
                     .padding(.top, 12)
                 Text(LocalizedCopy.text("Details")).macFanSectionLabel()
-                SupportingAnalyticsRow(history: model.history, range: model.selectedRange)
+                SupportingAnalyticsRow(history: thermal.history, range: thermal.selectedRange)
                     .equatable()
             }
         case .history:
@@ -382,15 +389,15 @@ struct DashboardView: View {
                 SensorsView(session: model.sensorSession)
                 SystemUsageView(
                     viewModel: systemSession,
-                    isActive: model.isDashboardVisible
+                    isActive: thermal.isDashboardVisible
                 )
-                BatteryInsightsTab(viewModel: systemSession, isActive: model.isDashboardVisible)
+                BatteryInsightsTab(viewModel: systemSession, isActive: thermal.isDashboardVisible)
                 CoderDiagnosticsView(
                     journal: model.throttleJournal,
                     builds: model.buildReplay,
-                    groups: model.projectEnergy,
-                    ports: model.listeningPorts,
-                    systemWatts: model.systemWatts,
+                    groups: coder.projectEnergy,
+                    ports: coder.listeningPorts,
+                    systemWatts: coder.systemWatts,
                     onTerminate: { model.terminateListeningPort($0) },
                     onExportProfile: exportProfile
                 )
@@ -402,7 +409,7 @@ struct DashboardView: View {
         selectedInsight = nil
         selectedDetail = detail
         guard case .peak(let timestamp) = detail else { return }
-        selectedSample = model.history.min {
+        selectedSample = thermal.history.min {
             abs($0.timestamp.timeIntervalSince(timestamp)) < abs($1.timestamp.timeIntervalSince(timestamp))
         }
     }
@@ -435,7 +442,7 @@ struct DashboardView: View {
                     .accessibilityIdentifier("dashboard-title")
                 HStack(spacing: MacFanMetrics.spacingS) {
                     LiveDot()
-                    Text(selectedTab == .now ? model.snapshot.sourceStatus : selectedTab.subtitle)
+                    Text(selectedTab == .now ? thermal.snapshot.sourceStatus : selectedTab.subtitle)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 }
@@ -477,19 +484,19 @@ struct DashboardView: View {
                 HStack(spacing: 3) {
                     ForEach(HistoryRange.allCases) { range in
                         Button(range.title) {
-                            guard model.selectedRange != range else { return }
+                            guard thermal.selectedRange != range else { return }
                             // Loading a new history window replaces thousands
                             // of chart points. Keep the control's press motion,
                             // but do not animate the entire chart hierarchy.
-                            model.selectedRange = range
+                            thermal.selectedRange = range
                         }
                             .buttonStyle(MacFanPressableStyle())
                             .macFanSubhead()
-                            .foregroundStyle(model.selectedRange == range ? Color.macFanPrimary : Color.macFanSecondary)
+                            .foregroundStyle(thermal.selectedRange == range ? Color.macFanPrimary : Color.macFanSecondary)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)
                             .background {
-                                if model.selectedRange == range {
+                                if thermal.selectedRange == range {
                                     RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
                                         .fill(Color.white.opacity(0.10))
                                         .matchedGeometryEffect(id: "range-pill", in: pillNamespace)
@@ -504,7 +511,7 @@ struct DashboardView: View {
                 // Scoped to this segmented control only: the pill glides on a
                 // spring while the chart trees still swap instantly outside
                 // this animation's subtree.
-                .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: model.selectedRange)
+                .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: thermal.selectedRange)
                 .padding(.leading, 8)
             }
         }

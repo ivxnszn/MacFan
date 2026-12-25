@@ -49,7 +49,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.title = LocalizedCopy.text("MacFan Settings")
         window.contentView = NSHostingView(
             rootView: SettingsView()
-                .environmentObject(model)
+                .environmentObject(AppSession(model: model))
+                .environmentObject(model.thermal)
+                .environmentObject(model.control)
+                .environmentObject(model.coder)
                 .environmentObject(settings)
                 .environment(\.locale, settings.locale)
         )

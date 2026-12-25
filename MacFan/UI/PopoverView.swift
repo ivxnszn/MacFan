@@ -21,7 +21,11 @@ private struct PopoverVitals: Equatable {
 /// The menu-bar surface is deliberately a quiet instrument: one thermal
 /// story, immediate cooling actions, and optional engineering detail.
 struct PopoverView: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onShowDashboard: (DashboardTab?) -> Void
@@ -35,14 +39,14 @@ struct PopoverView: View {
     @State private var vitals: PopoverVitals?
     private let usageSampler = SystemUsageScheduler.shared
 
-    private var temperature: Double? { model.snapshot.displayTemperature?.celsius }
+    private var temperature: Double? { thermal.snapshot.displayTemperature?.celsius }
     private var band: ThermalBand { ThermalPalette.band(for: temperature) }
     private var averageFanRPM: Double? {
-        guard !model.snapshot.fans.isEmpty else { return nil }
-        return model.snapshot.fans.map(\.actualRPM).reduce(0, +) / Double(model.snapshot.fans.count)
+        guard !thermal.snapshot.fans.isEmpty else { return nil }
+        return thermal.snapshot.fans.map(\.actualRPM).reduce(0, +) / Double(thermal.snapshot.fans.count)
     }
     private var fansAreIdle: Bool {
-        !model.snapshot.fans.isEmpty && model.snapshot.fans.allSatisfy { $0.actualRPM < 1 }
+        !thermal.snapshot.fans.isEmpty && thermal.snapshot.fans.allSatisfy { $0.actualRPM < 1 }
     }
 
     var body: some View {
@@ -61,19 +65,19 @@ struct PopoverView: View {
                     VStack(spacing: 8) {
                         IslandCanvas(
                             state: .live(
-                                snapshot: model.snapshot,
+                                snapshot: thermal.snapshot,
                                 memoryPressure: vitals.map { Double($0.memoryPercent) / 100 },
                                 thermalStateRaw: vitals?.thermalStateRaw,
-                                listeningPortCount: model.listeningPorts.count
+                                listeningPortCount: coder.listeningPorts.count
                             ),
                             animated: true
                         )
                         .accessibilityIdentifier("popover-island")
                         thermalHero
                         systemPulse
-                        if !model.capability.canControl { capabilityBanner }
+                        if !control.capability.canControl { capabilityBanner }
                         modeSelector
-                        if model.capability.canAttemptControl { boostBar }
+                        if control.capability.canAttemptControl { boostBar }
                         if settings.showPopoverFanBank { fanSummary }
                     }
                     .padding(.horizontal, 12)
@@ -87,7 +91,7 @@ struct PopoverView: View {
             }
 
             ZStack {
-                if let toast = model.toast {
+                if let toast = control.toast {
                     Text(toast)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanPrimary)
@@ -101,7 +105,7 @@ struct PopoverView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.17), value: model.toast)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.17), value: control.toast)
         }
         .frame(width: 388, height: 560)
         .overlay {
@@ -278,13 +282,13 @@ struct PopoverView: View {
                 Text("MacFan")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                Text("\(model.activeMode.uiTitle) · \(model.activeMode.uiSubtitle)")
+                Text("\(control.activeMode.uiTitle) · \(control.activeMode.uiSubtitle)")
                     .macFanCallout()
                     .foregroundStyle(Color.macFanMuted)
             }
             Spacer()
 
-            if model.capability.canControl {
+            if control.capability.canControl {
                 Label(LocalizedCopy.text("Protected"), systemImage: "checkmark.shield.fill")
                     .macFanLabel(tracking: 0.3)
                     .foregroundStyle(Color.macFanMint)
@@ -292,17 +296,17 @@ struct PopoverView: View {
             } else {
                 Button(action: onShowSettings) {
                     HStack(spacing: 4) {
-                        Image(systemName: model.capability.statusIcon)
+                        Image(systemName: control.capability.statusIcon)
                             .font(.system(size: 10, weight: .semibold))
-                        Text(model.capability.monitorLabel)
+                        Text(control.capability.monitorLabel)
                     }
                     .macFanLabel(tracking: 0.3)
-                    .foregroundStyle(model.capability == .monitoring ? Color.macFanSecondary : Color.macFanAmberLight)
+                    .foregroundStyle(control.capability == .monitoring ? Color.macFanSecondary : Color.macFanAmberLight)
                 }
                 .buttonStyle(MacFanPressableStyle(thermalBand: band))
-                .help(model.capability.canAttemptControl
-                      ? "\(model.capability.whyMessage) \(model.capability.whatItMeans) \(model.capability.howToFix)"
-                      : LocalizedCopy.format("Monitor-only: %@. %@ %@ Open Settings to fix.", model.capability.whyMessage, model.capability.whatItMeans, model.capability.howToFix))
+                .help(control.capability.canAttemptControl
+                      ? "\(control.capability.whyMessage) \(control.capability.whatItMeans) \(control.capability.howToFix)"
+                      : LocalizedCopy.format("Monitor-only: %@. %@ %@ Open Settings to fix.", control.capability.whyMessage, control.capability.whatItMeans, control.capability.howToFix))
             }
         }
     }
@@ -344,7 +348,7 @@ struct PopoverView: View {
 
             if settings.showPopoverTimeline {
                 PopoverThermalChart(
-                    samples: model.thermalTrail,
+                    samples: thermal.thermalTrail,
                     liveTemperature: temperature,
                     unit: settings.temperatureUnit
                 )
@@ -358,7 +362,7 @@ struct PopoverView: View {
         Button(action: onShowSettings) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Image(systemName: model.capability.statusIcon)
+                    Image(systemName: control.capability.statusIcon)
                         .macFanCaption()
                         .foregroundStyle(capabilityColor)
                         .frame(width: 20, height: 20)
@@ -367,19 +371,19 @@ struct PopoverView: View {
                         .macFanLabel(tracking: 0.3)
                         .foregroundStyle(Color.macFanPrimary)
                     Spacer()
-                    Text(model.capability.actionLabel)
+                    Text(control.capability.actionLabel)
                         .macFanLabel(tracking: 0.25)
                         .foregroundStyle(Color.macFanBlue)
                     Image(systemName: "chevron.right")
                         .macFanCaption()
                         .foregroundStyle(Color.macFanMuted)
                 }
-                Text(model.capability.whyMessage)
+                Text(control.capability.whyMessage)
                     .macFanCaption()
                     .foregroundStyle(Color.macFanSecondary)
                     .lineLimit(1)
-                if !model.capability.howToFix.isEmpty {
-                    Text(LocalizedCopy.format("Fix: %@", model.capability.howToFix))
+                if !control.capability.howToFix.isEmpty {
+                    Text(LocalizedCopy.format("Fix: %@", control.capability.howToFix))
                         .macFanCaption()
                         .foregroundStyle(Color.macFanSecondary)
                         .lineLimit(2)
@@ -392,12 +396,12 @@ struct PopoverView: View {
             .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
         }
         .buttonStyle(MacFanPressableStyle())
-        .help(model.capability.canAttemptControl
-              ? "\(model.capability.whyMessage) \(model.capability.whatItMeans) \(model.capability.howToFix)"
-              : LocalizedCopy.format("Monitor only: %@. %@. %@", model.capability.whyMessage, model.capability.whatItMeans, model.capability.howToFix))
-        .accessibilityLabel(model.capability.canAttemptControl
-              ? "\(model.capability.shortReason). \(model.capability.whyMessage). \(model.capability.howToFix)"
-              : LocalizedCopy.format("Monitor only. %@. Fix: %@", model.capability.whyMessage, model.capability.howToFix))
+        .help(control.capability.canAttemptControl
+              ? "\(control.capability.whyMessage) \(control.capability.whatItMeans) \(control.capability.howToFix)"
+              : LocalizedCopy.format("Monitor only: %@. %@. %@", control.capability.whyMessage, control.capability.whatItMeans, control.capability.howToFix))
+        .accessibilityLabel(control.capability.canAttemptControl
+              ? "\(control.capability.shortReason). \(control.capability.whyMessage). \(control.capability.howToFix)"
+              : LocalizedCopy.format("Monitor only. %@. Fix: %@", control.capability.whyMessage, control.capability.howToFix))
     }
 
     private var modeSelector: some View {
@@ -407,14 +411,14 @@ struct PopoverView: View {
                     .macFanLabel(tracking: 0.4)
                     .foregroundStyle(Color.macFanSecondary)
                 Spacer()
-                if let pending = model.pendingMode {
+                if let pending = control.pendingMode {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.mini)
                         Text(LocalizedCopy.format("Applying %@…", pending.uiTitle))
                     }
                     .macFanLabel(tracking: 0.3)
                     .foregroundStyle(Color.macFanSecondary)
-                } else if model.activeMode != .system {
+                } else if control.activeMode != .system {
                     Label(LocalizedCopy.text("Auto on exit"), systemImage: "checkmark.shield")
                         .macFanLabel(tracking: 0.2)
                         .foregroundStyle(Color.macFanMint)
@@ -424,7 +428,7 @@ struct PopoverView: View {
             HStack(spacing: 3) {
                 ForEach([FanMode.system, .smartBoost, .max, .expert]) { mode in
                     Button {
-                        if mode != .system && !model.capability.canControl {
+                        if mode != .system && !control.capability.canControl {
                             model.forceCapabilityRefresh()
                         }
                         activate(mode)
@@ -453,8 +457,8 @@ struct PopoverView: View {
                     .buttonStyle(MacFanPressableStyle(thermalBand: band))
                     .scaleEffect(isSelected(mode) ? 1.02 : 1.0)
                     .animation(MacFanMetrics.springFast, value: isSelected(mode))
-                    .disabled(mode != .system && model.pendingMode != nil && mode != .max && mode != .smartBoost)
-                    .accessibilityHint(mode == .system || model.capability.canAttemptControl ? mode.subtitle : LocalizedCopy.format("Click to attempt. Monitor-only: %@. %@", model.capability.whyMessage, model.capability.howToFix))
+                    .disabled(mode != .system && control.pendingMode != nil && mode != .max && mode != .smartBoost)
+                    .accessibilityHint(mode == .system || control.capability.canAttemptControl ? mode.subtitle : LocalizedCopy.format("Click to attempt. Monitor-only: %@. %@", control.capability.whyMessage, control.capability.howToFix))
                     .accessibilityIdentifier("popover-mode-\(mode.rawValue)")
                 }
             }
@@ -463,7 +467,7 @@ struct PopoverView: View {
             .overlay { RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
             // Scoped: the selection pill glides when the mode is confirmed,
             // exactly when the arrival haptic lands.
-            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: model.activeMode)
+            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: control.activeMode)
         }
     }
 
@@ -473,7 +477,7 @@ struct PopoverView: View {
     /// setting you flipped.
     @ViewBuilder
     private var boostBar: some View {
-        if let until = model.coolBurstUntil {
+        if let until = control.coolBurstUntil {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let remaining = max(0, until.timeIntervalSince(context.date))
                 let fraction = model.coolBurstFractionRemaining ?? 0
@@ -560,7 +564,7 @@ struct PopoverView: View {
                 .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
             }
             .buttonStyle(MacFanPressableStyle(pressedScale: 0.98))
-            .disabled(model.pendingMode != nil)
+            .disabled(control.pendingMode != nil)
             .accessibilityIdentifier("popover-cool-burst")
             .accessibilityLabel(LocalizedCopy.text("Start a 10-minute Cool Burst"))
         }
@@ -590,14 +594,14 @@ struct PopoverView: View {
             }
             .buttonStyle(MacFanPressableStyle(thermalBand: band))
 
-            if model.snapshot.fans.isEmpty {
+            if thermal.snapshot.fans.isEmpty {
                 Text(LocalizedCopy.text("Waiting for fan telemetry"))
                     .macFanCallout()
                     .foregroundStyle(Color.macFanSecondary)
             } else {
-                ForEach(model.snapshot.fans) { fan in
+                ForEach(thermal.snapshot.fans) { fan in
                     PopoverFanRow(fan: fan, showsDetails: showsFanDetails)
-                    if fan.id != model.snapshot.fans.last?.id {
+                    if fan.id != thermal.snapshot.fans.last?.id {
                         Divider().overlay(Color.white.opacity(0.05))
                     }
                 }
@@ -669,21 +673,21 @@ struct PopoverView: View {
     }
 
     private var fanBankStatus: String {
-        guard !model.snapshot.fans.isEmpty else { return LocalizedCopy.text("Waiting") }
-        let suffix = model.activeMode == .system ? LocalizedCopy.text("Automatic") : model.activeMode.uiTitle
-        return "\(model.snapshot.fans.count) · \(suffix)"
+        guard !thermal.snapshot.fans.isEmpty else { return LocalizedCopy.text("Waiting") }
+        let suffix = control.activeMode == .system ? LocalizedCopy.text("Automatic") : control.activeMode.uiTitle
+        return "\(thermal.snapshot.fans.count) · \(suffix)"
     }
 
 
     private var trailDuration: TimeInterval {
-        guard let first = model.thermalTrail.first?.timestamp else { return 0 }
-        let last = model.thermalTrail.last?.timestamp ?? .now
+        guard let first = thermal.thermalTrail.first?.timestamp else { return 0 }
+        let last = thermal.thermalTrail.last?.timestamp ?? .now
         return min(max(last.timeIntervalSince(first), 0), 90 * 60)
     }
 
     private var thermalDelta: Double? {
         guard let current = temperature,
-              let previous = model.thermalTrail.first?.displayTemperatureCelsius else { return nil }
+              let previous = thermal.thermalTrail.first?.displayTemperatureCelsius else { return nil }
         return settings.temperatureUnit.convertDelta(current - previous)
     }
 
@@ -708,37 +712,41 @@ struct PopoverView: View {
     }
 
     private var capabilityTitle: String {
-        let c = model.capability
+        let c = control.capability
         if c == .monitoring { return LocalizedCopy.text("Checking fan control…") }
         return "\(c.title) — \(c.shortReason)"
     }
 
     private var capabilityColor: Color {
-        model.capability == .monitoring ? .macFanSecondary : .macFanAmberLight
+        control.capability == .monitoring ? .macFanSecondary : .macFanAmberLight
     }
 
     private func modeIcon(_ mode: FanMode) -> String {
-        guard mode != .system, !model.capability.canAttemptControl else { return mode.uiIcon }
+        guard mode != .system, !control.capability.canAttemptControl else { return mode.uiIcon }
         return "lock.fill"
     }
 
     private func isSelected(_ mode: FanMode) -> Bool {
-        model.activeMode == mode && (mode == .system || model.capability.canControl)
+        control.activeMode == mode && (mode == .system || control.capability.canControl)
     }
 
     private func activate(_ mode: FanMode) {
-        if mode == .expert, !model.isExpertUnlocked { onShowDashboard(nil) }
+        if mode == .expert, !control.isExpertUnlocked { onShowDashboard(nil) }
         else { model.activate(mode) }
     }
 }
 
 private struct PopoverFanRow: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     let fan: FanReading
     let showsDetails: Bool
 
     private var isStopped: Bool { fan.actualRPM < 1 }
-    private var isStarting: Bool { model.pendingMode != nil && isStopped }
+    private var isStarting: Bool { control.pendingMode != nil && isStopped }
 
     var body: some View {
         VStack(alignment: .leading, spacing: showsDetails ? 6 : 2) {
@@ -753,7 +761,7 @@ private struct PopoverFanRow: View {
                     ProgressView().controlSize(.mini)
                     Text(LocalizedCopy.text("Starting"))
                 } else {
-                    Text(isStopped ? (model.activeMode == .max ? LocalizedCopy.text("Targeting max") : LocalizedCopy.text("Idle")) : "\(Int(fan.actualRPM.rounded())) RPM")
+                    Text(isStopped ? (control.activeMode == .max ? LocalizedCopy.text("Targeting max") : LocalizedCopy.text("Idle")) : "\(Int(fan.actualRPM.rounded())) RPM")
                         .macFanLiveNumberTransition()
                 }
             }
@@ -787,7 +795,7 @@ private struct PopoverFanRow: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(LocalizedCopy.format("%@ fan", fan.name))
-        .accessibilityValue(isStopped ? (model.activeMode == .max ? LocalizedCopy.text("Idle but targeting max (full blast)") : LocalizedCopy.text("Idle under macOS control")) : "\(Int(fan.actualRPM.rounded())) RPM")
+        .accessibilityValue(isStopped ? (control.activeMode == .max ? LocalizedCopy.text("Idle but targeting max (full blast)") : LocalizedCopy.text("Idle under macOS control")) : "\(Int(fan.actualRPM.rounded())) RPM")
     }
 }
 

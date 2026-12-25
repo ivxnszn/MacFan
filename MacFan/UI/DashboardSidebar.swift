@@ -5,7 +5,11 @@ import SwiftUI
 /// explanation, vitals strip (sensors/fans/avg-RPM/uptime/health), quick actions micros,
 /// modes + Smart/fan/expert. Uses DesignSystem everywhere. Keeps dense but readable.
 struct DashboardSidebar: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @Binding var selectedTab: DashboardTab
     @Binding var showExpertConfirmation: Bool
@@ -42,14 +46,14 @@ struct DashboardSidebar: View {
                     ForEach([FanMode.system, .smartBoost, .max, .expert]) { mode in
                         SidebarModeButton(
                             mode: mode,
-                            activeMode: model.activeMode,
-                            isEnabled: mode == .system || model.pendingMode == nil || model.pendingMode == mode,
-                            isPending: model.pendingMode == mode
+                            activeMode: control.activeMode,
+                            isEnabled: mode == .system || control.pendingMode == nil || control.pendingMode == mode,
+                            isPending: control.pendingMode == mode
                         ) {
-                            if mode == .expert, !model.isExpertUnlocked {
+                            if mode == .expert, !control.isExpertUnlocked {
                                 showExpertConfirmation = true
                             } else {
-                                if mode != .system && !model.capability.canControl {
+                                if mode != .system && !control.capability.canControl {
                                     model.forceCapabilityRefresh()
                                 }
                                 model.activate(mode)
@@ -60,7 +64,7 @@ struct DashboardSidebar: View {
                     // Current mode explanation — compact, interesting context without clutter.
                     // Uses active accent for micro LiveDot. Lightweight single-line.
                     HStack(spacing: 5) {
-                        LiveDot(color: model.activeMode.uiAccent.opacity(0.75))
+                        LiveDot(color: control.activeMode.uiAccent.opacity(0.75))
                         Text(modeExplanation)
                             .macFanCallout()
                             .foregroundStyle(Color.macFanSecondary)
@@ -80,19 +84,19 @@ struct DashboardSidebar: View {
                     disclosureLabel(
                         title: LocalizedCopy.text("Smart Boost settings"),
                         icon: "thermometer.high",
-                        detail: settings.temperatureUnit.degreesWithUnit(model.smartBoostPolicy.triggerCelsius)
+                        detail: settings.temperatureUnit.degreesWithUnit(control.smartBoostPolicy.triggerCelsius)
                     )
                 }
                 .tint(Color.macFanSecondary)
 
                 VStack(alignment: .leading, spacing: MacFanMetrics.spacingXS) {
                     Text(LocalizedCopy.text("Fan bank")).macFanSectionLabel()
-                    if model.snapshot.fans.isEmpty {
+                    if thermal.snapshot.fans.isEmpty {
                         Text(LocalizedCopy.text("No live fan reading yet."))
                             .macFanCallout()
                             .foregroundStyle(Color.macFanSecondary)
                     } else {
-                        ForEach(model.snapshot.fans) { fan in
+                        ForEach(thermal.snapshot.fans) { fan in
                             Button {
                                 selectedFanID = fan.id
                                 isManualExpanded = true
@@ -119,8 +123,8 @@ struct DashboardSidebar: View {
                 } label: {
                     disclosureLabel(
                         title: LocalizedCopy.text("Manual controls"),
-                        icon: model.isExpertUnlocked ? "slider.horizontal.3" : "lock.fill",
-                        detail: model.isExpertUnlocked ? LocalizedCopy.text("Unlocked") : LocalizedCopy.text("Protected")
+                        icon: control.isExpertUnlocked ? "slider.horizontal.3" : "lock.fill",
+                        detail: control.isExpertUnlocked ? LocalizedCopy.text("Unlocked") : LocalizedCopy.text("Protected")
                     )
                 }
                 .tint(Color.macFanSecondary)
@@ -231,7 +235,7 @@ struct DashboardSidebar: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 3) {
-                Text(model.snapshot.displayTemperature.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—")
+                Text(thermal.snapshot.displayTemperature.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—")
                     .macFanNumber(20, weight: .semibold)
                     .foregroundStyle(Color.macFanPrimary)
                 Text(LocalizedCopy.text("CPU"))
@@ -245,7 +249,7 @@ struct DashboardSidebar: View {
     }
 
     private var statusCard: some View {
-        let cap = model.capability
+        let cap = control.capability
         let ready = cap.canControl
         let tint: Color = ready ? .macFanMint : .macFanAmberLight
         return VStack(alignment: .leading, spacing: MacFanMetrics.spacingXS) {
@@ -344,19 +348,19 @@ struct DashboardSidebar: View {
     /// One readable status sentence. Previous micro-capsules abbreviated
     /// sensors/fans to "s" and "f" and scaled text below the 10pt floor.
     private var glanceRow: some View {
-        let sensorCount = model.snapshot.sensors.count
-        let fanCount = model.snapshot.fans.count
-        let ready = model.capability.canControl
-        let canAttempt = model.capability.canAttemptControl
+        let sensorCount = thermal.snapshot.sensors.count
+        let fanCount = thermal.snapshot.fans.count
+        let ready = control.capability.canControl
+        let canAttempt = control.capability.canAttemptControl
         let healthTint: Color = ready ? .macFanMint : .macFanAmberLight
-        let avgRPM = model.snapshot.averageActualRPM
+        let avgRPM = thermal.snapshot.averageActualRPM
         let fanActivity = avgRPM.map { $0 < 1 ? LocalizedCopy.text("idle") : "\(Int($0.rounded())) RPM" } ?? LocalizedCopy.text("waiting")
 
         return HStack(spacing: 7) {
             Image(systemName: ready ? "checkmark.shield.fill" : (canAttempt ? "shield" : "lock.slash"))
                 .macFanCaption()
                 .foregroundStyle(healthTint)
-            Text(ready ? LocalizedCopy.text("Ready") : model.capability.shortReason)
+            Text(ready ? LocalizedCopy.text("Ready") : control.capability.shortReason)
                 .foregroundStyle(Color.macFanPrimary)
             statusDivider
             Text(LocalizedCopy.format("%d sensors", sensorCount))
@@ -397,9 +401,9 @@ struct DashboardSidebar: View {
     /// Ultra-compact quick actions using micros. Icon-forward, high-signal, premium feel.
     /// Aligned to DesignSystem: tight capsules, pressables, accents, haptics.
     private var quickActions: some View {
-        let canControl = model.capability.canAttemptControl
-        let hasPending = model.pendingMode != nil
-        let burstActive = model.coolBurstUntil != nil
+        let canControl = control.capability.canAttemptControl
+        let hasPending = control.pendingMode != nil
+        let burstActive = control.coolBurstUntil != nil
 
         return HStack(spacing: 5) {
             quickActionButton(
@@ -415,7 +419,7 @@ struct DashboardSidebar: View {
             )
             .accessibilityIdentifier("sidebar-cool-burst")
 
-            let coolOn = model.keepCoolAtLaunch
+            let coolOn = control.keepCoolAtLaunch
             quickActionButton(
                 icon: "snowflake",
                 label: LocalizedCopy.text("Cool"),
@@ -472,7 +476,7 @@ struct DashboardSidebar: View {
     }
 
     private var modeExplanation: String {
-        switch model.activeMode {
+        switch control.activeMode {
         case .system: LocalizedCopy.text("macOS decides fan speeds for balance and quiet.")
         case .smartBoost: LocalizedCopy.text("Heat-aware: boosts only while needed, then eases.")
         case .max: LocalizedCopy.text("Full blast on every fan. Highest airflow.")
@@ -484,7 +488,7 @@ struct DashboardSidebar: View {
     /// the owner's lap automatically, across restarts. Backed by the failsafed
     /// Smart Boost engine.
     private var comfortCoolCard: some View {
-        let on = model.keepCoolAtLaunch
+        let on = control.keepCoolAtLaunch
         let tint = Color.macFanCyan
         return Button {
             if on { model.stopComfortCooling() } else { model.engageComfortCooling() }
@@ -523,8 +527,8 @@ struct DashboardSidebar: View {
     }
 
     private var comfortSubtitle: String {
-        if model.keepCoolAtLaunch {
-            return model.capability.canAttemptControl
+        if control.keepCoolAtLaunch {
+            return control.capability.canAttemptControl
                 ? LocalizedCopy.format("On · fans ramp at %@, hold 5 min", settings.temperatureUnit.degreesWithUnit(80))
                 : LocalizedCopy.text("Armed · starts when control is ready")
         }
@@ -536,9 +540,9 @@ struct DashboardSidebar: View {
             HStack {
                 Text(LocalizedCopy.text("Smart Boost")).macFanSectionLabel()
                 Spacer()
-                Text(model.smartBoostStatus == .inactive
-                     ? settings.temperatureUnit.degreesWithUnit(model.smartBoostPolicy.triggerCelsius)
-                     : model.smartBoostStatus.title.uppercased())
+                Text(control.smartBoostStatus == .inactive
+                     ? settings.temperatureUnit.degreesWithUnit(control.smartBoostPolicy.triggerCelsius)
+                     : control.smartBoostStatus.title.uppercased())
                     .macFanNumber(10, weight: .semibold)
                     .foregroundStyle(Color.macFanVioletLight)
                     .padding(.horizontal, 8)
@@ -548,9 +552,9 @@ struct DashboardSidebar: View {
             }
             HStack(spacing: 6) {
                 ForEach([SmartBoostPolicy.comfort, .balanced, .quiet], id: \.triggerCelsius) { preset in
-                    let selected = model.smartBoostPolicy == preset
+                    let selected = control.smartBoostPolicy == preset
                     Button(preset.presetName ?? "") {
-                        model.smartBoostPolicy = preset
+                        control.smartBoostPolicy = preset
                     }
                     .buttonStyle(MacFanPressableStyle(pressedScale: 0.94))
                     .macFanCaption()
@@ -561,21 +565,21 @@ struct DashboardSidebar: View {
                     .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(selected ? Color.macFanBlue.opacity(0.32) : Color.white.opacity(0.06), lineWidth: selected ? 1 : 0.5) }
                 }
             }
-            .disabled(!model.capability.canAttemptControl)
+            .disabled(!control.capability.canAttemptControl)
             .padding(.top, 12)
-            Slider(value: $model.smartBoostPolicy.triggerCelsius, in: 60...95, step: 1)
+            Slider(value: $control.smartBoostPolicy.triggerCelsius, in: 60...95, step: 1)
                 .tint(.macFanBlue)
-                .disabled(!model.capability.canAttemptControl)
+                .disabled(!control.capability.canAttemptControl)
                 .padding(.top, 10)
-            Text(model.capability.canAttemptControl
-                 ? LocalizedCopy.format("Arms at %@, requests Max only while hot, then eases back to Auto %d min after it cools %@.", settings.temperatureUnit.degreesWithUnit(model.smartBoostPolicy.triggerCelsius), Int(model.smartBoostPolicy.cooldownHold / 60), settings.temperatureUnit.deltaWithUnit(model.smartBoostPolicy.cooldownDelta))
+            Text(control.capability.canAttemptControl
+                 ? LocalizedCopy.format("Arms at %@, requests Max only while hot, then eases back to Auto %d min after it cools %@.", settings.temperatureUnit.degreesWithUnit(control.smartBoostPolicy.triggerCelsius), Int(control.smartBoostPolicy.cooldownHold / 60), settings.temperatureUnit.deltaWithUnit(control.smartBoostPolicy.cooldownDelta))
                  : LocalizedCopy.text("Control required for Smart Boost."))
                 .macFanCallout()
                 .lineSpacing(2)
                 .foregroundStyle(Color.macFanSecondary)
                 .padding(.top, 10)
         }
-        .opacity(model.capability.canAttemptControl ? 1 : 0.55)
+        .opacity(control.capability.canAttemptControl ? 1 : 0.55)
         .padding(MacFanMetrics.cardPaddingS)
         .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
@@ -583,11 +587,11 @@ struct DashboardSidebar: View {
 
     @ViewBuilder
     private var manualTuningSection: some View {
-        if !model.capability.canAttemptControl {
+        if !control.capability.canAttemptControl {
             Text(LocalizedCopy.text("Per-fan controls stay unavailable while the helper is missing or another controller is active."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
-        } else if model.isExpertUnlocked {
+        } else if control.isExpertUnlocked {
             VStack(alignment: .leading, spacing: 10) {
                 Text(LocalizedCopy.text("Manual tuning")).macFanSectionLabel()
                 fanSelectionStrip
@@ -618,24 +622,24 @@ struct DashboardSidebar: View {
 
     @ViewBuilder
     private var expertControls: some View {
-        if model.snapshot.fans.isEmpty {
+        if thermal.snapshot.fans.isEmpty {
             Text(LocalizedCopy.text("Fan telemetry is required before targets can be edited."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
         } else {
-            let fan = model.snapshot.fans.first(where: { $0.id == selectedFanID }) ?? model.snapshot.fans[0]
+            let fan = thermal.snapshot.fans.first(where: { $0.id == selectedFanID }) ?? thermal.snapshot.fans[0]
             fanControlCard(for: fan)
             Text(LocalizedCopy.text("Apply keeps every other fan at its current safe target."))
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
-            Toggle(LocalizedCopy.text("Use temperature curve"), isOn: $model.expertUsesCurve)
+            Toggle(LocalizedCopy.text("Use temperature curve"), isOn: $control.expertUsesCurve)
                 .macFanLabel(tracking: 0.6)
                 .tint(.macFanAmber)
-            if model.expertUsesCurve { expertCurveSummary }
+            if control.expertUsesCurve { expertCurveSummary }
             Button { model.activate(.expert) } label: {
                 HStack {
-                    Image(systemName: model.expertUsesCurve ? "point.topleft.down.to.point.bottomright.curvepath" : "fanblades.fill")
-                    Text(model.expertUsesCurve ? LocalizedCopy.text("Apply temperature curve") : LocalizedCopy.text("Apply manual speeds"))
+                    Image(systemName: control.expertUsesCurve ? "point.topleft.down.to.point.bottomright.curvepath" : "fanblades.fill")
+                    Text(control.expertUsesCurve ? LocalizedCopy.text("Apply temperature curve") : LocalizedCopy.text("Apply manual speeds"))
                     Spacer()
                     Image(systemName: "arrow.right")
                 }
@@ -656,8 +660,8 @@ struct DashboardSidebar: View {
                 .macFanCaption()
                 .foregroundStyle(Color.macFanSecondary)
             HStack(spacing: 5) {
-                ForEach(model.snapshot.fans) { fan in
-                    let selected = (selectedFanID ?? model.snapshot.fans.first?.id) == fan.id
+                ForEach(thermal.snapshot.fans) { fan in
+                    let selected = (selectedFanID ?? thermal.snapshot.fans.first?.id) == fan.id
                     Button {
                         selectedFanID = fan.id
                         MacFanHaptics.tick()
@@ -688,14 +692,14 @@ struct DashboardSidebar: View {
             HStack {
                 Text(fan.name).macFanLabel(tracking: 0.8).foregroundStyle(Color.macFanPrimary)
                 Spacer()
-                Text("\(Int((model.expertRPM[fan.id] ?? fan.actualRPM).rounded())) RPM")
+                Text("\(Int((control.expertRPM[fan.id] ?? fan.actualRPM).rounded())) RPM")
                     .macFanNumber(11, weight: .bold)
                     .foregroundStyle(Color.macFanAmberLight)
             }
             Slider(
                 value: Binding(
-                    get: { model.expertRPM[fan.id] ?? max(fan.minimumRPM, fan.actualRPM) },
-                    set: { model.expertRPM[fan.id] = min(max($0, fan.minimumRPM), fan.maximumRPM) }
+                    get: { control.expertRPM[fan.id] ?? max(fan.minimumRPM, fan.actualRPM) },
+                    set: { control.expertRPM[fan.id] = min(max($0, fan.minimumRPM), fan.maximumRPM) }
                 ),
                 in: fan.minimumRPM...max(fan.minimumRPM + 1, fan.maximumRPM),
                 step: 25
@@ -723,14 +727,14 @@ struct DashboardSidebar: View {
 
     private func setExpertTarget(fan: FanReading, fraction: Double) {
         let value = fan.maximumRPM * fraction
-        model.expertRPM[fan.id] = min(max(value, fan.minimumRPM), fan.maximumRPM)
+        control.expertRPM[fan.id] = min(max(value, fan.minimumRPM), fan.maximumRPM)
     }
 
     @ViewBuilder
     private var expertCurveSummary: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(model.snapshot.fans) { fan in
-                if let curve = model.expertCurves[fan.id] {
+            ForEach(thermal.snapshot.fans) { fan in
+                if let curve = control.expertCurves[fan.id] {
                     DisclosureGroup(LocalizedCopy.format("%@ curve", fan.name)) {
                         VStack(alignment: .leading, spacing: 7) {
                             ForEach(Array(curve.points.enumerated()), id: \.offset) { index, point in
@@ -774,15 +778,15 @@ struct DashboardSidebar: View {
     private func curveBinding(fan: FanReading, index: Int, keyPath: WritableKeyPath<FanCurvePoint, Double>) -> Binding<Double> {
         Binding(
             get: {
-                guard let curve = model.expertCurves[fan.id], curve.points.indices.contains(index) else {
+                guard let curve = control.expertCurves[fan.id], curve.points.indices.contains(index) else {
                     return keyPath == \.temperature ? 30 : fan.minimumRPM
                 }
                 return curve.points[index][keyPath: keyPath]
             },
             set: { value in
-                guard var curve = model.expertCurves[fan.id], curve.points.indices.contains(index) else { return }
+                guard var curve = control.expertCurves[fan.id], curve.points.indices.contains(index) else { return }
                 curve.points[index][keyPath: keyPath] = value
-                model.expertCurves[fan.id] = curve.validated(minimumRPM: fan.minimumRPM, maximumRPM: fan.maximumRPM)
+                control.expertCurves[fan.id] = curve.validated(minimumRPM: fan.minimumRPM, maximumRPM: fan.maximumRPM)
             }
         )
     }

@@ -7,7 +7,11 @@ import SwiftUI
 /// requirements (lightweight, 144Hz Canvas, data-hacked from InsightsEngine, not clunky).
 /// Complements revamped Overview recaps (ThermalSummaryCard etc).
 struct InsightsView: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @State private var insights: [Insight] = []
     @State private var history: [TelemetrySample] = []
@@ -22,11 +26,11 @@ struct InsightsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             ThermalBriefCard(
-                currentTemperature: model.snapshot.displayTemperature?.celsius,
+                currentTemperature: thermal.snapshot.displayTemperature?.celsius,
                 history: history,
                 findings: insights.count,
                 unit: settings.temperatureUnit,
-                hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max()
+                hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max()
             )
 
             if isLoading && insights.isEmpty {
@@ -62,8 +66,8 @@ struct InsightsView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 2)
         }
-        .task(id: model.isDashboardVisible) {
-            guard model.isDashboardVisible else { return }
+        .task(id: thermal.isDashboardVisible) {
+            guard thermal.isDashboardVisible else { return }
             await refresh()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
@@ -96,7 +100,7 @@ struct InsightsView: View {
         case "fan-response":
             InsightsEngine.fanResponseMatch(
                 history: history,
-                hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max() ?? 0
+                hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max() ?? 0
             )?.response ?? history.first {
                 ($0.displayMaximumTemperatureCelsius ?? -.infinity) >= InsightsEngine.hotThresholdCelsius
             }
@@ -117,7 +121,7 @@ struct InsightsView: View {
             uptime: usage.uptime,
             thermalStateRaw: usage.thermalStateRaw,
             swapUsedBytes: usage.swapUsedBytes,
-            hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max(),
+            hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max(),
             unit: settings.temperatureUnit
         )
         if nextHistory != history { history = nextHistory }
