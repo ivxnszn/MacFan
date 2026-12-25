@@ -25,7 +25,7 @@ struct CoderDiagnosticsView: View {
                 .accessibilityIdentifier("coder-throttle-summary")
 
             HStack(spacing: 12) {
-                metric(LocalizedCopy.text("System power"), systemWatts.map { String(format: "%.1f W", $0) } ?? LocalizedCopy.text("Unavailable"))
+                metric(LocalizedCopy.text("System power"), systemWatts.map { Readout.watts($0) } ?? LocalizedCopy.text("Unavailable"))
                 metric(LocalizedCopy.text("Projects"), "\(groups.count)")
                 metric(LocalizedCopy.text("Listening ports"), "\(ports.count)")
             }

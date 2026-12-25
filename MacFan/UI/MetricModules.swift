@@ -1,20 +1,16 @@
 import SwiftUI
 
-/// Identifies a live sensor module for drill-down navigation (new dedicated detail page).
-enum SensorModule: String, CaseIterable, Identifiable {
+/// A live metric that opens its own page from the dashboard.
+enum SensorModule: String {
     case processorLoad = "processor"
     case memory
-    case processorTemp = "temperature"
     case network
     case disk
-
-    var id: String { rawValue }
 
     var title: String {
         switch self {
         case .processorLoad: LocalizedCopy.text("Processor Load")
         case .memory: LocalizedCopy.text("Memory")
-        case .processorTemp: LocalizedCopy.text("Processor Temperature")
         case .network: LocalizedCopy.text("Network Activity")
         case .disk: LocalizedCopy.text("Disk")
         }
@@ -24,37 +20,61 @@ enum SensorModule: String, CaseIterable, Identifiable {
         switch self {
         case .processorLoad: "cpu"
         case .memory: "memorychip"
-        case .processorTemp: "thermometer.medium"
         case .network: "network"
         case .disk: "internaldrive"
         }
     }
+
+    /// Disk capacity barely moves, so it has no live trend.
+    var chartMetric: SystemChartMetric? {
+        switch self {
+        case .processorLoad: .cpu
+        case .memory: .memory
+        case .network: .network
+        case .disk: nil
+        }
+    }
+
+    func quantity(in usage: SystemUsage?) -> Readout.Quantity? {
+        guard let usage else { return nil }
+        switch self {
+        case .processorLoad: return .init(value: Readout.decimal(usage.cpuTotalPercent), unit: "%")
+        case .memory: return .init(value: Readout.decimal(usage.memoryPercent), unit: "%")
+        case .network: return usage.networkTotalKBps.map { Readout.rate(kilobytesPerSecond: $0) }
+        case .disk: return usage.diskTotalBytes > 0 ? .init(value: Readout.decimal(usage.diskPercent), unit: "%") : nil
+        }
+    }
+
+    func context(in usage: SystemUsage?) -> String {
+        guard let usage else { return LocalizedCopy.text("Sampling…") }
+        switch self {
+        case .processorLoad:
+            return LocalizedCopy.format("%d cores active", usage.perCorePercent.count)
+        case .memory:
+            return LocalizedCopy.format("%@ of %@", Readout.bytes(usage.memoryUsedBytes).text, Readout.bytes(usage.memoryTotalBytes).text)
+        case .network:
+            guard let down = usage.networkReceivedKBps, let up = usage.networkSentKBps else { return LocalizedCopy.text("measuring…") }
+            return "↓ \(Readout.rate(kilobytesPerSecond: down).text) · ↑ \(Readout.rate(kilobytesPerSecond: up).text)"
+        case .disk:
+            guard usage.diskTotalBytes > 0 else { return LocalizedCopy.text("capacity unavailable") }
+            return LocalizedCopy.format("%@ of %@", Readout.bytes(usage.diskUsedBytes).text, Readout.bytes(usage.diskTotalBytes).text)
+        }
+    }
 }
 
-/// The design's "Live sensors" modular grid: six Usage-style metric cards
-/// mixing host counters with thermal data, each with a compact visualization.
-/// Owns its sampler, so nothing polls while the Overview tab is hidden.
+/// The live metrics of the Now page. Owns its sampler, so nothing polls while
+/// the page is hidden.
 struct OverviewModules: View {
-    @EnvironmentObject private var session: AppSession
-    @EnvironmentObject private var thermal: ThermalLiveState
-    @EnvironmentObject private var control: ControlLiveState
-    @EnvironmentObject private var coder: CoderLiveState
-    private var model: AppModel { session.model }
     @State private var usage: SystemUsage?
     /// Recent (received, sent) rates for the network mirror bars.
     @State private var networkTrail: [(down: Double, up: Double)] = []
     private let sampler = SystemUsageScheduler.shared
     let isActive: Bool
-
-    /// Optional: when provided, modules become tappable and invoke this with the corresponding module.
-    var onSelectModule: ((SensorModule) -> Void)? = nil
+    let onSelectModule: (SensorModule) -> Void
 
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 12)]
     }
-
-    /// CPU temperature already has a dedicated summary card and chart on Now.
-    private static let overviewModules: [SensorModule] = [.processorLoad, .memory, .network, .disk]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -65,20 +85,9 @@ struct OverviewModules: View {
                 Text(LocalizedCopy.text("Live metrics"))
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                Text(LocalizedCopy.format("%d active", Self.overviewModules.count))
-                    .macFanChartTick()
+                Text(LocalizedCopy.text("Select a card for its live trend"))
+                    .macFanCallout()
                     .foregroundStyle(Color.macFanMuted)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.white.opacity(0.035), in: PixelRect(6))
-                    .overlay { PixelRect(6).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
-                if onSelectModule != nil {
-                    Text(LocalizedCopy.text("tap for depth"))
-                        .macFanChartTick()
-                        .foregroundStyle(Color.macFanVioletLight.opacity(0.8))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                }
                 Spacer()
             }
             .padding(.top, 8)
@@ -92,17 +101,16 @@ struct OverviewModules: View {
         }
         .task(id: isActive) {
             guard isActive else { return }
-            _ = await sampler.sample()
+            usage = await sampler.primedSample()
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                try? await Task.sleep(for: .seconds(2))
                 guard !Task.isCancelled else { return }
                 let next = await sampler.sample()
-                if next != usage {
-                    usage = next
-                    if let down = next.networkReceivedKBps, let up = next.networkSentKBps {
-                        networkTrail.append((down, up))
-                        if networkTrail.count > 12 { networkTrail.removeFirst(networkTrail.count - 12) }
-                    }
+                guard next != usage else { continue }
+                usage = next
+                if let down = next.networkReceivedKBps, let up = next.networkSentKBps {
+                    networkTrail.append((down, up))
+                    if networkTrail.count > 12 { networkTrail.removeFirst(networkTrail.count - 12) }
                 }
             }
         }
@@ -110,99 +118,68 @@ struct OverviewModules: View {
 
     // MARK: Modules
 
-    private var processorModule: some View {
-        MetricModuleCard(
-            icon: "cpu",
-            iconTint: .macFanSecondary,
-            label: LocalizedCopy.text("Processor Load"),
-            value: usage.map { String(format: "%.1f", $0.cpuTotalPercent) } ?? "—",
-            unit: "%",
-            sub: usage.map { LocalizedCopy.format("%d cores active", $0.perCorePercent.count) } ?? LocalizedCopy.text("Sampling…"),
-            badge: usage.map { $0.thermalStateRaw == 0 ? LocalizedCopy.text("Nominal") : $0.thermalStateTitle } ?? "…",
-            badgeTone: (usage?.thermalStateRaw ?? 0) >= 2 ? .warn : .ok,
-            visualization: {
-                MiniBars(values: (usage?.perCorePercent ?? []).prefix(12).map { $0 / 100 })
-            },
-            action: onSelectAction(for: .processorLoad)
+    private func card<Visualization: View>(
+        _ module: SensorModule,
+        badge: String,
+        tone: ModuleBadgeTone = .neutral,
+        @ViewBuilder visualization: @escaping () -> Visualization
+    ) -> some View {
+        let quantity = module.quantity(in: usage)
+        return MetricModuleCard(
+            icon: module.icon,
+            label: module.title,
+            value: quantity?.value ?? "—",
+            unit: quantity.map { $0.unit == "%" ? $0.unit : " \($0.unit)" } ?? "",
+            sub: module.context(in: usage),
+            badge: badge,
+            badgeTone: tone,
+            visualization: visualization,
+            action: { onSelectModule(module) }
         )
+        .accessibilityIdentifier("module-\(module.rawValue)")
+    }
+
+    private var processorModule: some View {
+        card(
+            .processorLoad,
+            badge: usage?.thermalStateTitle ?? "…",
+            tone: (usage?.thermalStateRaw ?? 0) >= 2 ? .warn : .ok
+        ) {
+            MiniBars(values: (usage?.perCorePercent ?? []).prefix(12).map { $0 / 100 })
+        }
     }
 
     private var memoryModule: some View {
         let swap = usage?.swapUsedBytes ?? 0
-        return MetricModuleCard(
-            icon: "memorychip",
-            iconTint: .macFanSecondary,
-            label: LocalizedCopy.text("Memory"),
-            value: usage.map { String(format: "%.1f", $0.memoryPercent) } ?? "—",
-            unit: "%",
-            sub: usage.map { "\(SystemUsageView.gigabytes($0.memoryUsedBytes)) / \(SystemUsageView.gigabytes($0.memoryTotalBytes)) GB" } ?? LocalizedCopy.text("Sampling…"),
+        return card(
+            .memory,
             badge: swap > 0 ? LocalizedCopy.format("%d MB swap", Int(Double(swap) / 1_048_576)) : LocalizedCopy.text("No swap"),
-            badgeTone: swap > 0 ? .warn : .ok,
-            visualization: {
-                BlockGauge(fraction: (usage?.memoryPercent ?? 0) / 100, tint: .macFanCyan)
-            },
-            action: onSelectAction(for: .memory)
-        )
+            tone: swap > 0 ? .warn : .ok
+        ) {
+            BlockGauge(fraction: (usage?.memoryPercent ?? 0) / 100, tint: .macFanCyan)
+        }
     }
 
     private var networkModule: some View {
-        let down = usage?.networkReceivedKBps
-        let up = usage?.networkSentKBps
-        let total = (down ?? 0) + (up ?? 0)
-        return MetricModuleCard(
-            icon: "network",
-            iconTint: .macFanSecondary,
-            label: LocalizedCopy.text("Network Activity"),
-            value: down == nil ? "—" : formatRate(total),
-            unit: down == nil ? "" : " kb/s",
-            sub: down == nil ? LocalizedCopy.text("measuring…") : "↓ \(formatRate(down ?? 0)) · ↑ \(formatRate(up ?? 0)) kb/s",
-            badge: LocalizedCopy.text("All interfaces"),
-            badgeTone: .neutral,
-            visualization: {
-                MirrorBars(pairs: networkTrail)
-            },
-            action: onSelectAction(for: .network)
-        )
+        card(.network, badge: LocalizedCopy.text("All interfaces")) { MirrorBars(pairs: networkTrail) }
     }
 
     private var diskModule: some View {
-        let total = usage?.diskTotalBytes ?? 0
-        return MetricModuleCard(
-            icon: "internaldrive",
-            iconTint: .macFanSecondary,
-            label: LocalizedCopy.text("Disk"),
-            value: usage.map { total > 0 ? String(format: "%.1f", $0.diskPercent) : "—" } ?? "—",
-            unit: total > 0 ? "%" : "",
-            sub: usage.flatMap { total > 0 ? "\(SystemUsageView.gigabytes($0.diskUsedBytes)) / \(SystemUsageView.gigabytes(total)) GB" : nil } ?? LocalizedCopy.text("capacity unavailable"),
-            badge: FileManager.default.displayName(atPath: "/"),
-            badgeTone: .neutral,
-            visualization: {
-                BlockGauge(fraction: (usage?.diskPercent ?? 0) / 100, tint: .macFanVioletLight)
-            },
-            action: onSelectAction(for: .disk)
-        )
-    }
-
-    private func onSelectAction(for module: SensorModule) -> (() -> Void)? {
-        guard let onSelectModule else { return nil }
-        return { onSelectModule(module) }
-    }
-
-    private func formatRate(_ kbps: Double) -> String {
-        kbps >= 1_024 ? String(format: "%.1f M", kbps / 1_024) : "\(Int(kbps.rounded()))"
+        card(.disk, badge: FileManager.default.displayName(atPath: "/")) {
+            BlockGauge(fraction: (usage?.diskPercent ?? 0) / 100, tint: .macFanVioletLight)
+        }
     }
 }
 
 // MARK: - Module card shell
 
 enum ModuleBadgeTone {
-    case ok, warn, purple, neutral
+    case ok, warn, neutral
 
     var color: Color {
         switch self {
         case .ok: .macFanMint
         case .warn: .macFanAmberLight
-        case .purple: .macFanVioletLight
         case .neutral: .macFanSecondary
         }
     }
@@ -210,7 +187,6 @@ enum ModuleBadgeTone {
 
 struct MetricModuleCard<Viz: View>: View {
     let icon: String
-    let iconTint: Color
     let label: String
     let value: String
     let unit: String
@@ -218,14 +194,23 @@ struct MetricModuleCard<Viz: View>: View {
     let badge: String
     let badgeTone: ModuleBadgeTone
     @ViewBuilder let visualization: () -> Viz
-    var action: (() -> Void)? = nil
+    let action: () -> Void
 
     var body: some View {
-        let cardContent = VStack(alignment: .leading, spacing: 0) {
+        Button(action: action) {
+            content.contentShape(Rectangle())
+        }
+        .buttonStyle(MacFanPressableStyle())
+        .macFanHoverSpecial()
+        .help(LocalizedCopy.text("Open the live trend"))
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
                     .macFanCallout()
-                    .foregroundStyle(iconTint)
+                    .foregroundStyle(Color.macFanSecondary)
                 Text(label)
                     .macFanLabel(tracking: 0.4)
                     .foregroundStyle(Color.macFanSecondary)
@@ -276,24 +261,10 @@ struct MetricModuleCard<Viz: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
         .accessibilityValue("\(value)\(unit), \(sub), \(badge)")
-
-        if let action {
-            return AnyView(
-                Button(action: action) {
-                    cardContent
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(MacFanPressableStyle())
-                .macFanHoverSpecial()
-                .help(LocalizedCopy.text("Tap for detailed view and charts"))
-            )
-        } else {
-            return AnyView(cardContent)
-        }
     }
 }
 
-// MARK: - Mini visualizations (pure Canvas, no chart framework)
+// MARK: - Mini visualizations
 
 struct MiniBars: View {
     let values: [Double]
@@ -351,23 +322,23 @@ struct MirrorBars: View {
             guard !pairs.isEmpty else { return }
             let rates: [Double] = pairs.map { max($0.down, $0.up) }
             let peak: Double = max(rates.max() ?? 1, 1)
-            let gap: CGFloat = 2.4
+            let gap: CGFloat = 2
             let count = 12
-            let barWidth: CGFloat = (size.width - CGFloat(count - 1) * gap) / CGFloat(count)
+            let barWidth: CGFloat = 4
             let start = count - pairs.count
             for (offset, pair) in pairs.enumerated() {
                 let x: CGFloat = CGFloat(start + offset) * (barWidth + gap)
                 let downFraction: CGFloat = CGFloat(pair.down / peak)
                 let upFraction: CGFloat = CGFloat(pair.up / peak)
-                let downHeight: CGFloat = max(1.5, downFraction * (mid - 1))
-                let upHeight: CGFloat = max(1.5, upFraction * (mid - 1))
+                let downHeight: CGFloat = max(2, (downFraction * (mid - 2) / 2).rounded() * 2)
+                let upHeight: CGFloat = max(2, (upFraction * (mid - 2) / 2).rounded() * 2)
                 let downRect = CGRect(x: x, y: mid - downHeight, width: barWidth, height: downHeight)
-                let upRect = CGRect(x: x, y: mid + 1, width: barWidth, height: upHeight)
+                let upRect = CGRect(x: x, y: mid + 2, width: barWidth, height: upHeight)
                 context.fill(Path(downRect), with: .color(Color.macFanCyan))
                 context.fill(Path(upRect), with: .color(Color.macFanBlue))
             }
         }
-        .frame(width: 76, height: 44)
+        .frame(width: 70, height: 44)
         .accessibilityHidden(true)
     }
 }

@@ -123,6 +123,27 @@ final class MacFanUITests: XCTestCase {
         app.terminate()
     }
 
+    func testEveryLiveMetricOpensItsOwnTrend() {
+        let app = launchApp(scenario: "build")
+        let page = app.scrollViews["dashboard-page"]
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        app.activate()
+        for module in ["processor", "memory", "network", "disk"] {
+            let card = app.buttons["module-\(module)"]
+            XCTAssertTrue(card.waitForExistence(timeout: 5), module)
+            for _ in 0..<8 where !card.isHittable { page.scroll(byDeltaX: 0, deltaY: -120) }
+            card.click()
+            let back = app.buttons["live-module-back"]
+            XCTAssertTrue(back.waitForExistence(timeout: 3), module)
+            // The trend needs a few two-second samples.
+            _ = app.staticTexts["never"].waitForExistence(timeout: module == "disk" ? 0.5 : 5)
+            capture(app.windows.firstMatch, "live-\(module)")
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(card.waitForExistence(timeout: 3), "\(module): Escape should return to the cards")
+        }
+        app.terminate()
+    }
+
     // MARK: - Every state, for review
 
     func testPopoverInEveryState() {

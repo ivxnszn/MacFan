@@ -49,6 +49,11 @@ struct SystemUsage: Sendable, Equatable {
     var networkReceivedKBps: Double?
     var networkSentKBps: Double?
 
+    var networkTotalKBps: Double? {
+        guard let networkReceivedKBps, let networkSentKBps else { return nil }
+        return networkReceivedKBps + networkSentKBps
+    }
+
     var memoryPercent: Double {
         memoryTotalBytes == 0 ? 0 : Double(memoryUsedBytes) / Double(memoryTotalBytes) * 100
     }

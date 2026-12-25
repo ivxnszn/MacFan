@@ -637,13 +637,13 @@ struct OverviewContextStrip: View, Equatable {
                         ? "\(specs.cpuPCores)P+\(specs.cpuECores)E"
                         : "\(specs.physicalCores)P/\(specs.logicalCores)L"
                     Statlet(value: cLabel, label: LocalizedCopy.text("cores"), icon: "cpu")
-                    Statlet(value: "\(specs.memoryGB) GB", label: LocalizedCopy.text("RAM"), icon: "memorychip")
+                    Statlet(value: "\(specs.memoryGB) \(LocalizedCopy.text("GB"))", label: LocalizedCopy.text("RAM"), icon: "memorychip")
                     if let gc = specs.gpuCores, gc > 0 {
                         Statlet(value: "\(gc)c", label: LocalizedCopy.text("GPU"), icon: "rectangle.3.group")
                     }
                     if let mhz = specs.maxCPUMHz, mhz > 500 {
                         let ghz = Double(mhz) / 1000.0
-                        let f = ghz >= 4 ? String(format: "%.0f", ghz) : String(format: "%.1f", ghz)
+                        let f = Readout.decimal(ghz)
                         Statlet(value: "\(f) GHz", label: LocalizedCopy.text("max"), icon: "gauge")
                     }
                 }

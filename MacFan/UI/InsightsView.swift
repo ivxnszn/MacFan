@@ -6,7 +6,6 @@ struct InsightsView: View {
     @EnvironmentObject private var session: AppSession
     @EnvironmentObject private var thermal: ThermalLiveState
     @EnvironmentObject private var control: ControlLiveState
-    @EnvironmentObject private var coder: CoderLiveState
     private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @State private var insights: [Insight] = []
@@ -174,7 +173,6 @@ private struct ThermalBriefCard: View {
     private var coolPct: Double { InsightsEngine.coolFraction(history: history) }
 
     private var recommendation: (icon: String, text: String, tint: Color)? {
-        let corr = responseInfo
         if hotSeconds > 600 {
             return ("exclamationmark.triangle", LocalizedCopy.text("High exposure: enable Smart Boost or check airflow for sustained loads."), .macFanCoral)
         } else if InsightsEngine.responseNeedsAttention(history: history, hardwareMaximumRPM: hardwareMaximumRPM) {

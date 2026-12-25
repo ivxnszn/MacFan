@@ -11,7 +11,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     // tell us whether the SwiftUI hierarchy is attached.
     private var isContentAttached = false
     private let router = DashboardRouter()
-    static let windowIdentifier = NSUserInterfaceItemIdentifier("macfan.dashboard")
+    nonisolated static let windowIdentifier = NSUserInterfaceItemIdentifier("macfan.dashboard")
 
     init(model: AppModel, settings: AppSettings) {
         self.model = model
@@ -317,25 +317,12 @@ struct DashboardView: View {
 
             if settings.showDashboardLiveModules {
                 if let module = selectedLiveModule {
-                    // Dedicated page feel: stronger visual container + hide competing glance elements while open
-                    VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
-                        LiveModuleDetailPage(
-                            module: module,
-                            snapshot: thermal.snapshot,
-                            history: thermal.history,
-                            usage: systemSession.usage,
-                            isActive: thermal.isDashboardVisible,
-                            temperatureUnit: settings.temperatureUnit,
-                            onClose: { selectedLiveModule = nil },
-                            onRevealSample: { sample in
-                                selectedSample = sample
-                                selectedLiveModule = nil
-                            }
-                        )
-                    }
-                    .padding(12)
-                    .background(Color.macFanSurface.opacity(0.6), in: PixelRect(MacFanMetrics.radiusL))
-                    .overlay(PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+                    LiveModuleDetailPage(
+                        module: module,
+                        initialUsage: systemSession.usage,
+                        isActive: thermal.isDashboardVisible,
+                        onClose: { selectedLiveModule = nil }
+                    )
                     .transition(reduceMotion ? .identity : .opacity)
                 } else {
                     OverviewModules(isActive: thermal.isDashboardVisible, onSelectModule: { module in
@@ -1230,7 +1217,7 @@ private struct BatteryWorkspace: View, Equatable {
     private var signedWattsText: String {
         guard let watts = battery.signedWatts else { return "—" }
         if abs(watts) < 0.05 { return "0.0 W" }
-        return String(format: "%@%.1f W", watts > 0 ? "+" : "−", abs(watts))
+        return "\(watts > 0 ? "+" : "−")\(Readout.watts(abs(watts)))"
     }
     private var flowDetail: String {
         switch battery.flowState {
@@ -1260,8 +1247,8 @@ private struct BatteryWorkspace: View, Equatable {
         if temp >= 35 { return .macFanAmberLight }
         return .macFanCyan
     }
-    private var currentText: String { battery.currentMilliamps.map { String(format: "%.0f mA", abs($0)) } ?? "—" }
-    private var voltageText: String { battery.voltageMillivolts.map { String(format: "%.2f V", $0 / 1_000) } ?? "—" }
+    private var currentText: String { battery.currentMilliamps.map { "\(Readout.decimal(abs($0), digits: 0)) mA" } ?? "—" }
+    private var voltageText: String { battery.voltageMillivolts.map { "\(Readout.decimal($0 / 1_000, digits: 2)) V" } ?? "—" }
     private var adapterText: String {
         if let watts = battery.adapterWatts { return LocalizedCopy.format("%d W rating", Int(watts.rounded())) }
         switch battery.onExternalPower {
@@ -1276,13 +1263,13 @@ private struct BatteryWorkspace: View, Equatable {
     }
     private var sessionChange: String {
         guard let first = history.first?.percent, let last = history.last?.percent else { return "—" }
-        return String(format: "%+.1f%%", last - first)
+        return "\(Readout.signed(last - first))%"
     }
     private var sessionRate: String {
         guard let first = history.first, let last = history.last else { return LocalizedCopy.text("Stabilizing") }
         let elapsed = last.timestamp.timeIntervalSince(first.timestamp)
         guard elapsed >= 600 else { return LocalizedCopy.text("Stabilizing") }
-        return String(format: "%+.1f%%/h", (last.percent - first.percent) / elapsed * 3_600)
+        return "\(Readout.signed((last.percent - first.percent) / elapsed * 3_600))%/h"
     }
     private var sessionMinimumTemperature: String { history.compactMap(\.temperatureCelsius).min().map { temperatureUnit.degreesWithUnit($0) } ?? "—" }
     private var sessionMaximumTemperature: String { history.compactMap(\.temperatureCelsius).max().map { temperatureUnit.degreesWithUnit($0) } ?? "—" }

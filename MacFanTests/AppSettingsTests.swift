@@ -16,7 +16,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.menuBarFormat, .temperatureAndMode)
         XCTAssertFalse(settings.launchAtLogin)
         XCTAssertTrue(settings.showPopoverFanBank)
-        XCTAssertTrue(settings.showPopoverTimeline)
+        XCTAssertFalse(settings.showPopoverTimeline)
         XCTAssertFalse(settings.alertsEnabled)
         XCTAssertEqual(settings.alertThresholdCelsius, 85)
         XCTAssertEqual(settings.language, .system)
@@ -27,14 +27,14 @@ final class AppSettingsTests: XCTestCase {
         let first = AppSettings(defaults: defaults, readsLoginItemStatus: false)
         first.temperatureUnit = .fahrenheit
         first.menuBarFormat = .temperatureAndRPM
-        first.showPopoverTimeline = false
+        first.showPopoverTimeline = true
         first.alertsEnabled = true
         first.alertThresholdCelsius = 90
 
         let second = AppSettings(defaults: defaults, readsLoginItemStatus: false)
         XCTAssertEqual(second.temperatureUnit, .fahrenheit)
         XCTAssertEqual(second.menuBarFormat, .temperatureAndRPM)
-        XCTAssertFalse(second.showPopoverTimeline)
+        XCTAssertTrue(second.showPopoverTimeline)
         XCTAssertTrue(second.alertsEnabled)
         XCTAssertEqual(second.alertThresholdCelsius, 90)
     }

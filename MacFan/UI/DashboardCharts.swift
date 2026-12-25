@@ -825,7 +825,7 @@ struct ThermalCanvas: View {
                 ?? LocalizedCopy.text("fans on Auto")
             let deltaColor: Color = delta > 0.3 ? .macFanCoral : (delta < -0.3 ? .macFanSky : .macFanMuted)
             detailText = context.resolve(
-                Text(LocalizedCopy.format("%@° since previous  ·  %@", String(format: "%+.1f", displayDelta), target))
+                Text(LocalizedCopy.format("%@° since previous  ·  %@", Readout.signed(displayDelta), target))
                     .font(.macFanChartTick)
                     .foregroundStyle(deltaColor)
             )
@@ -1066,7 +1066,7 @@ struct RPMCanvas: View {
             line.addLine(to: CGPoint(x: plot.maxX, y: yy))
             context.stroke(line, with: .color(Color.white.opacity(index == 0 ? 0.11 : 0.05)), lineWidth: 1)
             let label = rpmValue >= 1_000
-                ? String(format: "%.1fk", rpmValue / 1_000).replacingOccurrences(of: ".0k", with: "k")
+                ? "\(Readout.decimal(rpmValue / 1_000, digits: rpmValue.truncatingRemainder(dividingBy: 1_000) == 0 ? 0 : 1))k"
                 : "\(Int(rpmValue.rounded()))"
             context.draw(
                 Text(label).font(.macFanChartAxis).foregroundStyle(Color.macFanMuted.opacity(0.92)),

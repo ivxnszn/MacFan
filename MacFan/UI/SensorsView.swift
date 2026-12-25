@@ -92,8 +92,6 @@ enum SensorSort: String, CaseIterable, Identifiable {
 struct SensorsView: View {
     @EnvironmentObject private var appSession: AppSession
     @EnvironmentObject private var thermal: ThermalLiveState
-    @EnvironmentObject private var control: ControlLiveState
-    @EnvironmentObject private var coder: CoderLiveState
     private var model: AppModel { appSession.model }
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

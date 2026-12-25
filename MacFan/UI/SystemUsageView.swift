@@ -6,6 +6,8 @@ struct SystemUsagePoint: Identifiable, Equatable {
     let cpu: Double
     let memory: Double
     let gpu: Double?
+    /// Download and upload together, in KB/s.
+    let network: Double?
     var id: Date { timestamp }
 }
 
@@ -90,7 +92,13 @@ final class SystemUsageViewModel: ObservableObject {
         var gpuSpark = presentation.gpuSpark
         var batterySpark = presentation.batterySpark
         var batteryHistory = presentation.batteryHistory
-        let point = SystemUsagePoint(timestamp: .now, cpu: next.cpuTotalPercent, memory: next.memoryPercent, gpu: next.gpuPercent)
+        let point = SystemUsagePoint(
+            timestamp: .now,
+            cpu: next.cpuTotalPercent,
+            memory: next.memoryPercent,
+            gpu: next.gpuPercent,
+            network: next.networkTotalKBps
+        )
         history.append(point)
         if history.count > 90 { history.removeFirst(history.count - 90) }
         cpuSpark.append(next.cpuTotalPercent)
@@ -155,21 +163,6 @@ final class SystemUsageViewModel: ObservableObject {
             && bucket(lhs.networkReceivedKBps ?? -1, step: 1) == bucket(rhs.networkReceivedKBps ?? -1, step: 1)
             && bucket(lhs.networkSentKBps ?? -1, step: 1) == bucket(rhs.networkSentKBps ?? -1, step: 1)
             && Int(lhs.uptime / 60) == Int(rhs.uptime / 60)
-    }
-}
-
-private enum SystemChartMetric: String, CaseIterable, Identifiable {
-    case cpu = "CPU"
-    case memory = "Memory"
-    case gpu = "GPU"
-    var id: String { rawValue }
-    var title: String { LocalizedCopy.text(rawValue) }
-    var color: Color {
-        switch self {
-        case .cpu: .macFanBlue
-        case .memory: .macFanCyan
-        case .gpu: .macFanVioletLight
-        }
     }
 }
 
@@ -260,7 +253,7 @@ struct SystemUsageView: View {
                 icon: "memorychip",
                 value: usage.map { "\(Int($0.memoryPercent.rounded()))" } ?? "—",
                 unit: "%",
-                detail: usage.map { LocalizedCopy.format("%@ of %@", Self.bytes($0.memoryUsedBytes), Self.bytes($0.memoryTotalBytes)) } ?? LocalizedCopy.text("Sampling…"),
+                detail: usage.map { LocalizedCopy.format("%@ of %@", Readout.bytes($0.memoryUsedBytes).text, Readout.bytes($0.memoryTotalBytes).text) } ?? LocalizedCopy.text("Sampling…"),
                 fraction: (usage?.memoryPercent ?? 0) / 100,
                 color: .macFanCyan,
                 sparkValues: viewModel.memorySpark,
@@ -312,8 +305,8 @@ struct SystemUsageView: View {
             SecondarySystemCard(
                 title: LocalizedCopy.text("Network"),
                 icon: "network",
-                primary: Self.rate((usage?.networkReceivedKBps ?? 0) + (usage?.networkSentKBps ?? 0)),
-                detail: "↓ \(Self.rate(usage?.networkReceivedKBps ?? 0)) · ↑ \(Self.rate(usage?.networkSentKBps ?? 0))",
+                primary: Readout.rate(kilobytesPerSecond: usage?.networkTotalKBps ?? 0).text,
+                detail: "↓ \(Readout.rate(kilobytesPerSecond: usage?.networkReceivedKBps ?? 0).text) · ↑ \(Readout.rate(kilobytesPerSecond: usage?.networkSentKBps ?? 0).text)",
                 color: .macFanBlue
             )
             SystemBatteryLink(
@@ -326,7 +319,7 @@ struct SystemUsageView: View {
                 title: LocalizedCopy.text("Storage"),
                 icon: "internaldrive",
                 primary: usage.map { $0.diskTotalBytes > 0 ? LocalizedCopy.format("%d%% used", Int($0.diskPercent.rounded())) : LocalizedCopy.text("Unavailable") } ?? LocalizedCopy.text("Sampling…"),
-                detail: usage.map { LocalizedCopy.format("%@ of %@", Self.bytes($0.diskUsedBytes), Self.bytes($0.diskTotalBytes)) } ?? LocalizedCopy.text("Reading capacity…"),
+                detail: usage.map { LocalizedCopy.format("%@ of %@", Readout.bytes($0.diskUsedBytes).text, Readout.bytes($0.diskTotalBytes).text) } ?? LocalizedCopy.text("Reading capacity…"),
                 color: .macFanIndigo
             )
         }
@@ -357,18 +350,18 @@ struct SystemUsageView: View {
             if showsTechnicalDetails, let usage {
                 Divider().overlay(Color.white.opacity(0.05))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 12)], alignment: .leading, spacing: 10) {
-                    technicalMetric(LocalizedCopy.text("Load average"), String(format: "%.2f", usage.loadAverage))
-                    technicalMetric(LocalizedCopy.text("Swap used"), Self.bytes(usage.swapUsedBytes))
-                    technicalMetric(LocalizedCopy.text("Memory used"), Self.bytes(usage.memoryUsedBytes))
-                    technicalMetric(LocalizedCopy.text("Disk used"), Self.bytes(usage.diskUsedBytes))
-                    technicalMetric(LocalizedCopy.text("Download"), Self.rate(usage.networkReceivedKBps ?? 0))
-                    technicalMetric(LocalizedCopy.text("Upload"), Self.rate(usage.networkSentKBps ?? 0))
+                    technicalMetric(LocalizedCopy.text("Load average"), Readout.decimal(usage.loadAverage, digits: 2))
+                    technicalMetric(LocalizedCopy.text("Swap used"), Readout.bytes(usage.swapUsedBytes).text)
+                    technicalMetric(LocalizedCopy.text("Memory used"), Readout.bytes(usage.memoryUsedBytes).text)
+                    technicalMetric(LocalizedCopy.text("Disk used"), Readout.bytes(usage.diskUsedBytes).text)
+                    technicalMetric(LocalizedCopy.text("Download"), Readout.rate(kilobytesPerSecond: usage.networkReceivedKBps ?? 0).text)
+                    technicalMetric(LocalizedCopy.text("Upload"), Readout.rate(kilobytesPerSecond: usage.networkSentKBps ?? 0).text)
                     technicalMetric(LocalizedCopy.text("Uptime"), Self.uptimeText(usage.uptime))
                     technicalMetric(LocalizedCopy.text("Thermal state"), usage.thermalStateTitle)
                     if let bp = usage.batteryPercent { technicalMetric(LocalizedCopy.text("Battery level"), "\(Int(bp.rounded()))%") }
-                    if let bw = usage.batteryWatts { technicalMetric(LocalizedCopy.text("Battery power"), String(format: "%.1f W", bw)) }
+                    if let bw = usage.batteryWatts { technicalMetric(LocalizedCopy.text("Battery power"), Readout.watts(bw)) }
                     if let bc = usage.batteryCurrentMA { technicalMetric(LocalizedCopy.text("Current"), "\(Int(bc.rounded())) mA") }
-                    if let bv = usage.batteryVoltageMV { technicalMetric(LocalizedCopy.text("Voltage"), String(format: "%.2f V", bv / 1000)) }
+                    if let bv = usage.batteryVoltageMV { technicalMetric(LocalizedCopy.text("Voltage"), "\(Readout.decimal(bv / 1_000, digits: 2)) V") }
                     if let bh = usage.batteryHealthPercent { technicalMetric(LocalizedCopy.text("Battery health"), "\(Int(bh.rounded()))%") }
                     if let bc = usage.batteryCycleCount { technicalMetric(LocalizedCopy.text("Battery cycles"), "\(bc)") }
                     if let ba = usage.batteryAdapterWatts { technicalMetric(LocalizedCopy.text("Adapter power"), "\(Int(ba)) W") }
@@ -409,27 +402,6 @@ struct SystemUsageView: View {
         case 1: .macFanAmberLight
         default: .macFanMint
         }
-    }
-
-    private static let byteFormatter: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useMB, .useGB, .useTB]
-        formatter.countStyle = .memory
-        formatter.includesUnit = true
-        return formatter
-    }()
-
-    static func bytes(_ bytes: UInt64) -> String {
-        byteFormatter.string(fromByteCount: Int64(clamping: bytes))
-    }
-
-    static func rate(_ kilobytesPerSecond: Double) -> String {
-        if kilobytesPerSecond >= 1_024 { return String(format: "%.1f MB/s", kilobytesPerSecond / 1_024) }
-        return "\(Int(max(0, kilobytesPerSecond).rounded())) KB/s"
-    }
-
-    static func gigabytes(_ bytes: UInt64) -> String {
-        String(format: "%.1f", Double(bytes) / 1_073_741_824)
     }
 
     static func uptimeText(_ uptime: TimeInterval) -> String {
@@ -571,7 +543,7 @@ private struct SystemBatteryLink: View {
     private var flowText: String {
         guard let signedWatts else { return flowState.title }
         if abs(signedWatts) < 0.05 { return flowState.title }
-        return String(format: "%@ · %@%.1f W", flowState.title, signedWatts > 0 ? "+" : "−", abs(signedWatts))
+        return "\(flowState.title) · \(signedWatts > 0 ? "+" : "−")\(Readout.watts(abs(signedWatts)))"
     }
 
     private var batterySymbol: String {
@@ -615,204 +587,6 @@ private struct SystemBatteryLink: View {
     }
 }
 
-private struct SystemChartDatum: Equatable {
-    let timestamp: Date
-    let value: Double
-}
-
-private struct SystemChartPresentation: Equatable {
-    let values: [SystemChartDatum]
-    let start: Date
-    let end: Date
-    let gapThreshold: TimeInterval
-    let hoverTolerance: TimeInterval
-
-    static func make(points: [SystemUsagePoint], metric: SystemChartMetric) -> Self? {
-        let values = points.compactMap { point -> SystemChartDatum? in
-            switch metric {
-            case .cpu: SystemChartDatum(timestamp: point.timestamp, value: point.cpu)
-            case .memory: SystemChartDatum(timestamp: point.timestamp, value: point.memory)
-            case .gpu: point.gpu.map { SystemChartDatum(timestamp: point.timestamp, value: $0) }
-            }
-        }
-        guard let first = values.first?.timestamp, let last = values.last?.timestamp else { return nil }
-        return Self(
-            values: values,
-            start: first,
-            end: max(last, first.addingTimeInterval(1)),
-            gapThreshold: 10,
-            hoverTolerance: 4.5
-        )
-    }
-}
-
-private struct SystemSessionChart: View {
-    let points: [SystemUsagePoint]
-    let metric: SystemChartMetric
-    private let data: SystemChartPresentation?
-    @State private var inspectedDate: Date?
-
-    init(points: [SystemUsagePoint], metric: SystemChartMetric) {
-        self.points = points
-        self.metric = metric
-        data = .make(points: points, metric: metric)
-    }
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            SystemSessionLines(data: data, color: metric.color)
-                .equatable()
-            if let data {
-                SystemSessionCrosshair(data: data, date: inspectedDate, color: metric.color)
-                GeometryReader { proxy in
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onContinuousHover { phase in
-                            switch phase {
-                            case .ended:
-                                inspectedDate = nil
-                            case .active(let point):
-                                updateInspection(x: point.x, width: proxy.size.width, data: data)
-                            }
-                        }
-                }
-                if let inspectedDate,
-                   let value = nearestSystemPoint(to: inspectedDate, in: data.values, tolerance: data.hoverTolerance) {
-                    Text("\(value.timestamp.formatted(date: .omitted, time: .shortened)) · \(Int(value.value.rounded()))%")
-                        .macFanInspectionPill()
-                        .foregroundStyle(Color.macFanPrimary)
-                        .padding(7)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-        }
-        .background(Color.black.opacity(0.07), in: PixelRect(10))
-        .clipShape(PixelRect(10))
-        .animation(MacFanMetrics.springFast, value: inspectedDate != nil)
-        .focusable()
-        .focusEffectDisabled()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(LocalizedCopy.format("%@ session chart", metric.title))
-        .accessibilityValue(data?.values.last.map { LocalizedCopy.format("Current %d percent", Int($0.value.rounded())) } ?? LocalizedCopy.text("Collecting"))
-        .accessibilityAdjustableAction { direction in stepInspection(direction, data: data) }
-        .onChange(of: metric) { _, _ in inspectedDate = nil }
-    }
-
-    private func updateInspection(x: CGFloat, width: CGFloat, data: SystemChartPresentation) {
-        let plotWidth = max(width - 44, 1)
-        let fraction = min(max((x - 34) / plotWidth, 0), 1)
-        let proposed = data.start.addingTimeInterval(data.end.timeIntervalSince(data.start) * Double(fraction))
-        let next = nearestSystemPoint(to: proposed, in: data.values, tolerance: data.hoverTolerance)?.timestamp
-        if next != inspectedDate { inspectedDate = next }
-    }
-
-    private func stepInspection(_ direction: AccessibilityAdjustmentDirection, data: SystemChartPresentation?) {
-        guard let data, !data.values.isEmpty else { return }
-        let current = inspectedDate.flatMap { date in
-            data.values.indices.min {
-                abs(data.values[$0].timestamp.timeIntervalSince(date)) < abs(data.values[$1].timestamp.timeIntervalSince(date))
-            }
-        } ?? (direction == .increment ? -1 : data.values.count)
-        let offset = direction == .increment ? 1 : -1
-        inspectedDate = data.values[min(max(current + offset, 0), data.values.count - 1)].timestamp
-    }
-}
-
-private struct SystemSessionLines: View, Equatable {
-    let data: SystemChartPresentation?
-    let color: Color
-
-    var body: some View {
-        Canvas(rendersAsynchronously: true) { context, size in
-            let plot = CGRect(x: 34, y: 8, width: max(size.width - 44, 1), height: max(size.height - 28, 1))
-            for value in [0, 25, 50, 75, 100] {
-                let y = plot.maxY - CGFloat(value) / 100 * plot.height
-                var grid = Path()
-                grid.move(to: CGPoint(x: plot.minX, y: y))
-                grid.addLine(to: CGPoint(x: plot.maxX, y: y))
-                context.stroke(grid, with: .color(Color.white.opacity(value == 0 ? 0.085 : 0.04)), lineWidth: 0.5)
-                if value == 0 || value == 50 || value == 100 {
-                    context.draw(Text("\(value)%").font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX - 6, y: y), anchor: .trailing)
-                }
-            }
-            guard let data, data.values.count > 1 else {
-                context.draw(Text(LocalizedCopy.text("Collecting session activity…")).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.midX, y: plot.midY))
-                return
-            }
-
-            let span = max(data.end.timeIntervalSince(data.start), 1)
-            func coordinate(_ datum: SystemChartDatum) -> CGPoint {
-                CGPoint(
-                    x: plot.minX + CGFloat(datum.timestamp.timeIntervalSince(data.start) / span) * plot.width,
-                    y: plot.maxY - CGFloat(min(max(datum.value, 0), 100) / 100) * plot.height
-                )
-            }
-
-            var segments: [[CGPoint]] = []
-            var current: [CGPoint] = []
-            var previousTimestamp: Date?
-            for datum in data.values {
-                if let previousTimestamp, datum.timestamp.timeIntervalSince(previousTimestamp) > data.gapThreshold {
-                    if !current.isEmpty { segments.append(current) }
-                    current = []
-                }
-                current.append(coordinate(datum))
-                previousTimestamp = datum.timestamp
-            }
-            if !current.isEmpty { segments.append(current) }
-
-            for segment in segments {
-                context.fill(.pixelArea(segment, to: plot.maxY), with: .color(color.opacity(0.1)))
-                context.fill(.pixelLine(segment), with: .color(color))
-            }
-
-            context.draw(Text(data.start.formatted(date: .omitted, time: .shortened)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX, y: plot.maxY + 16), anchor: .leading)
-            context.draw(Text(LocalizedCopy.text("Now")).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.maxX, y: plot.maxY + 16), anchor: .trailing)
-        }
-    }
-}
-
-private struct SystemSessionCrosshair: View {
-    let data: SystemChartPresentation
-    let date: Date?
-    let color: Color
-
-    var body: some View {
-        Canvas { context, size in
-            guard let date,
-                  let datum = nearestSystemPoint(to: date, in: data.values, tolerance: data.hoverTolerance) else { return }
-            let plot = CGRect(x: 34, y: 8, width: max(size.width - 44, 1), height: max(size.height - 28, 1))
-            let span = max(data.end.timeIntervalSince(data.start), 1)
-            let x = plot.minX + CGFloat(datum.timestamp.timeIntervalSince(data.start) / span) * plot.width
-            let y = plot.maxY - CGFloat(min(max(datum.value, 0), 100) / 100) * plot.height
-            var rule = Path()
-            rule.move(to: CGPoint(x: x, y: plot.minY))
-            rule.addLine(to: CGPoint(x: x, y: plot.maxY))
-            context.stroke(rule, with: .color(Color.macFanPrimary.opacity(0.3)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
-            context.fill(.pixelDot(at: CGPoint(x: x, y: y), size: 8), with: .color(color))
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-private func nearestSystemPoint(
-    to date: Date,
-    in points: [SystemChartDatum],
-    tolerance: TimeInterval
-) -> SystemChartDatum? {
-    guard !points.isEmpty else { return nil }
-    var lower = 0
-    var upper = points.count
-    while lower < upper {
-        let middle = (lower + upper) / 2
-        if points[middle].timestamp < date { lower = middle + 1 } else { upper = middle }
-    }
-    let nearest = [lower - 1, lower]
-        .filter { points.indices.contains($0) }
-        .min { abs(points[$0].timestamp.timeIntervalSince(date)) < abs(points[$1].timestamp.timeIntervalSince(date)) }
-        .map { points[$0] }
-    return nearest.flatMap { abs($0.timestamp.timeIntervalSince(date)) <= tolerance ? $0 : nil }
-}
 struct SpecsTeaserCard: View, Equatable {
     private let specs = fetchMacSpecs()
 
@@ -852,7 +626,7 @@ struct SpecsTeaserCard: View, Equatable {
                         Image(systemName: "memorychip")
                             .macFanCaption()
                             .foregroundStyle(Color.macFanCyan)
-                        Text("\(specs.memoryGB) GB")
+                        Text("\(specs.memoryGB) \(LocalizedCopy.text("GB"))")
                             .macFanNumber(11, weight: .semibold)
                             .foregroundStyle(Color.macFanPrimary)
                     }
@@ -872,7 +646,7 @@ struct SpecsTeaserCard: View, Equatable {
                                 .macFanCaption()
                                 .foregroundStyle(Color.macFanVioletLight)
                             let ghz = Double(mhz) / 1000.0
-                            let f = ghz >= 4 ? String(format: "%.0f", ghz) : String(format: "%.1f", ghz)
+                            let f = Readout.decimal(ghz)
                             Text("\(f) GHz")
                                 .macFanNumber(11, weight: .semibold)
                                 .foregroundStyle(Color.macFanPrimary)
@@ -883,7 +657,7 @@ struct SpecsTeaserCard: View, Equatable {
                             Image(systemName: "square.stack.3d.up")
                                 .macFanCaption()
                                 .foregroundStyle(Color.macFanVioletLight)
-                            Text("L2 \(cacheMB) MB")
+                            Text("L2 \(cacheMB) \(LocalizedCopy.text("MB"))")
                                 .macFanNumber(11, weight: .semibold)
                                 .foregroundStyle(Color.macFanPrimary)
                         }

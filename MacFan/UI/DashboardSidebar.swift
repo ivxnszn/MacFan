@@ -7,7 +7,6 @@ struct DashboardSidebar: View {
     @EnvironmentObject private var session: AppSession
     @EnvironmentObject private var thermal: ThermalLiveState
     @EnvironmentObject private var control: ControlLiveState
-    @EnvironmentObject private var coder: CoderLiveState
     private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @Binding var selectedTab: DashboardTab

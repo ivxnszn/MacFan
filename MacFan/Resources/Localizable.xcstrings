@@ -193,22 +193,6 @@
         }
       }
     },
-    "%@ trend with thermal context. Scrub to inspect.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ trend with thermal context. Scrub to inspect."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tendance %@ avec le contexte thermique. Faites glisser pour inspecter."
-          }
-        }
-      }
-    },
     "%@ uses %d%% of the power.": {
       "localizations": {
         "en": {
@@ -285,22 +269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %d processus"
-          }
-        }
-      }
-    },
-    "%@ · %d%% total": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · %d%% total"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · %d %% au total"
           }
         }
       }
@@ -509,38 +477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d W nominaux"
-          }
-        }
-      }
-    },
-    "%d active": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d active"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d actives"
-          }
-        }
-      }
-    },
-    "%d cores": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d cores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d cœurs"
           }
         }
       }
@@ -1293,22 +1229,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter au graphique de comparaison"
-          }
-        }
-      }
-    },
-    "Additional insight": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Additional insight"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Constat supplémentaire"
           }
         }
       }
@@ -2209,6 +2129,22 @@
         }
       }
     },
+    "CAPACITY": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CAPACITY"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CAPACITÉ"
+          }
+        }
+      }
+    },
     "CHART": {
       "localizations": {
         "en": {
@@ -2397,22 +2333,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thermique CPU"
-          }
-        }
-      }
-    },
-    "CURRENT": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CURRENT"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ACTUEL"
           }
         }
       }
@@ -2829,22 +2749,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collecte de l’historique"
-          }
-        }
-      }
-    },
-    "Collecting history…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collecting history…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collecte de l’historique…"
           }
         }
       }
@@ -3297,22 +3201,6 @@
         }
       }
     },
-    "Cores: %@%%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cores: %@%%"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cœurs : %@ %%"
-          }
-        }
-      }
-    },
     "Could not open the Apple SMC read-only client.": {
       "localizations": {
         "en": {
@@ -3357,22 +3245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actuel"
-          }
-        }
-      }
-    },
-    "Current %d percent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current %d percent"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actuel %d pour cent"
           }
         }
       }
@@ -3533,22 +3405,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tableau de bord"
-          }
-        }
-      }
-    },
-    "Data is live + history-aligned. No extrapolation across gaps.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data is live + history-aligned. No extrapolation across gaps."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les données sont en direct et alignées sur l’historique. Pas d’extrapolation dans les trous."
           }
         }
       }
@@ -3725,22 +3581,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disque utilisé"
-          }
-        }
-      }
-    },
-    "Disk utilization is capacity-focused. Activity (I/O) is not directly exposed here but can be inferred from other pressure signals.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disk utilization is capacity-focused. Activity (I/O) is not directly exposed here but can be inferred from other pressure signals."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’utilisation disque porte sur la capacité. L’activité (E/S) n’est pas exposée ici mais peut se déduire d’autres signaux de pression."
           }
         }
       }
@@ -4029,6 +3869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contrôleur de ventilateurs externe détecté (son service est présent)."
+          }
+        }
+      }
+    },
+    "FREE": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FREE"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LIBRE"
           }
         }
       }
@@ -4625,6 +4481,22 @@
         }
       }
     },
+    "GB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GB"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go"
+          }
+        }
+      }
+    },
     "GPU": {
       "localizations": {
         "en": {
@@ -4929,22 +4801,6 @@
         }
       }
     },
-    "High sustained load while temperature is elevated can indicate thermal throttling risk. Per-core distribution is visible in the mini bars above.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "High sustained load while temperature is elevated can indicate thermal throttling risk. Per-core distribution is visible in the mini bars above."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une charge élevée prolongée avec une température haute peut indiquer un risque de limitation thermique. La répartition par cœur est visible dans les mini-barres ci-dessus."
-          }
-        }
-      }
-    },
     "Highest recorded": {
       "localizations": {
         "en": {
@@ -5233,6 +5089,22 @@
         }
       }
     },
+    "KB/s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KB/s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ko/s"
+          }
+        }
+      }
+    },
     "Keep MacFan running locally and this brief will fill with observed peaks, cooling response, and control time.": {
       "localizations": {
         "en": {
@@ -5425,22 +5297,6 @@
         }
       }
     },
-    "LOAD": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LOAD"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CHARGE"
-          }
-        }
-      }
-    },
     "Lag %@ — consider Smart mode": {
       "localizations": {
         "en": {
@@ -5601,22 +5457,6 @@
         }
       }
     },
-    "Live": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Direct"
-          }
-        }
-      }
-    },
     "Live Apple SMC · %d sensors · %d fans": {
       "localizations": {
         "en": {
@@ -5761,22 +5601,6 @@
         }
       }
     },
-    "Load vs thermal context": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Load vs thermal context"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Charge et contexte thermique"
-          }
-        }
-      }
-    },
     "Local": {
       "localizations": {
         "en": {
@@ -5853,6 +5677,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "MAX"
+          }
+        }
+      }
+    },
+    "MB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MB"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mo"
+          }
+        }
+      }
+    },
+    "MB/s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MB/s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mo/s"
           }
         }
       }
@@ -6593,6 +6449,22 @@
         }
       }
     },
+    "Measured since you opened this page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measured since you opened this page."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesuré depuis l’ouverture de cette page."
+          }
+        }
+      }
+    },
     "Measuring…": {
       "localizations": {
         "en": {
@@ -6929,22 +6801,6 @@
         }
       }
     },
-    "Network bursts rarely drive thermals directly but heavy sustained traffic can keep the machine awake and warm.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Network bursts rarely drive thermals directly but heavy sustained traffic can keep the machine awake and warm."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les pics réseau chauffent rarement directement, mais un trafic soutenu peut garder la machine éveillée et tiède."
-          }
-        }
-      }
-    },
     "No CPU samples": {
       "localizations": {
         "en": {
@@ -7245,22 +7101,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas de swap"
-          }
-        }
-      }
-    },
-    "No swap pressure observed in current sample.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No swap pressure observed in current sample."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune pression de swap observée dans l’échantillon actuel."
           }
         }
       }
@@ -7681,6 +7521,22 @@
         }
       }
     },
+    "Open the live trend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the live trend"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la tendance en direct"
+          }
+        }
+      }
+    },
     "Opens Terminal with the local installer script. It builds and installs the narrow root helper that allows fan speed changes. Requires admin password once.": {
       "localizations": {
         "en": {
@@ -7905,22 +7761,6 @@
         }
       }
     },
-    "Pressure · %d%%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pressure · %d%%"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pression · %d %%"
-          }
-        }
-      }
-    },
     "Processor": {
       "localizations": {
         "en": {
@@ -7949,22 +7789,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Charge processeur"
-          }
-        }
-      }
-    },
-    "Processor Temperature": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Processor Temperature"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Température processeur"
           }
         }
       }
@@ -8593,22 +8417,6 @@
         }
       }
     },
-    "Reveal in main chart": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reveal in main chart"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Révéler sur le graphique principal"
-          }
-        }
-      }
-    },
     "Reveal on thermal chart": {
       "localizations": {
         "en": {
@@ -8669,22 +8477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maintenant"
-          }
-        }
-      }
-    },
-    "Root volume": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Root volume"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volume racine"
           }
         }
       }
@@ -8817,38 +8609,6 @@
         }
       }
     },
-    "STATUS": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "STATUS"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ÉTAT"
-          }
-        }
-      }
-    },
-    "SWAP": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SWAP"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SWAP"
-          }
-        }
-      }
-    },
     "Safety": {
       "localizations": {
         "en": {
@@ -8925,6 +8685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rechercher des capteurs ou des clés SMC"
+          }
+        }
+      }
+    },
+    "Select a card for its live trend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a card for its live trend"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sélectionnez une carte pour sa tendance en direct"
           }
         }
       }
@@ -9809,22 +9585,6 @@
         }
       }
     },
-    "Swap activity present — can correlate with sustained high temperature under memory pressure.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Swap activity present — can correlate with sustained high temperature under memory pressure."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activité de swap présente — peut coïncider avec une température élevée prolongée sous pression mémoire."
-          }
-        }
-      }
-    },
     "Swap used": {
       "localizations": {
         "en": {
@@ -9873,6 +9633,22 @@
         }
       }
     },
+    "TB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TB"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To"
+          }
+        }
+      }
+    },
     "THRESHOLD": {
       "localizations": {
         "en": {
@@ -9901,22 +9677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "TENDANCE"
-          }
-        }
-      }
-    },
-    "Tap for detailed view and charts": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap for detailed view and charts"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez pour le détail et les graphiques"
           }
         }
       }
@@ -9969,22 +9729,6 @@
         }
       }
     },
-    "Temp %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temp %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temp. %@"
-          }
-        }
-      }
-    },
     "Temperature": {
       "localizations": {
         "en": {
@@ -10029,22 +9773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Température et mode — 49° · Max"
-          }
-        }
-      }
-    },
-    "Temperature trend + context": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temperature trend + context"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tendance de température + contexte"
           }
         }
       }
@@ -11057,22 +10785,6 @@
         }
       }
     },
-    "This sensor drives the primary thermal history and Smart Boost decisions. Peaks here directly influence fan response and thermal bands.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This sensor drives the primary thermal history and Smart Boost decisions. Peaks here directly influence fan response and thermal bands."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce capteur pilote l’historique thermique principal et les décisions Smart Boost. Ses pics influencent directement la réponse des ventilateurs et les bandes thermiques."
-          }
-        }
-      }
-    },
     "Threshold": {
       "localizations": {
         "en": {
@@ -11165,22 +10877,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temps total enregistré à %@ ou plus ces 24 dernières heures."
-          }
-        }
-      }
-    },
-    "Trend over recent window": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trend over recent window"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tendance sur la fenêtre récente"
           }
         }
       }
@@ -11921,22 +11617,6 @@
         }
       }
     },
-    "collecting": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "collecting"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "collecte"
-          }
-        }
-      }
-    },
     "cooler": {
       "localizations": {
         "en": {
@@ -12113,22 +11793,6 @@
         }
       }
     },
-    "in range": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "in range"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dans la plage"
-          }
-        }
-      }
-    },
     "into the battery": {
       "localizations": {
         "en": {
@@ -12173,38 +11837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "garder mes genoux au frais"
-          }
-        }
-      }
-    },
-    "live total": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "live total"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "total en direct"
-          }
-        }
-      }
-    },
-    "live · aligned to thermal history": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "live · aligned to thermal history"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "direct · aligné sur l’historique thermique"
           }
         }
       }
@@ -12481,22 +12113,6 @@
         }
       }
     },
-    "of %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "of %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sur %@"
-          }
-        }
-      }
-    },
     "out of the battery": {
       "localizations": {
         "en": {
@@ -12525,22 +12141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "pic %@"
-          }
-        }
-      }
-    },
-    "scrub for concurrent context": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "scrub for concurrent context"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "parcourir pour le contexte simultané"
           }
         }
       }
@@ -12589,22 +12189,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "écart %@"
-          }
-        }
-      }
-    },
-    "tap for depth": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tap for depth"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "toucher pour le détail"
           }
         }
       }
@@ -12733,22 +12317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "· %d %% de santé"
-          }
-        }
-      }
-    },
-    "↓↑ combined": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↓↑ combined"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↓↑ combiné"
           }
         }
       }
