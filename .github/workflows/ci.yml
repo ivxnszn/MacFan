@@ -71,7 +71,11 @@ jobs:
           codesign -dvvv "$products/MacFan.app" 2>&1 | grep -E '^CDHash=[0-9a-f]{40}$'
           du -sh "$products/MacFan.app"
       - name: Processor and memory cost
+        env:
+          MAX_REST: 1
+          MAX_OPEN: 3
         run: |
+          set -o pipefail
           zsh Scripts/measure-footprint.sh build/DerivedData/Build/Products/Release/MacFan.app | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

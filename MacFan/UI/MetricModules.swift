@@ -108,7 +108,7 @@ struct OverviewModules: View {
             icon: module.icon,
             label: module.title,
             value: quantity?.value ?? "—",
-            unit: quantity.map { $0.unit == "%" ? $0.unit : " \($0.unit)" } ?? "",
+            unit: quantity.map { $0.unit == "%" ? Readout.percent(text: "") : " \($0.unit)" } ?? "",
             sub: module.context(in: usage),
             badge: badge,
             badgeTone: tone,

@@ -2,9 +2,11 @@
 
 MacFan lives in the menu bar and shows how your Mac is coping, right now, as a small volcanic island. It is made for people who compile: it says which project is heating the machine, when macOS slowed it down, and what is listening on which port.
 
-![The MacFan popover while a build is running](docs/screenshots/popover-working.png)
+![The MacFan popover on a calm Mac, during a build, and while macOS slows the machine down](docs/screenshots/popover-moods.png)
 
 Everything stays on your Mac. There is no account, no cloud service and no analytics.
+
+It is also light. In our CI, the menu-bar item alone uses 0.1% of one core and 14 MB of memory; with the popover open and the island moving, 0.7% and 25 MB. Those machines have no sensors to read, so measure yours with `zsh Scripts/measure-footprint.sh`.
 
 ## The island tells the truth
 

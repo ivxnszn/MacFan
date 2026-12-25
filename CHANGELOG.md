@@ -35,6 +35,10 @@ Work toward 1.0. It is not a published release.
 - The dashboard opens inside the screen, whatever its size, and cards never leave one of them alone on a row.
 - Fan control explains itself once, in one sentence, instead of repeating its status three times.
 
+### Weight
+
+- `Scripts/measure-footprint.sh` reports what MacFan costs in processor time and memory. CI runs it on every pull request and fails above 1% of one core at rest, or 3% with the popover open.
+
 ### Languages
 
 - English and French everywhere, including alerts, units, times and decimal separators, switchable without a restart.
