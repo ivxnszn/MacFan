@@ -1,17 +1,29 @@
 import XCTest
 
 final class MacFanUITests: XCTestCase {
-    private func launchApp(popover: Bool = false) -> XCUIApplication {
+    private enum Surface { case dashboard, popover, settings }
+
+    private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
-        if popover {
-            app.launchEnvironment["MACFAN_UI_TEST_POPOVER"] = "1"
+        app.launchEnvironment["MACFAN_UI_TEST_SCENARIO"] = scenario
+        switch surface {
+        case .dashboard: break
+        case .popover: app.launchEnvironment["MACFAN_UI_TEST_POPOVER"] = "1"
+        case .settings: app.launchEnvironment["MACFAN_UI_TEST_SETTINGS"] = "1"
         }
         // UI assertions use the English source copy. The argument domain wins
         // over a French preference left on the machine.
-        app.launchArguments += ["-macfan.language", "english"]
+        app.launchArguments += ["-macfan.language", language]
         app.launch()
         return app
+    }
+
+    private func capture(_ element: XCUIElement, _ name: String) {
+        let attachment = XCTAttachment(screenshot: element.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testAppLaunchesWithoutAControlHelper() {
@@ -26,15 +38,12 @@ final class MacFanUITests: XCTestCase {
         XCTAssertTrue(manualButton.isEnabled, "Expert should open its unlock confirmation")
         XCTAssertTrue(app.buttons["history-range-day"].exists)
         XCTAssertTrue([XCUIApplication.State.runningForeground, .runningBackground].contains(app.state))
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "MacFan dashboard"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        capture(app, "MacFan dashboard")
         app.terminate()
     }
 
     func testPopoverKeepsPrimaryControlsAndBothFansAboveTheFold() {
-        let app = launchApp(popover: true)
+        let app = launchApp(.popover)
 
         let window = app.windows["MacFan — Popover Preview"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
@@ -46,20 +55,17 @@ final class MacFanUITests: XCTestCase {
         XCTAssertTrue(systemButton.exists)
         XCTAssertTrue(app.buttons["popover-mode-max"].exists)
         XCTAssertTrue(app.buttons["popover-mode-max"].isEnabled)
-        let leftFan = app.otherElements["Left fan fan"]
-        let rightFan = app.otherElements["Right fan fan"]
+        let leftFan = app.descendants(matching: .any)["popover-fan-0"]
+        let rightFan = app.descendants(matching: .any)["popover-fan-1"]
         XCTAssertTrue(leftFan.waitForExistence(timeout: 2))
         XCTAssertTrue(rightFan.waitForExistence(timeout: 2))
-        XCTAssertTrue(leftFan.exists)
-        XCTAssertTrue(rightFan.exists)
+        XCTAssertEqual(leftFan.label, "Left fan")
+        XCTAssertTrue(app.staticTexts["popover-verdict"].exists)
         let dashboardButton = app.buttons["popover-dashboard"]
         XCTAssertTrue(dashboardButton.isHittable)
         XCTAssertTrue(window.frame.contains(dashboardButton.frame), "The footer must be inside the compact window")
 
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "MacFan compact popover"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        capture(app, "MacFan compact popover")
         app.terminate()
     }
 
@@ -88,17 +94,11 @@ final class MacFanUITests: XCTestCase {
         XCTAssertTrue(peakInsight.waitForExistence(timeout: 4))
         peakInsight.tap()
         XCTAssertTrue(app.staticTexts["Why this appears"].waitForExistence(timeout: 2))
-        let insightsScreenshot = XCTAttachment(screenshot: app.screenshot())
-        insightsScreenshot.name = "MacFan insights and evidence inspector"
-        insightsScreenshot.lifetime = .keepAlways
-        add(insightsScreenshot)
+        capture(app, "MacFan insights and evidence inspector")
 
         app.buttons["dashboard-tab-Machine"].tap()
         XCTAssertTrue(app.textFields["sensors-search"].waitForExistence(timeout: 4))
-        let sensorsScreenshot = XCTAttachment(screenshot: app.screenshot())
-        sensorsScreenshot.name = "MacFan sensors"
-        sensorsScreenshot.lifetime = .keepAlways
-        add(sensorsScreenshot)
+        capture(app, "MacFan sensors")
         XCTAssertTrue(app.staticTexts["Session activity"].waitForExistence(timeout: 5))
         let exportProfile = app.buttons["coder-export-profile"]
         if !exportProfile.waitForExistence(timeout: 1) {
@@ -119,11 +119,65 @@ final class MacFanUITests: XCTestCase {
                           "A Mac without battery telemetry must show the empty battery state")
         }
 
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "MacFan Battery and tab navigation"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
+        capture(app, "MacFan Battery and tab navigation")
         app.terminate()
     }
 
+    // MARK: - Every state, for review
+
+    func testPopoverInEveryState() {
+        for scenario in ["idle", "build", "hot", "throttled", "silent", "fanless"] {
+            let app = launchApp(.popover, scenario: scenario)
+            let window = app.windows["MacFan — Popover Preview"]
+            XCTAssertTrue(window.waitForExistence(timeout: 5), scenario)
+            app.activate()
+            XCTAssertTrue(app.staticTexts["popover-verdict"].waitForExistence(timeout: 3), scenario)
+            XCTAssertTrue(window.frame.contains(app.buttons["popover-settings"].frame), "\(scenario): the footer left the window")
+            // The first processor sample needs a moment.
+            _ = app.staticTexts["never"].waitForExistence(timeout: 1)
+            capture(window, "popover-\(scenario)")
+            app.terminate()
+        }
+    }
+
+    func testPopoverInFrench() {
+        for scenario in ["hot", "throttled"] {
+            let app = launchApp(.popover, scenario: scenario, language: "french")
+            let window = app.windows.firstMatch
+            XCTAssertTrue(window.waitForExistence(timeout: 5))
+            app.activate()
+            let verdict = app.staticTexts["popover-verdict"]
+            XCTAssertTrue(verdict.waitForExistence(timeout: 3))
+            XCTAssertEqual(verdict.value as? String ?? verdict.label, scenario == "hot" ? "Ça chauffe." : "Bridé par macOS.")
+            _ = app.staticTexts["never"].waitForExistence(timeout: 1)
+            capture(window, "popover-\(scenario)-fr")
+            app.terminate()
+        }
+    }
+
+    func testDashboardAndSettingsInEveryLanguage() {
+        for (language, scenario) in [("english", "build"), ("french", "hot")] {
+            let app = launchApp(scenario: scenario, language: language)
+            XCTAssertTrue(app.staticTexts["dashboard-title"].waitForExistence(timeout: 5))
+            app.activate()
+            for tab in ["Now", "History", "Machine"] {
+                app.buttons["dashboard-tab-\(tab)"].tap()
+                _ = app.staticTexts["never"].waitForExistence(timeout: 1.5)
+                capture(app.windows.firstMatch, "dashboard-\(tab.lowercased())-\(language)")
+                let page = app.scrollViews["dashboard-page"]
+                for part in 2...(tab == "Machine" ? 6 : 3) {
+                    page.scroll(byDeltaX: 0, deltaY: -620)
+                    _ = app.staticTexts["never"].waitForExistence(timeout: 0.5)
+                    capture(app.windows.firstMatch, "dashboard-\(tab.lowercased())-\(language)-\(part)")
+                }
+            }
+            app.terminate()
+
+            let settings = launchApp(.settings, scenario: scenario, language: language)
+            XCTAssertTrue(settings.windows.firstMatch.waitForExistence(timeout: 5))
+            settings.activate()
+            capture(settings.windows.firstMatch, "settings-\(language)")
+            settings.terminate()
+        }
+    }
 }

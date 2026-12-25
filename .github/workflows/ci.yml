@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+# Hosted runners have no thermal sensors or fans. Passing tests do not prove
+# hardware control; docs/OWNER_CHECKLIST.md covers what only a real Mac can show.
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   linux-core:
     name: Linux core tests
@@ -14,8 +21,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test MacFanCore
         run: swift test
-      - name: Note
-        run: echo "Linux CI exercises pure domain rules only. It does not read SMC sensors or fans."
 
   macos-unit:
     name: macOS ${{ matrix.os }} unit tests
@@ -26,34 +31,83 @@ jobs:
         os: [macos-15, macos-26, xcode-27]
     steps:
       - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
       - name: Generate project
-        run: xcodegen generate
+        run: |
+          brew install xcodegen
+          xcodegen generate
       - name: Unit tests
         run: |
-          xcodebuild -project MacFan.xcodeproj \
-            -scheme MacFan \
+          xcodebuild -project MacFan.xcodeproj -scheme MacFan \
             -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/DerivedData \
             -only-testing:MacFanTests \
             test
       - name: CLI and read-only MCP
         run: |
-          xcodebuild -project MacFan.xcodeproj \
-            -scheme MacFanCLI \
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            | build/DerivedData/Build/Products/Debug/macfan mcp \
+            | grep '"name":"macfan"'
+
+  macos-release:
+    name: Release build and signing
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Release build
+        run: |
+          xcodebuild -project MacFan.xcodeproj -scheme MacFan -configuration Release \
             -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath build/DerivedData \
             build
-          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
-            | build/DerivedData/Build/Products/Debug/macfan mcp \
-            | grep -q '"name":"macfan"'
-      - name: UI tests
-        if: matrix.os == 'macos-15'
+      - name: Check signatures
         run: |
-          xcodebuild -project MacFan.xcodeproj \
-            -scheme MacFan \
+          products=build/DerivedData/Build/Products/Release
+          zsh Scripts/check-signing.sh "$products/MacFan.app" "$products/MacFanHelper"
+          codesign -dvvv "$products/MacFan.app" 2>&1 | grep -E '^CDHash=[0-9a-f]{40}$'
+          du -sh "$products/MacFan.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-project
+          path: |
+            MacFan.xcodeproj
+            MacFan/Resources/Info.plist
+
+  macos-ui:
+    name: UI tests and screenshots
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: UI tests
+        run: |
+          xcodebuild -project MacFan.xcodeproj -scheme MacFan \
             -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/ui.xcresult \
             -only-testing:MacFanUITests \
             test
-      - name: Note
-        run: echo "Hosted runners have no thermal sensors or fans. Passing tests do not prove hardware control."
+      - name: Export screenshots
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/attachments
+          python3 - <<'PY'
+          import json, os, re, shutil
+          os.makedirs("build/screenshots", exist_ok=True)
+          for test in json.load(open("build/attachments/manifest.json")):
+              for item in test["attachments"]:
+                  name = re.sub(r"_\d+_[0-9A-F-]{36}", "", item["suggestedHumanReadableName"])
+                  shutil.copy("build/attachments/" + item["exportedFileName"], "build/screenshots/" + name)
+          PY
+          ls build/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/screenshots
