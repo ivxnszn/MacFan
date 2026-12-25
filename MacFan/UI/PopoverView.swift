@@ -697,12 +697,14 @@ struct PopoverView: View {
 
     private var thermalTrendColor: Color {
         guard let delta = thermalDelta else { return .macFanMuted }
-        return delta >= 3 ? .macFanAmberLight : delta <= -3 ? .macFanSky : .macFanSecondary
+        let warm = settings.temperatureUnit.convertDelta(3)
+        return delta >= warm ? .macFanAmberLight : delta <= -warm ? .macFanSky : .macFanSecondary
     }
 
     private var thermalTrendIcon: String {
         guard let delta = thermalDelta else { return "ellipsis" }
-        return delta >= 1.5 ? "arrow.up.right" : delta <= -1.5 ? "arrow.down.right" : "equal"
+        let steady = settings.temperatureUnit.convertDelta(1.5)
+        return delta >= steady ? "arrow.up.right" : delta <= -steady ? "arrow.down.right" : "equal"
     }
 
     private var capabilityTitle: String {
