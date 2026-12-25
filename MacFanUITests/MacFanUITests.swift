@@ -75,9 +75,12 @@ final class MacFanUITests: XCTestCase {
 
         let cpuDetail = app.buttons["overview-cpu-detail"]
         XCTAssertTrue(cpuDetail.waitForExistence(timeout: 3))
+        let window = app.windows.firstMatch
+        let width = window.frame.width
         cpuDetail.tap()
         let recordedRange = app.staticTexts["Recorded range"]
         XCTAssertTrue(recordedRange.waitForExistence(timeout: 2))
+        XCTAssertEqual(window.frame.width, width, "The inspector must open inside the window")
         let revealPeak = app.buttons["Reveal highest point"]
         XCTAssertTrue(revealPeak.waitForExistence(timeout: 2))
         revealPeak.tap()
@@ -97,7 +100,9 @@ final class MacFanUITests: XCTestCase {
         capture(app, "MacFan insights and evidence inspector")
 
         app.buttons["dashboard-tab-Machine"].tap()
-        XCTAssertTrue(app.textFields["sensors-search"].waitForExistence(timeout: 4))
+        let search = app.textFields["sensors-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 4))
+        XCTAssertTrue(search.isHittable, "A tab must open at its top")
         capture(app, "MacFan sensors")
         XCTAssertTrue(app.staticTexts["Session activity"].waitForExistence(timeout: 5))
         let page = app.scrollViews["dashboard-page"]
@@ -159,7 +164,7 @@ final class MacFanUITests: XCTestCase {
             _ = app.staticTexts["never"].waitForExistence(timeout: 1)
             if scenario != "fanless" {
                 let fan = app.descendants(matching: .any)["popover-fan-1"]
-                XCTAssertLessThanOrEqual(fan.frame.maxY, app.buttons["popover-mode-system"].frame.minY, "\(scenario): a fan is hidden under the controls")
+                XCTAssertLessThanOrEqual(fan.frame.maxY, window.scrollViews.firstMatch.frame.maxY, "\(scenario): a fan is hidden under the controls")
             }
             capture(window, "popover-\(scenario)")
             app.terminate()

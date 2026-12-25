@@ -84,9 +84,9 @@ struct LiveModuleDetailPage: View {
         let average = values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                figure(LocalizedCopy.text("MIN"), values.min().map(metric.text))
-                figure(LocalizedCopy.text("AVG"), average.map(metric.text))
-                figure(LocalizedCopy.text("MAX"), values.max().map(metric.text))
+                figure(LocalizedCopy.text("Minimum"), values.min().map(metric.text))
+                figure(LocalizedCopy.text("Average"), average.map(metric.text))
+                figure(LocalizedCopy.text("Maximum"), values.max().map(metric.text))
             }
             Text(LocalizedCopy.text("Measured since the dashboard opened."))
                 .macFanCallout()
@@ -99,16 +99,16 @@ struct LiveModuleDetailPage: View {
         if let usage, usage.diskTotalBytes > 0 {
             PixelBar(fraction: usage.diskPercent / 100, tint: usage.diskPercent >= 90 ? .macFanAmber : .macFanVioletLight, height: 16)
             HStack(spacing: 10) {
-                figure(LocalizedCopy.text("USED"), Readout.storage(usage.diskUsedBytes).text)
-                figure(LocalizedCopy.text("FREE"), Readout.storage(usage.diskTotalBytes - min(usage.diskUsedBytes, usage.diskTotalBytes)).text)
-                figure(LocalizedCopy.text("CAPACITY"), Readout.storage(usage.diskTotalBytes).text)
+                figure(LocalizedCopy.text("Used"), Readout.storage(usage.diskUsedBytes).text)
+                figure(LocalizedCopy.text("Free"), Readout.storage(usage.diskTotalBytes - min(usage.diskUsedBytes, usage.diskTotalBytes)).text)
+                figure(LocalizedCopy.text("Capacity"), Readout.storage(usage.diskTotalBytes).text)
             }
         }
     }
 
     private func figure(_ label: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).macFanLabel(tracking: 0.35).foregroundStyle(Color.macFanMuted)
+            Text(label).macFanCallout().foregroundStyle(Color.macFanMuted)
             Text(value ?? "—").macFanNumber(18, weight: .semibold).foregroundStyle(Color.macFanPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

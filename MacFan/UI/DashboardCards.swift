@@ -75,6 +75,7 @@ struct OverviewStatRow: View, Equatable {
                 )
                 .frame(minWidth: 230)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(minWidth: 860)
 
             VStack(spacing: 12) {
@@ -98,6 +99,7 @@ struct OverviewStatRow: View, Equatable {
                         action: { onSelect(.cpu) }
                     )
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -163,7 +165,7 @@ private struct ThermalSummaryCard: View {
                         .foregroundStyle(Color.macFanMuted)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 108, maxHeight: .infinity, alignment: .leading)
             .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
         }
@@ -203,7 +205,7 @@ private struct CoolingSummaryCard: View {
                         .background(mode.uiAccent.opacity(0.11), in: PixelRect(4))
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 5) {
-                    Text((averageRPM ?? 0) < 1 ? LocalizedCopy.text("Idle") : "\(Int((averageRPM ?? 0).rounded()))")
+                    Text(fans.isEmpty ? "—" : (averageRPM ?? 0) < 1 ? LocalizedCopy.text("Idle") : Readout.decimal(averageRPM ?? 0, digits: 0))
                         .macFanDisplayNumber((averageRPM ?? 0) < 1 ? 30 : 34)
                         .foregroundStyle(Color.macFanPrimary)
                         .macFanLiveNumberTransition()
@@ -214,12 +216,12 @@ private struct CoolingSummaryCard: View {
                 .animation(.easeOut(duration: 0.22), value: averageRPM ?? 0)
                 PixelBar(fraction: effort, tint: .macFanViolet)
                 HStack(spacing: 10) {
-                    Text(fans.isEmpty ? LocalizedCopy.text("Waiting for fan telemetry") : LocalizedCopy.format("%d%% effort · %d fans", Int((effort * 100).rounded()), fans.count))
+                    Text(fans.isEmpty ? LocalizedCopy.text("This Mac reports no fan.") : LocalizedCopy.format("%d%% effort · %d fans", Int((effort * 100).rounded()), fans.count))
                         .macFanBody()
                         .foregroundStyle(Color.macFanPrimary)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 108, maxHeight: .infinity, alignment: .topLeading)
             .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
         }
@@ -267,7 +269,7 @@ private struct ThermalLoadCard: View {
                 }
                 .foregroundStyle(Color.macFanVioletLight)
             }
-            .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 108, maxHeight: .infinity, alignment: .topLeading)
             .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.22), value: secondsAbove)
@@ -589,67 +591,58 @@ private func recordedHistoryDurations<Key: Hashable>(
 }
 
 // MARK: - Hardware strip
+
+/// Which Mac this is, on one line.
 struct OverviewContextStrip: View, Equatable {
     let snapshot: ThermalSnapshot
     let usage: SystemUsage?
 
     private var specs: MacSpecs { fetchMacSpecs() }
 
-    var body: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "laptopcomputer")
-                    .macFanCallout()
-                    .foregroundStyle(Color.macFanVioletLight)
-                Text(specs.name)
-                    .macFanSubhead()
-                    .foregroundStyle(Color.macFanPrimary)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color.macFanSurface, in: PixelRect(4))
-
-            HStack(spacing: 10) {
-                let cLabel: String = (specs.cpuPCores > 0 && specs.cpuECores > 0)
-                    ? "\(specs.cpuPCores)P+\(specs.cpuECores)E"
-                    : "\(specs.physicalCores)P/\(specs.logicalCores)L"
-                Statlet(value: cLabel, label: LocalizedCopy.text("cores"), icon: "cpu")
-                Statlet(value: "\(specs.memoryGB) \(LocalizedCopy.text("GB"))", label: LocalizedCopy.text("RAM"), icon: "memorychip")
-                if let gc = specs.gpuCores, gc > 0 {
-                    Statlet(value: "\(gc)c", label: LocalizedCopy.text("GPU"), icon: "rectangle.3.group")
-                }
-                if let mhz = specs.maxCPUMHz, mhz > 500 {
-                    Statlet(value: "\(Readout.decimal(Double(mhz) / 1_000)) GHz", label: LocalizedCopy.text("max"), icon: "gauge")
-                }
-            }
-
-            Spacer(minLength: 8)
-
-            HStack(spacing: 8) {
-                let pColor: Color = {
-                    switch ThermalStatusCopy.healthDot(thermalStateRaw: usage?.thermalStateRaw) {
-                    case .unknown: return Color.macFanMuted
-                    case .nominal: return Color.macFanMint
-                    case .fair: return Color.macFanAmberLight
-                    case .serious: return Color.macFanCoral
-                    }
-                }()
-                pColor.frame(width: 6, height: 6)
-                Text(LocalizedCopy.format("%d sensors · %d fans", snapshot.sensors.count, snapshot.fans.count))
-                    .macFanChartTick()
-                    .foregroundStyle(Color.macFanSecondary)
-                if let u = usage, u.uptime > 3600 {
-                    Text(Readout.duration(u.uptime))
-                        .macFanChartTick()
-                        .foregroundStyle(Color.macFanMuted)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color.white.opacity(0.025), in: PixelRect(4))
+    private var dotColor: Color {
+        switch ThermalStatusCopy.healthDot(thermalStateRaw: usage?.thermalStateRaw) {
+        case .unknown: .macFanMuted
+        case .nominal: .macFanMint
+        case .fair: .macFanAmberLight
+        case .serious: .macFanCoral
         }
-        .padding(.horizontal, 2)
+    }
+
+    private var session: String {
+        let hardware = LocalizedCopy.format("%d sensors · %d fans", snapshot.sensors.count, snapshot.fans.count)
+        guard let uptime = usage?.uptime, uptime > 3_600 else { return hardware }
+        return "\(hardware) · \(Readout.duration(uptime))"
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            strip(showsSession: true)
+            strip(showsSession: false)
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func strip(showsSession: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "laptopcomputer")
+                .macFanCallout()
+                .foregroundStyle(Color.macFanVioletLight)
+            Text(specs.name)
+                .macFanSubhead()
+                .foregroundStyle(Color.macFanPrimary)
+            Text(specs.summary)
+                .macFanCallout()
+                .foregroundStyle(Color.macFanSecondary)
+            Spacer(minLength: 8)
+            if showsSession {
+                dotColor.frame(width: 6, height: 6)
+                Text(session)
+                    .macFanCallout()
+                    .foregroundStyle(Color.macFanMuted)
+            }
+        }
+        .lineLimit(1)
     }
 
     static func == (lhs: OverviewContextStrip, rhs: OverviewContextStrip) -> Bool {
@@ -658,30 +651,5 @@ struct OverviewContextStrip: View, Equatable {
         lhs.snapshot.fans.count == rhs.snapshot.fans.count &&
         lhs.usage?.thermalStateRaw == rhs.usage?.thermalStateRaw &&
         lhs.usage.map { Readout.duration($0.uptime) } == rhs.usage.map { Readout.duration($0.uptime) }
-    }
-}
-
-private struct Statlet: View {
-    let value: String
-    let label: String
-    let icon: String
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .macFanCaption()
-                .foregroundStyle(Color.macFanBlue)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(value)
-                    .macFanNumber(12, weight: .semibold)
-                    .foregroundStyle(Color.macFanPrimary)
-                Text(label)
-                    .macFanChartTick()
-                    .foregroundStyle(Color.macFanMuted)
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .background(Color.white.opacity(0.02), in: PixelRect(5))
     }
 }

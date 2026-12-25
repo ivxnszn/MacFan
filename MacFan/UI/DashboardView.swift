@@ -182,7 +182,9 @@ struct DashboardView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A fixed minimum: measured with the sidebar still open, the content
+        // would push the window off a small screen when the inspector appears.
+        .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
         .preferredColorScheme(.dark)
         // Mode changes made from the sidebar deserve the same confirmation the
         // popover gives: a quiet capsule that floats up from the bottom.
@@ -288,11 +290,6 @@ struct DashboardView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
                 activePage
-                    // Explicit identity prevents SwiftUI's lazy/accessibility
-                    // cache from retaining hidden tabs and invalidating them on
-                    // every telemetry update. Session models live above this
-                    // boundary, so useful accumulated data still survives.
-                    .id(selectedTab)
             }
             .padding(.horizontal, MacFanMetrics.spacingL)
             .padding(.top, MacFanMetrics.spacing)
@@ -301,6 +298,10 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("dashboard-page")
+        // A new tab starts at its top, and the hidden one is really gone:
+        // nothing keeps redrawing it on every reading. Session models live
+        // above this boundary, so what they accumulated survives.
+        .id(selectedTab)
     }
 
     @ViewBuilder
@@ -939,6 +940,7 @@ private struct BatteryPresentation: Equatable {
     }
 }
 
+/// Absent on a Mac without a battery: there is nothing to wait for.
 private struct BatteryInsightsTab: View {
     @ObservedObject var viewModel: SystemUsageViewModel
     @EnvironmentObject private var settings: AppSettings
@@ -947,8 +949,6 @@ private struct BatteryInsightsTab: View {
         if let battery = BatteryPresentation(usage: viewModel.usage) {
             BatteryWorkspace(battery: battery, history: viewModel.batteryHistory, temperatureUnit: settings.temperatureUnit)
                 .equatable()
-        } else {
-            BatteryEmptyState()
         }
     }
 }
@@ -1064,7 +1064,7 @@ private struct BatteryWorkspace: View, Equatable {
 
     private var batteryGraphic: some View {
         BatteryLevelGraphic(percent: battery.percent, tint: accent)
-        .frame(minWidth: 220, idealWidth: 290, maxWidth: 330, minHeight: 116, idealHeight: 130, maxHeight: 132)
+        .frame(minWidth: 220, idealWidth: 270, maxWidth: 330, minHeight: 116, idealHeight: 130, maxHeight: 132)
         .accessibilityLabel(LocalizedCopy.format("Battery charge %d percent, %@", displayPercent, battery.flowState.title))
     }
 
@@ -1082,7 +1082,7 @@ private struct BatteryWorkspace: View, Equatable {
             Text(stateDetail).macFanCallout().foregroundStyle(Color.macFanSecondary)
             if history.count > 1 {
                 BatteryLevelTrail(values: history.map(\.percent), tint: accent)
-                    .frame(width: 300, height: 38)
+                    .frame(minWidth: 0, idealWidth: 230, maxWidth: 300, minHeight: 38, maxHeight: 38)
             }
         }
         .frame(minWidth: 230, maxWidth: .infinity, alignment: .leading)
@@ -1237,7 +1237,7 @@ private struct BatteryWorkspace: View, Equatable {
         }
     }
     private var healthText: String { battery.healthPercent.map { "\(Int($0.rounded()))%" } ?? "—" }
-    private var healthDetail: String { battery.healthPercent == nil ? LocalizedCopy.text("Not reported") : LocalizedCopy.text("Capacity vs design") }
+    private var healthDetail: String { battery.healthPercent == nil ? LocalizedCopy.text("Not reported") : LocalizedCopy.text("Compared with new") }
     private var healthTint: Color {
         guard let health = battery.healthPercent else { return .macFanMuted }
         return health < 80 ? .macFanAmberLight : .macFanMint
@@ -1422,18 +1422,5 @@ private struct BatteryTechnicalMetric: View {
             Text(value).macFanNumber(15, weight: .medium).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct BatteryEmptyState: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "battery.100").font(.system(size: 44, weight: .medium)).foregroundStyle(Color.macFanMuted)
-            Text(LocalizedCopy.text("No battery data yet")).macFanTitle2().foregroundStyle(Color.macFanPrimary)
-            Text(LocalizedCopy.text("MacFan will show this workspace automatically when macOS reports internal-battery telemetry."))
-                .macFanCallout().foregroundStyle(Color.macFanSecondary)
-        }
-        .padding(22)
-        .macFanCard(padding: 0, radius: 16)
     }
 }

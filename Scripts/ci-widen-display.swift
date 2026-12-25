@@ -12,7 +12,11 @@ let modes = (CGDisplayCopyAllDisplayModes(display, nil) as? [CGDisplayMode] ?? [
 print("Modes:", modes.map { "\($0.width)x\($0.height)" }.joined(separator: " "))
 
 if let mode = modes.first(where: { $0.width >= 1_440 && $0.height >= 900 }) ?? modes.last {
-    let result = CGDisplaySetDisplayMode(display, mode, nil)
+    // A plain CGDisplaySetDisplayMode is undone as soon as this script exits.
+    var change: CGDisplayConfigRef?
+    CGBeginDisplayConfiguration(&change)
+    CGConfigureDisplayWithDisplayMode(change, display, mode, nil)
+    let result = CGCompleteDisplayConfiguration(change, .permanently)
     print("Set \(mode.width)x\(mode.height): \(result == .success ? "done" : "refused (\(result.rawValue))")")
 }
 print("Now: \(CGDisplayPixelsWide(display))x\(CGDisplayPixelsHigh(display))")

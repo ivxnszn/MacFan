@@ -261,7 +261,7 @@ private struct SystemMetricCard: View {
                     Text(title).macFanSubhead().foregroundStyle(Color.macFanSecondary)
                     Spacer()
                     if isSelected {
-                        Text(LocalizedCopy.text("CHART"))
+                        Text(LocalizedCopy.text("Chart"))
                             .macFanLabel(tracking: 0.45)
                             .foregroundStyle(color)
                     }
@@ -386,10 +386,7 @@ struct SpecsTeaserCard: View, Equatable {
                         Image(systemName: "cpu")
                             .macFanCaption()
                             .foregroundStyle(Color.macFanBlue)
-                        let cLabel: String = (specs.cpuPCores > 0 && specs.cpuECores > 0)
-                            ? "\(specs.cpuPCores)P + \(specs.cpuECores)E"
-                            : "\(specs.physicalCores)P/\(specs.logicalCores)L"
-                        Text(cLabel)
+                        Text(specs.coreLabel)
                             .macFanNumber(11, weight: .semibold)
                             .foregroundStyle(Color.macFanPrimary)
                             .contentTransition(.numericText())
@@ -455,7 +452,7 @@ struct CPUCoresGrid: View, Equatable {
     var body: some View {
         if !perCore.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text(LocalizedCopy.text("CPU CORES"))
+                Text(LocalizedCopy.text("CPU cores"))
                     .macFanSectionLabel()
                 EvenGrid(minimum: 52, spacing: 6) {
                     ForEach(Array(perCore.enumerated()), id: \.offset) { idx, pct in

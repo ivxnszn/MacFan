@@ -140,21 +140,23 @@ struct PopoverView: View {
     }
 
     private var portsRow: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        HStack(spacing: 5) {
             sectionTitle(LocalizedCopy.text("Open ports"))
+            Spacer(minLength: 4)
             if coder.listeningPorts.isEmpty {
                 Text(LocalizedCopy.text("No local server is listening."))
                     .macFanCallout()
                     .foregroundStyle(theme.soft)
             } else {
                 HStack(spacing: 5) {
-                    ForEach(coder.listeningPorts.prefix(5)) { port in
+                    ForEach(coder.listeningPorts.prefix(4)) { port in
                         Button { open(port) } label: {
                             Text(verbatim: ":\(port.port)")
                                 .macFanCallout()
                                 .monospacedDigit()
                                 .padding(.horizontal, 6)
                                 .frame(height: 22)
+                                .fixedSize()
                         }
                         .buttonStyle(PixelButtonStyle())
                         .help(port.opensInBrowser
@@ -162,12 +164,13 @@ struct PopoverView: View {
                             : LocalizedCopy.format("%@ · show in Machine", port.owner))
                         .accessibilityLabel(LocalizedCopy.format("Port %@, %@", String(port.port), port.owner))
                     }
-                    if coder.listeningPorts.count > 5 {
+                    if coder.listeningPorts.count > 4 {
                         Button { onShowDashboard(.machine) } label: {
-                            Text(verbatim: "+\(coder.listeningPorts.count - 5)")
+                            Text(verbatim: "+\(coder.listeningPorts.count - 4)")
                                 .macFanCallout()
                                 .padding(.horizontal, 6)
                                 .frame(height: 22)
+                                .fixedSize()
                         }
                         .buttonStyle(PixelButtonStyle())
                     }

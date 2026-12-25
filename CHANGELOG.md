@@ -8,7 +8,7 @@ Work toward 1.0. It is not a published release.
 
 ### The island
 
-- The popover is now a volcanic island drawn from live readings, with five moods and one sentence that says how the Mac is doing and why. The same pixels run through the dashboard, the charts, the settings and the menu-bar icon.
+- The popover is now a volcanic island drawn from live readings, with five moods and one sentence that says how the Mac is doing and why. The same pixels run through the dashboard, the charts, the settings, the menu-bar icon and the app icon.
 - When a reading is missing, the scene goes grey instead of guessing.
 - A few secrets. None of them ever covers a live temperature.
 

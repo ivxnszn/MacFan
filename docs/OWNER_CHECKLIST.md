@@ -23,7 +23,7 @@ A battery temperature near 20 °C should read about 2930 if MacFan's scaling is 
 
 ## Coder tools
 
-- Start a real build (`xcodebuild`, `swift build`, or `cargo build`) and confirm Machine shows that project, a build replay, and any thermal slowdown.
+- Start a real build (`xcodebuild`, `swift build`, or `cargo build`) and confirm Machine shows that project, the build under Recent builds, and any thermal slowdown.
 - Confirm `macfan --json` matches the running app, from a new Terminal window.
 - Run the command from **Machine → Claude Code**, then ask Claude Code for the temperature.
 - Confirm `macfan mcp` answers `thermal_status` and never offers fan control.

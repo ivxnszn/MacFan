@@ -23,7 +23,6 @@ struct InsightsView: View {
             ThermalBriefCard(
                 currentTemperature: thermal.snapshot.displayTemperature?.celsius,
                 history: history,
-                findings: insights.count,
                 unit: settings.temperatureUnit,
                 hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max()
             )
@@ -128,12 +127,10 @@ struct InsightsView: View {
 private struct ThermalBriefCard: View {
     let currentTemperature: Double?
     let history: [TelemetrySample]
-    let findings: Int
     let unit: TemperatureUnit
     let hardwareMaximumRPM: Double?
 
     private var peak: Double? { history.compactMap(\.displayMaximumTemperatureCelsius).max() }
-    private var minTemp: Double? { history.compactMap(\.displayMinimumTemperatureCelsius).min() }
     private var currentBand: ThermalBand { ThermalPalette.band(for: currentTemperature) }
     private var coverage: TimeInterval {
         history.enumerated().reduce(0) { total, entry in
@@ -187,119 +184,54 @@ private struct ThermalBriefCard: View {
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Spacer()
-                HStack(spacing: 6) {
-                    Text(LocalizedCopy.format("%d insights", findings))
-                        .macFanChartTick()
-                        .foregroundStyle(Color.macFanMuted)
-                    if coverage > 60 {
-                        Text(LocalizedCopy.format("· %d%% coverage", Int(coverageFraction * 100)))
-                            .macFanChartTick()
-                            .foregroundStyle(Color.macFanMuted)
-                    }
-                    Text(LocalizedCopy.text("24h local"))
-                        .macFanChartTick()
-                        .foregroundStyle(Color.macFanMuted.opacity(0.8))
-                }
+                Text(LocalizedCopy.text("Last 24 hours")).macFanCallout().foregroundStyle(Color.macFanMuted)
             }
 
-            HStack(alignment: .top, spacing: MacFanMetrics.spacingL) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(LocalizedCopy.text("NOW")).macFanSectionLabel()
-                    HStack(alignment: .lastTextBaseline, spacing: 6) {
-                        Text(currentTemperature.map { unit.degreesWithUnit($0) } ?? "—")
-                            .macFanNumber(30, weight: .semibold)
-                            .foregroundStyle(currentBand.color)
-                            .macFanLiveNumberTransition()
-                        Text(currentBand.label)
-                            .macFanCaption()
-                            .foregroundStyle(currentBand.color)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(currentBand.color.opacity(0.13), in: PixelRect(4))
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(LocalizedCopy.text("PEAK")).macFanSectionLabel()
-                    HStack(alignment: .lastTextBaseline, spacing: 5) {
-                        Text(peak.map { unit.degreesWithUnit($0) } ?? "—")
-                            .macFanNumber(22, weight: .semibold)
-                            .foregroundStyle(peak.map { ThermalPalette.band(for: $0).color } ?? .macFanMuted)
-                            .macFanLiveNumberTransition()
-                        if let p = peak {
-                            Text(ThermalPalette.band(for: p).label.lowercased())
-                                .macFanChartTick()
-                                .foregroundStyle(ThermalPalette.band(for: p).color.opacity(0.85))
-                        }
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(LocalizedCopy.text("AVG")).macFanSectionLabel()
-                    HStack(alignment: .lastTextBaseline, spacing: 5) {
-                        Text(avgTemp.map { unit.degreesWithUnit($0) } ?? "—")
-                            .macFanNumber(18, weight: .semibold)
-                            .foregroundStyle(Color.macFanIndigo)
-                            .macFanLiveNumberTransition()
-                    }
-                    if let sw = swing {
-                        Text(LocalizedCopy.format("swing %@", unit.deltaWithUnit(sw)))
-                            .macFanChartTick()
-                            .foregroundStyle(Color.macFanMuted)
-                    }
-                }
-
-                Spacer(minLength: 4)
-
-                // Temperature over fan effort, so a slow response is visible.
-                if !recentValues.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(LocalizedCopy.text("TREND")).macFanSectionLabel()
-                        Sparkline(values: recentValues, color: currentBand.color, minimumSpan: 4)
-                            .frame(width: 86, height: 24)
-                            .background(Color.white.opacity(0.018), in: PixelRect(4))
-                        if !recentFanEffort.isEmpty {
-                            Sparkline(values: recentFanEffort, color: .macFanCyan, minimumSpan: 0.15)
-                                .frame(width: 86, height: 16)
-                                .background(Color.white.opacity(0.012), in: PixelRect(4))
-                            Text(LocalizedCopy.text("fan effort"))
-                                .macFanChartTick()
-                                .foregroundStyle(Color.macFanMuted.opacity(0.75))
-                        }
-                    }
-                }
-
-            }
-
-            EvenGrid(minimum: 130) {
+            EvenGrid(minimum: 130, spacing: 14) {
                 RecapMetric(
-                    label: LocalizedCopy.text("RECORDED"),
+                    label: LocalizedCopy.text("Now"),
+                    value: currentTemperature.map(unit.degrees) ?? "—",
+                    tint: currentBand.color,
+                    note: currentTemperature == nil ? nil : currentBand.label
+                )
+                RecapMetric(
+                    label: LocalizedCopy.text("Peak"),
+                    value: peak.map(unit.degrees) ?? "—",
+                    tint: ThermalPalette.band(for: peak).color,
+                    note: peak.map { ThermalPalette.band(for: $0).label }
+                )
+                RecapMetric(
+                    label: LocalizedCopy.text("Average"),
+                    value: avgTemp.map(unit.degrees) ?? "—",
+                    tint: ThermalPalette.band(for: avgTemp).color,
+                    note: swing.map { LocalizedCopy.format("swing %@", unit.deltaWithUnit($0)) }
+                )
+                trend
+                RecapMetric(
+                    label: LocalizedCopy.text("Recorded"),
                     value: coverage > 0 ? Readout.duration(coverage) : "—",
                     tint: .macFanVioletLight,
-                    icon: "clock"
+                    note: coverage > 60 ? LocalizedCopy.format("%d%% of the day", Int(coverageFraction * 100)) : nil
                 )
                 RecapMetric(
-                    label: LocalizedCopy.text("HOT EXPOSURE"),
-                    value: Readout.duration(hotSeconds),
-                    tint: .macFanAmber,
-                    icon: "flame"
+                    label: LocalizedCopy.format("Above %@", unit.degrees(InsightsEngine.hotThresholdCelsius)),
+                    value: hotSeconds >= 1 ? Readout.duration(hotSeconds) : "0 min",
+                    tint: .macFanAmber
                 )
                 RecapMetric(
-                    label: LocalizedCopy.text("HOT EPISODES"),
+                    label: LocalizedCopy.text("Hot episodes"),
                     value: "\(hotEpisodes)",
-                    tint: .macFanCoral,
-                    icon: "waveform.path.ecg"
+                    tint: .macFanCoral
                 )
                 RecapMetric(
-                    label: LocalizedCopy.format("UNDER %@", unit.degrees(ThermalPalette.violetMinimum)),
+                    label: LocalizedCopy.format("Under %@", unit.degrees(ThermalPalette.violetMinimum)),
                     value: coolShare.map { "\(Int(($0 * 100).rounded()))%" } ?? "—",
-                    tint: .macFanMint,
-                    icon: "thermometer.low"
+                    tint: .macFanMint
                 )
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(LocalizedCopy.text("DISTRIBUTION")).macFanSectionLabel()
+                Text(LocalizedCopy.text("Time in each band")).macFanSectionLabel()
                 MiniBandDistributionCanvas(bandFracs: bandFracs).frame(height: 12)
             }
 
@@ -325,6 +257,17 @@ private struct ThermalBriefCard: View {
         }
         .padding(MacFanMetrics.cardPaddingL)
         .macFanCard(padding: 0, radius: MacFanMetrics.radiusL)
+    }
+
+    /// Temperature over fan effort, so a slow response is visible.
+    private var trend: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(LocalizedCopy.text("Trend")).macFanSectionLabel()
+            Sparkline(values: recentValues, color: currentBand.color, minimumSpan: 4).frame(height: 18)
+            Sparkline(values: recentFanEffort, color: .macFanCyan, minimumSpan: 0.15).frame(height: 10)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .help(LocalizedCopy.text("CPU temperature above, fan effort below"))
     }
 }
 

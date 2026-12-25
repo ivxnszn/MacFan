@@ -89,6 +89,17 @@ struct MacSpecs: Equatable {
     let l3CacheMB: Int?
     let smcVersion: String?
     let firmwareVersion: String?
+
+    /// "8P + 4E" on Apple silicon, physical and logical cores otherwise.
+    var coreLabel: String {
+        cpuPCores > 0 && cpuECores > 0 ? "\(cpuPCores)P + \(cpuECores)E" : "\(physicalCores)P/\(logicalCores)L"
+    }
+
+    var summary: String {
+        var parts = [coreLabel, "\(memoryGB)\u{00A0}\(LocalizedCopy.text("GB"))"]
+        if let gpuCores, gpuCores > 0 { parts.append(LocalizedCopy.format("%d-core GPU", gpuCores)) }
+        return parts.joined(separator: " · ")
+    }
 }
 
 private func friendlyModelName(model: String, cpuBrand: String) -> String {

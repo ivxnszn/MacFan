@@ -209,7 +209,7 @@ struct DashboardHistoryCharts: View, Equatable {
                 inspectedSample = data.peakSample
             } label: {
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text(LocalizedCopy.text("PEAK"))
+                    Text(LocalizedCopy.text("Peak"))
                         .macFanLabel(tracking: 0.45)
                         .foregroundStyle(Color.macFanMuted)
                     Text(temperatureUnit.degrees(peak))
@@ -226,7 +226,7 @@ struct DashboardHistoryCharts: View, Equatable {
 
     private func headerMetric(_ title: String, value: String) -> some View {
         VStack(alignment: .trailing, spacing: 1) {
-            Text(title.uppercased())
+            Text(title)
                 .macFanLabel(tracking: 0.45)
                 .foregroundStyle(Color.macFanMuted)
             Text(value)

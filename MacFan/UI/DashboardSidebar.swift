@@ -241,7 +241,7 @@ struct DashboardSidebar: View {
                 .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if !capability.canControl, capability != .monitoring {
+            if !capability.canAttemptControl, capability != .monitoring {
                 HStack(spacing: 6) {
                     MacFanSmallButton(LocalizedCopy.text("Set up"), action: SettingsOpener.show)
                     MacFanSmallButton(LocalizedCopy.text("Check again")) { model.forceCapabilityRefresh() }

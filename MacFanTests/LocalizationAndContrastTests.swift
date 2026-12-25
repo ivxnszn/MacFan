@@ -16,7 +16,7 @@ final class LocalizationAndContrastTests: XCTestCase {
         let unit = try XCTUnwrap(now["stringUnit"] as? [String: Any])
         XCTAssertEqual(unit["value"] as? String, "Maintenant")
         let history = try XCTUnwrap(((strings["History"] as? [String: Any])?["localizations"] as? [String: Any])?["fr"] as? [String: Any])
-        XCTAssertEqual((history["stringUnit"] as? [String: Any])?["value"] as? String, "Histoire")
+        XCTAssertEqual((history["stringUnit"] as? [String: Any])?["value"] as? String, "Historique")
     }
 
     func testInAppFrenchLookupUsesTheFrenchCatalog() {

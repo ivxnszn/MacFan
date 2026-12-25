@@ -318,7 +318,7 @@ struct SensorsView: View {
     }
 
     private var sensorGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 220, maximum: 310), spacing: 10, alignment: .top)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 310), spacing: 10, alignment: .top)], spacing: 10) {
             ForEach(filtered) { sensor in
                 SensorTile(
                     sensor: sensor,

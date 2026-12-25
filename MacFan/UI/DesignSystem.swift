@@ -509,32 +509,27 @@ struct Sparkline: View {
 
 // MARK: - Recap components
 
-/// A figure with its label.
+/// A figure with its label and, when it helps, what it refers to.
 struct RecapMetric: View {
     let label: String
     let value: String
     let tint: Color
-    var icon: String? = nil
+    var note: String? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 4) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(.macFanCallout)
-                        .foregroundStyle(tint.opacity(0.9))
-                }
-                Text(label)
-                    .macFanSubhead()
-                    .textCase(.uppercase)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label).macFanSectionLabel()
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(value)
+                    .macFanNumber(26, weight: .semibold)
+                    .foregroundStyle(tint)
+                    .macFanLiveNumberTransition()
+                if let note { Text(note).macFanCallout().foregroundStyle(Color.macFanMuted) }
             }
-            Text(value)
-                .macFanNumber(20, weight: .semibold)
-                .foregroundStyle(tint)
-                .macFanLiveNumberTransition()
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

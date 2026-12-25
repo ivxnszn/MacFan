@@ -561,22 +561,6 @@
         }
       }
     },
-    "%d insights": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d insights"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d analyses"
-          }
-        }
-      }
-    },
     "%d minutes observed": {
       "localizations": {
         "en": {
@@ -749,6 +733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d %% de la plage sélectionnée"
+          }
+        }
+      }
+    },
+    "%d%% of the day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% of the day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d %% de la journée"
           }
         }
       }
@@ -945,22 +945,6 @@
         }
       }
     },
-    "24h local": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "24h local"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "24 h en local"
-          }
-        }
-      }
-    },
     "30D": {
       "localizations": {
         "en": {
@@ -1025,22 +1009,6 @@
         }
       }
     },
-    "AVG": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AVG"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MOY"
-          }
-        }
-      }
-    },
     "About %@ remaining": {
       "localizations": {
         "en": {
@@ -1052,7 +1020,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Environ %@ restant"
+            "value": "Encore %@ environ"
           }
         }
       }
@@ -1068,7 +1036,23 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Environ %@ avant la charge complète"
+            "value": "Charge complète dans %@ environ"
+          }
+        }
+      }
+    },
+    "Above %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Above %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au-dessus de %@"
           }
         }
       }
@@ -2033,38 +2017,6 @@
         }
       }
     },
-    "CAPACITY": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CAPACITY"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CAPACITÉ"
-          }
-        }
-      }
-    },
-    "CHART": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CHART"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GRAPHIQUE"
-          }
-        }
-      }
-    },
     "CPU": {
       "localizations": {
         "en": {
@@ -2097,18 +2049,18 @@
         }
       }
     },
-    "CPU CORES": {
+    "CPU cores": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "CPU CORES"
+            "value": "CPU cores"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "CŒURS CPU"
+            "value": "Cœurs CPU"
           }
         }
       }
@@ -2177,6 +2129,22 @@
         }
       }
     },
+    "CPU temperature above, fan effort below": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU temperature above, fan effort below"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Température CPU en haut, effort des ventilateurs en bas"
+          }
+        }
+      }
+    },
     "CPU temperature trend": {
       "localizations": {
         "en": {
@@ -2209,6 +2177,22 @@
         }
       }
     },
+    "Capacity": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capacity"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capacité"
+          }
+        }
+      }
+    },
     "Capacity health": {
       "localizations": {
         "en": {
@@ -2236,7 +2220,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capacité vs conception"
+            "value": "Capacité comparée à l’origine"
           }
         }
       }
@@ -2333,6 +2317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "En charge"
+          }
+        }
+      }
+    },
+    "Chart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chart"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphique"
           }
         }
       }
@@ -2733,6 +2733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comparer %@"
+          }
+        }
+      }
+    },
+    "Compared with new": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compared with new"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par rapport au neuf"
           }
         }
       }
@@ -3201,22 +3217,6 @@
         }
       }
     },
-    "DISTRIBUTION": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DISTRIBUTION"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RÉPARTITION"
-          }
-        }
-      }
-    },
     "Dashboard": {
       "localizations": {
         "en": {
@@ -3597,22 +3597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exporter la session capteurs en CSV"
-          }
-        }
-      }
-    },
-    "FREE": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FREE"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LIBRE"
           }
         }
       }
@@ -4017,6 +4001,22 @@
         }
       }
     },
+    "Free": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libre"
+          }
+        }
+      }
+    },
     "From %.0f to %.0f percent, low %.0f, high %.0f, change %+.1f percent": {
       "localizations": {
         "en": {
@@ -4157,38 +4157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Graphismes"
-          }
-        }
-      }
-    },
-    "HOT EPISODES": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HOT EPISODES"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ÉPISODES CHAUDS"
-          }
-        }
-      }
-    },
-    "HOT EXPOSURE": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HOT EXPOSURE"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EXPOSITION CHAUDE"
           }
         }
       }
@@ -4381,6 +4349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chaud"
+          }
+        }
+      }
+    },
+    "Hot episodes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hot episodes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épisodes chauds"
           }
         }
       }
@@ -4849,6 +4833,22 @@
         }
       }
     },
+    "Last 24 hours": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 24 hours"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernières 24 heures"
+          }
+        }
+      }
+    },
     "Launch MacFan at login": {
       "localizations": {
         "en": {
@@ -5153,22 +5153,6 @@
         }
       }
     },
-    "MAX": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MAX"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MAX"
-          }
-        }
-      }
-    },
     "MB": {
       "localizations": {
         "en": {
@@ -5197,22 +5181,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mo/s"
-          }
-        }
-      }
-    },
-    "MIN": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MIN"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MIN"
           }
         }
       }
@@ -5517,22 +5485,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "MacFan remplira cette page dès que la télémétrie SMC Apple sera disponible."
-          }
-        }
-      }
-    },
-    "MacFan will show this workspace automatically when macOS reports internal-battery telemetry.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacFan will show this workspace automatically when macOS reports internal-battery telemetry."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacFan affichera cet espace dès que macOS communiquera la télémétrie de batterie interne."
           }
         }
       }
@@ -6129,22 +6081,6 @@
         }
       }
     },
-    "NOW": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NOW"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MAINT."
-          }
-        }
-      }
-    },
     "Name": {
       "localizations": {
         "en": {
@@ -6205,22 +6141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas d’échantillons CPU"
-          }
-        }
-      }
-    },
-    "No battery data yet": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No battery data yet"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore de données batterie"
           }
         }
       }
@@ -6849,18 +6769,18 @@
         }
       }
     },
-    "PEAK": {
+    "Peak": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PEAK"
+            "value": "Peak"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "PIC"
+            "value": "Pic"
           }
         }
       }
@@ -7137,38 +7057,6 @@
         }
       }
     },
-    "RAM": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RAM"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RAM"
-          }
-        }
-      }
-    },
-    "RECORDED": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RECORDED"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ENREGISTRÉ"
-          }
-        }
-      }
-    },
     "RPM": {
       "localizations": {
         "en": {
@@ -7357,6 +7245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Builds récents"
+          }
+        }
+      }
+    },
+    "Recorded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré"
           }
         }
       }
@@ -8156,7 +8060,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les statistiques de session persistent entre les onglets et se réinitialisent à la fermeture. Le CSV exporte les Celsius bruts."
+            "value": "Les statistiques restent d’un onglet à l’autre et repartent de zéro à la fermeture de MacFan. L’export CSV contient les valeurs brutes en Celsius."
           }
         }
       }
@@ -8813,22 +8717,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "To"
-          }
-        }
-      }
-    },
-    "TREND": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TREND"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TENDANCE"
           }
         }
       }
@@ -9868,7 +9756,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce Mac n’annonce aucun ventilateur."
+            "value": "Ce Mac n’a pas de ventilateur."
           }
         }
       }
@@ -9985,6 +9873,22 @@
         }
       }
     },
+    "Time in each band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time in each band"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps par zone de chaleur"
+          }
+        }
+      }
+    },
     "Time since the last macOS boot.": {
       "localizations": {
         "en": {
@@ -10033,6 +9937,22 @@
         }
       }
     },
+    "Trend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trend"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendance"
+          }
+        }
+      }
+    },
     "Tune one fan": {
       "localizations": {
         "en": {
@@ -10049,38 +9969,6 @@
         }
       }
     },
-    "UNDER %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UNDER %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SOUS %@"
-          }
-        }
-      }
-    },
-    "USED": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "USED"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UTILISÉ"
-          }
-        }
-      }
-    },
     "Unavailable": {
       "localizations": {
         "en": {
@@ -10093,6 +9981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Indisponible"
+          }
+        }
+      }
+    },
+    "Under %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sous %@"
           }
         }
       }
@@ -10301,6 +10205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utiliser la courbe de température"
+          }
+        }
+      }
+    },
+    "Used": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisé"
           }
         }
       }
@@ -10685,38 +10605,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "plus frais"
-          }
-        }
-      }
-    },
-    "cores": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cœurs"
-          }
-        }
-      }
-    },
-    "fan effort": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "fan effort"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "effort ventilateur"
           }
         }
       }
@@ -11293,22 +11181,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "°F"
-          }
-        }
-      }
-    },
-    "· %d%% coverage": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· %d%% coverage"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· %d %% de couverture"
           }
         }
       }

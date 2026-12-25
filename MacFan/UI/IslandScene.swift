@@ -37,7 +37,8 @@ struct IslandScene: View {
                             .foregroundStyle(theme.soft)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: 340, alignment: .leading)
+                    // With the sky cropped the crater stands beside the sentences.
+                    .frame(maxWidth: croppedSky > 0 ? 250 : 340, alignment: .leading)
                     Spacer(minLength: 0)
                     Text(thermal.measuredCPUCelsius.map(settings.temperatureUnit.degrees) ?? "—")
                         .font(.pixel(65))
