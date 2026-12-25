@@ -3,65 +3,6 @@ import Foundation
 import IOKit
 import IOKit.ps
 
-enum BatteryFlowState: String, Sendable, Equatable {
-    case charging
-    case discharging
-    case connectedIdle
-    case unknown
-
-    var title: String {
-        switch self {
-        case .charging: "Charging"
-        case .discharging: "On battery"
-        case .connectedIdle: "Connected, not charging"
-        case .unknown: "Battery state unavailable"
-        }
-    }
-}
-
-enum BatteryTelemetryRules {
-    static func validMinutes(_ value: Int?) -> Int? {
-        guard let value, value > 0, value <= 48 * 60 else { return nil }
-        return value
-    }
-
-    static func flowState(charging: Bool, onExternalPower: Bool?) -> BatteryFlowState {
-        if charging { return .charging }
-        guard let onExternalPower else { return .unknown }
-        return onExternalPower ? .connectedIdle : .discharging
-    }
-
-    static func signedWatts(_ watts: Double?, state: BatteryFlowState) -> Double? {
-        guard let watts, watts.isFinite, watts >= 0 else { return nil }
-        switch state {
-        case .charging: return watts
-        case .discharging: return -watts
-        // A non-trivial current while macOS says the battery is idle is
-        // contradictory telemetry (often a stale current sample). Do not turn
-        // it into a confident 0 W reading.
-        case .connectedIdle: return watts < 0.25 ? 0 : nil
-        case .unknown: return nil
-        }
-    }
-
-    static func remainingMinutes(
-        state: BatteryFlowState,
-        timeToFull: Int?,
-        timeToEmpty: Int?
-    ) -> Int? {
-        switch state {
-        case .charging: return validMinutes(timeToFull)
-        case .discharging: return validMinutes(timeToEmpty)
-        case .connectedIdle, .unknown: return nil
-        }
-    }
-
-    static func healthPercent(nominalCapacity: Int?, designCapacity: Int?) -> Double? {
-        guard let nominalCapacity, let designCapacity, nominalCapacity >= 0, designCapacity > 0 else { return nil }
-        return min(100, max(0, Double(nominalCapacity) / Double(designCapacity) * 100))
-    }
-}
-
 struct SystemUsage: Sendable, Equatable {
     var cpuTotalPercent: Double
     var perCorePercent: [Double]
@@ -108,6 +49,11 @@ struct SystemUsage: Sendable, Equatable {
     var networkReceivedKBps: Double?
     var networkSentKBps: Double?
 
+    var networkTotalKBps: Double? {
+        guard let networkReceivedKBps, let networkSentKBps else { return nil }
+        return networkReceivedKBps + networkSentKBps
+    }
+
     var memoryPercent: Double {
         memoryTotalBytes == 0 ? 0 : Double(memoryUsedBytes) / Double(memoryTotalBytes) * 100
     }
@@ -118,15 +64,15 @@ struct SystemUsage: Sendable, Equatable {
 
     var thermalStateTitle: String {
         switch thermalStateRaw {
-        case 1: "Fair"
-        case 2: "Serious"
-        case 3: "Critical"
-        default: "Nominal"
+        case 1: LocalizedCopy.text("Fair")
+        case 2: LocalizedCopy.text("Serious")
+        case 3: LocalizedCopy.text("Critical")
+        default: LocalizedCopy.text("Nominal")
         }
     }
 }
 
-/// Basic hardware specs for "hacking the data" - scannable, tappable for more.
+/// What this Mac is made of.
 struct MacSpecs: Equatable {
     let model: String          // raw identifier e.g. "Mac15,6" (for tech details only; hidden from primary UI)
     let name: String           // friendly marketing name e.g. "MacBook Pro 14\" M3 Pro 2023"
@@ -143,69 +89,33 @@ struct MacSpecs: Equatable {
     let l3CacheMB: Int?
     let smcVersion: String?
     let firmwareVersion: String?
+
+    /// "8P + 4E" on Apple silicon, physical and logical cores otherwise.
+    var coreLabel: String {
+        cpuPCores > 0 && cpuECores > 0 ? "\(cpuPCores)P + \(cpuECores)E" : "\(physicalCores)P/\(logicalCores)L"
+    }
+
+    var summary: String {
+        var parts = [coreLabel, "\(memoryGB)\u{00A0}\(LocalizedCopy.text("GB"))"]
+        if let gpuCores, gpuCores > 0 { parts.append(LocalizedCopy.format("%d-core GPU", gpuCores)) }
+        return parts.joined(separator: " · ")
+    }
 }
 
-/// Lightweight static map for common Apple silicon (and select Intel) model identifiers.
-/// Produces beautiful, useful names instead of opaque "Mac15,6".
-private let macModelMap: [String: (base: String, year: String)] = [
-    // MacBook Pro 14/16" Nov 2023 (M3 family)
-    "Mac15,3": ("MacBook Pro 14\"", "2023"),
-    "Mac15,6": ("MacBook Pro 14\"", "2023"),
-    "Mac15,7": ("MacBook Pro 16\"", "2023"),
-    "Mac15,8": ("MacBook Pro 14\"", "2023"),
-    "Mac15,9": ("MacBook Pro 16\"", "2023"),
-    "Mac15,10": ("MacBook Pro 14\"", "2023"),
-    "Mac15,11": ("MacBook Pro 16\"", "2023"),
-    // MacBook Air M3 2024 / M2 2023
-    "Mac15,12": ("MacBook Air 13\"", "2024"),
-    "Mac14,2": ("MacBook Air 13\"", "2023"),
-    "Mac14,15": ("MacBook Air 15\"", "2023"),
-    // Desktops
-    "Mac14,3": ("Mac mini", "2023"),
-    "Mac14,12": ("Mac mini", "2024"),
-    "Mac14,13": ("Mac Studio", "2023"),
-    "Mac14,14": ("Mac Studio", "2023"),
-    "Mac13,1": ("Mac Studio", "2022"),
-    "Mac13,2": ("Mac Studio", "2022"),
-    // MacBook Pro M2 2023 / M1 2021 (selected)
-    "Mac14,5": ("MacBook Pro 14\"", "2023"),
-    "Mac14,6": ("MacBook Pro 16\"", "2023"),
-    "Mac14,9": ("MacBook Pro 14\"", "2023"),
-    "Mac14,10": ("MacBook Pro 16\"", "2023"),
-    "MacBookPro18,1": ("MacBook Pro 16\"", "2021"),
-    "MacBookPro18,2": ("MacBook Pro 16\"", "2021"),
-    "MacBookPro18,3": ("MacBook Pro 14\"", "2021"),
-    "MacBookPro18,4": ("MacBook Pro 14\"", "2021"),
-    "Macmini9,1": ("Mac mini", "2020"),
-]
-
 private func friendlyModelName(model: String, cpuBrand: String) -> String {
-    let chip = cpuBrand.replacingOccurrences(of: "Apple ", with: "")
-    if let (base, year) = macModelMap[model] {
-        if base.hasPrefix("MacBook") || base.contains("Air") {
-            return "\(base) \(chip) \(year)"
-        }
-        return "\(base) \(chip) \(year)"
-    }
-    // Fallback keeps it useful even for unlisted or Intel models
-    if chip.isEmpty || chip == model {
-        return model
-    }
-    return "\(model) (\(chip))"
+    MacModelCatalog.friendlyName(model: model, cpuBrand: cpuBrand)
 }
 
 func fetchMacSpecs() -> MacSpecs {
+    if UITestScenario.isActive { return .sample }
     struct Cache {
         static var specs: MacSpecs?
     }
     if let cached = Cache.specs { return cached }
 
-    var size = 0
-    sysctlbyname("hw.model", nil, &size, nil, 0)
-    var model = [CChar](repeating: 0, count: size)
-    sysctlbyname("hw.model", &model, &size, nil, 0)
-    let modelStr = String(cString: model)
+    let modelStr = MacHardwareProfile.currentModel
 
+    var size = 0
     sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
     var brand = [CChar](repeating: 0, count: size)
     sysctlbyname("machdep.cpu.brand_string", &brand, &size, nil, 0)
@@ -229,7 +139,7 @@ func fetchMacSpecs() -> MacSpecs {
     sysctlbyname("hw.l2cachesize", &l2, &len, nil, 0)
     sysctlbyname("hw.l3cachesize", &l3, &len, nil, 0)
 
-    // Apple silicon perf levels for accurate P/E breakdown + better cache (lightweight sysctl)
+    // Performance levels give the P/E core split.
     var pCores: Int32 = 0
     var eCores: Int32 = 0
     var pL2: Int64 = 0
@@ -273,7 +183,6 @@ func fetchMacSpecs() -> MacSpecs {
     }
 
     // Fix GPU label: never expose SoC/CPU name (e.g. "Apple M3 Pro") as GPU.
-    // For Apple Silicon use "N-core GPU" (beautiful + useful). Fallback generic.
     if let g = gpuStr, g.trimmingCharacters(in: .whitespacesAndNewlines) == cpuStr.trimmingCharacters(in: .whitespacesAndNewlines) || g.hasPrefix("Apple ") {
         if let gc = gpuCoreCount, gc > 0 {
             gpuStr = "\(gc)-core GPU"
@@ -316,7 +225,6 @@ func fetchMacSpecs() -> MacSpecs {
 /// Battery/power sampling: 5s interval for responsive Watts (especially charging power
 /// computed from IOPS current × SMC/AppleSmartBattery voltage). Still very lightweight
 /// (IOReg + IOPS are cheap); full health/cycles change slowly but we refresh together.
-/// 144 Hz friendly: numeric transitions + bucketed publishes keep UI smooth/light.
 
 actor SystemUsageSampler {
     private var previousTicks: [[UInt32]] = []
@@ -333,7 +241,12 @@ actor SystemUsageSampler {
     /// flashes a misleading "0% / 0 cores" state.
     func primedSample() async -> SystemUsage {
         _ = sample()
-        try? await Task.sleep(for: .milliseconds(160))
+        // Network rates need more than 200 ms between reads. 250 ms stays
+        // short enough for the first visible frame. The wait is detached so a
+        // cancelled view cannot collapse that window into a false reading.
+        await Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .milliseconds(250))
+        }.value
         return sample()
     }
 
@@ -422,7 +335,6 @@ actor SystemUsageSampler {
         var timeToEmpty: Int?
         var currentMA: Double?
         var voltageFromIOPS: Double?
-        var designCycles: Int?
 
         for source in sources {
             guard let description = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: Any],
@@ -447,7 +359,6 @@ actor SystemUsageSampler {
             }
             timeToFull = description[kIOPSTimeToFullChargeKey] as? Int
             timeToEmpty = description[kIOPSTimeToEmptyKey] as? Int
-            designCycles = description["DesignCycleCount"] as? Int
             break
         }
 
@@ -488,9 +399,12 @@ actor SystemUsageSampler {
                 if let n = IORegistryEntryCreateCFProperty(entry, "NominalChargeCapacity" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int {
                     nomCap = n
                 }
-                if let d = IORegistryEntryCreateCFProperty(entry, "DesignCapacity" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int {
-                    desCap = d
+                let topLevelDesign = IORegistryEntryCreateCFProperty(entry, "DesignCapacity" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int
+                var nestedDesign: Int?
+                if let batteryData = IORegistryEntryCreateCFProperty(entry, "BatteryData" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? [String: Any] {
+                    nestedDesign = batteryData["DesignCapacity"] as? Int
                 }
+                desCap = BatteryTelemetryRules.designCapacity(topLevel: topLevelDesign, nestedBatteryData: nestedDesign)
                 // SMC Amperage (signed mA, large uint64 often represents negative when discharging)
                 if let a = IORegistryEntryCreateCFProperty(entry, "Amperage" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int64 {
                     smcAmperage = Double(a)
@@ -532,7 +446,7 @@ actor SystemUsageSampler {
             }
         }
 
-        let usedCycles = cycleCount ?? designCycles
+        let usedCycles = BatteryTelemetryRules.measuredCycleCount(cycleCount)
         return (
             percent!, charging, flowState, onExternalPower, .now, minutes,
             watts, signedWatts, healthPercent, usedCycles, adapterWatts,
@@ -563,19 +477,36 @@ actor SystemUsageSampler {
         defer { freeifaddrs(addresses) }
         var received: UInt64 = 0
         var sent: UInt64 = 0
+        var seen = Set<String>()
         var cursor = addresses
         while let entry = cursor {
             let interface = entry.pointee
-            if let address = interface.ifa_addr, address.pointee.sa_family == UInt8(AF_LINK),
-               let dataPointer = interface.ifa_data,
-               let name = String(validatingUTF8: interface.ifa_name), !name.hasPrefix("lo") {
-                let data = dataPointer.assumingMemoryBound(to: if_data.self).pointee
-                received &+= UInt64(data.ifi_ibytes)
-                sent &+= UInt64(data.ifi_obytes)
+            if let name = String(validatingUTF8: interface.ifa_name),
+               NetworkInterfaceFilter.isPhysical(name),
+               seen.insert(name).inserted {
+                if let counters = Self.interfaceCounters64(named: name) {
+                    received &+= counters.received
+                    sent &+= counters.sent
+                }
             }
             cursor = interface.ifa_next
         }
         return (received, sent)
+    }
+
+    /// 64-bit interface counters. `if_data` from `getifaddrs` is 32-bit and
+    /// wraps; IFMIB_IFDATA reports the wider `if_data64` values.
+    private static func interfaceCounters64(named name: String) -> (received: UInt64, sent: UInt64)? {
+        let index = if_nametoindex(name)
+        guard index != 0 else { return nil }
+        var mib: [Int32] = [CTL_NET, PF_LINK, NETLINK_GENERIC, IFMIB_IFDATA, Int32(index), IFDATA_GENERAL]
+        var data = ifmibdata()
+        var length = MemoryLayout<ifmibdata>.stride
+        let result = mib.withUnsafeMutableBufferPointer { pointer in
+            sysctl(pointer.baseAddress, 6, &data, &length, nil, 0)
+        }
+        guard result == 0 else { return nil }
+        return (data.ifmd_data.ifi_ibytes, data.ifmd_data.ifi_obytes)
     }
 
     private func readDisk() -> (used: UInt64, total: UInt64) {
@@ -624,8 +555,14 @@ actor SystemUsageSampler {
         }
         guard result == KERN_SUCCESS else { return (0, 0) }
         let pageSize = UInt64(vm_kernel_page_size)
-        // Matches Activity Monitor's "memory used": app + wired + compressed.
-        let used = (UInt64(statistics.active_count) + UInt64(statistics.wire_count) + UInt64(statistics.compressor_page_count)) * pageSize
+        // Activity Monitor "Memory Used": app (internal − purgeable) + wired + compressed.
+        let used = MemoryUsage.usedBytes(
+            internalPages: UInt64(statistics.internal_page_count),
+            purgeablePages: UInt64(statistics.purgeable_count),
+            wiredPages: UInt64(statistics.wire_count),
+            compressorPages: UInt64(statistics.compressor_page_count),
+            pageSize: pageSize
+        )
         let free = UInt64(statistics.free_count) * pageSize
         return (used, free)
     }

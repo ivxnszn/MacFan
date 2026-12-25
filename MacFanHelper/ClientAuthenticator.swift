@@ -7,6 +7,8 @@ struct HelperConfiguration {
     let allowedUID: uid_t
     let executableSHA256: String
     let appExecutablePath: String
+    /// Pins the exact app build on every message, not only at connection time.
+    let clientRequirement: String
 
     static func load(from path: String = MacFanHelperConstants.configurationPath) throws -> HelperConfiguration {
         var fileStatus = stat()
@@ -23,6 +25,11 @@ struct HelperConfiguration {
               let uidNumber = dictionary["AllowedUID"] as? NSNumber,
               let digest = dictionary["ExecutableSHA256"] as? String,
               let executablePath = dictionary["AppExecutablePath"] as? String,
+              let cdHash = dictionary["AppCDHash"] as? String,
+              let clientRequirement = HelperClientRequirement.requirement(
+                  identifier: MacFanHelperConstants.appBundleIdentifier,
+                  cdHash: cdHash
+              ),
               let protocolVersion = dictionary["ProtocolVersion"] as? NSNumber,
               protocolVersion.intValue == MacFanHelperConstants.protocolVersion,
               digest.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil else {
@@ -33,7 +40,8 @@ struct HelperConfiguration {
         return HelperConfiguration(
             allowedUID: uid_t(uidNumber.uint32Value),
             executableSHA256: digest,
-            appExecutablePath: canonicalPath
+            appExecutablePath: canonicalPath,
+            clientRequirement: clientRequirement
         )
     }
 }
@@ -63,6 +71,8 @@ enum ClientAuthenticationFailure: Error, LocalizedError {
 /// Even an authenticated caller receives only the bounded semantic protocol.
 final class ClientAuthenticator {
     private let configuration: HelperConfiguration
+
+    var clientRequirement: String { configuration.clientRequirement }
 
     init(configuration: HelperConfiguration) {
         self.configuration = configuration

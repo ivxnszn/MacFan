@@ -2,38 +2,27 @@ import Combine
 import Foundation
 import ServiceManagement
 
-enum TemperatureUnit: String, CaseIterable, Identifiable, Sendable {
-    case celsius
-    case fahrenheit
+enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
+    case system
+    case english
+    case french
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .celsius: "Celsius (°C)"
-        case .fahrenheit: "Fahrenheit (°F)"
+        case .system: LocalizedCopy.text("System")
+        case .english: "English"
+        case .french: "Français"
         }
     }
 
-    var suffix: String {
+    var locale: Locale {
         switch self {
-        case .celsius: "°C"
-        case .fahrenheit: "°F"
+        case .system: .autoupdatingCurrent
+        case .english: Locale(identifier: "en")
+        case .french: Locale(identifier: "fr")
         }
-    }
-
-    func convert(_ celsius: Double) -> Double {
-        self == .celsius ? celsius : celsius * 9 / 5 + 32
-    }
-
-    /// "49°" — for compact chrome like the menu bar and gauges.
-    func degrees(_ celsius: Double) -> String {
-        "\(Int(convert(celsius).rounded()))°"
-    }
-
-    /// "49°C" — where the unit matters.
-    func degreesWithUnit(_ celsius: Double) -> String {
-        "\(Int(convert(celsius).rounded()))\(suffix)"
     }
 }
 
@@ -47,10 +36,10 @@ enum MenuBarFormat: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .iconOnly: "Icon only"
-        case .temperature: "Temperature — 49°"
-        case .temperatureAndMode: "Temperature and mode — 49° · Max"
-        case .temperatureAndRPM: "Temperature and fan speed — 49° · 2100"
+        case .iconOnly: LocalizedCopy.text("Icon only")
+        case .temperature: LocalizedCopy.text("Temperature — 49°")
+        case .temperatureAndMode: LocalizedCopy.text("Temperature and mode — 49° · Max")
+        case .temperatureAndRPM: LocalizedCopy.text("Temperature and fan speed — 49° · 2100")
         }
     }
 }
@@ -73,9 +62,9 @@ enum ThermalChartStyle: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .line: "Line"
-        case .area: "Area"
-        case .ribbon: "Ribbon"
+        case .line: LocalizedCopy.text("Line")
+        case .area: LocalizedCopy.text("Area")
+        case .ribbon: LocalizedCopy.text("Ribbon")
         }
     }
 }
@@ -89,6 +78,11 @@ final class AppSettings: ObservableObject {
     @Published var temperatureUnit: TemperatureUnit {
         didSet { defaults.set(temperatureUnit.rawValue, forKey: Keys.temperatureUnit) }
     }
+    @Published var language: AppLanguage {
+        didSet { defaults.set(language.rawValue, forKey: Keys.language) }
+    }
+
+    var locale: Locale { language.locale }
     @Published var menuBarFormat: MenuBarFormat {
         didSet { defaults.set(menuBarFormat.rawValue, forKey: Keys.menuBarFormat) }
     }
@@ -150,10 +144,11 @@ final class AppSettings: ObservableObject {
     init(defaults: UserDefaults = .standard, readsLoginItemStatus: Bool = true) {
         self.defaults = defaults
         temperatureUnit = defaults.string(forKey: Keys.temperatureUnit).flatMap(TemperatureUnit.init) ?? .celsius
+        language = defaults.string(forKey: Keys.language).flatMap(AppLanguage.init) ?? .system
         menuBarFormat = defaults.string(forKey: Keys.menuBarFormat).flatMap(MenuBarFormat.init) ?? .temperatureAndMode
         launchAtLogin = readsLoginItemStatus && SMAppService.mainApp.status == .enabled
         showPopoverFanBank = defaults.object(forKey: Keys.showPopoverFanBank) as? Bool ?? true
-        showPopoverTimeline = defaults.object(forKey: Keys.showPopoverTimeline) as? Bool ?? true
+        showPopoverTimeline = defaults.object(forKey: Keys.showPopoverTimeline) as? Bool ?? false
         showDashboardRPMChart = defaults.object(forKey: Keys.showDashboardRPMChart) as? Bool ?? true
         showDashboardInlineInsights = defaults.object(forKey: Keys.showDashboardInlineInsights) as? Bool ?? true
         showDashboardLiveModules = defaults.object(forKey: Keys.showDashboardLiveModules) as? Bool ?? true
@@ -170,6 +165,7 @@ final class AppSettings: ObservableObject {
 
     private enum Keys {
         static let temperatureUnit = "macfan.temperatureUnit"
+        static let language = "macfan.language"
         static let menuBarFormat = "macfan.menuBarFormat"
         static let showPopoverFanBank = "macfan.popover.fanBank"
         static let showPopoverTimeline = "macfan.popover.timeline"

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
@@ -10,33 +11,61 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     // tell us whether the SwiftUI hierarchy is attached.
     private var isContentAttached = false
     private let router = DashboardRouter()
+    nonisolated static let windowIdentifier = NSUserInterfaceItemIdentifier("macfan.dashboard")
 
     init(model: AppModel, settings: AppSettings) {
         self.model = model
         self.settings = settings
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1_440, height: 940),
+            contentRect: NSRect(origin: .zero, size: Self.initialSize),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
-        window.title = "MacFan — Thermal History"
-        // Preserve enough room for the denser control rail and the analytical
-        // canvas. Below this width both surfaces begin competing for text and
-        // chart space, which makes the app feel like a miniature utility.
-        window.minSize = NSSize(width: 1_100, height: 680)
+        window.identifier = Self.windowIdentifier
+        window.title = "MacFan"
+        window.minSize = NSSize(width: 900, height: 560)
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.center()
         super.init()
         window.delegate = self
+        settings.$language
+            .dropFirst()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self, self.isContentAttached else { return }
+                self.attachContent()
+            }
+            .store(in: &languageObservers)
+    }
+
+    private var languageObservers = Set<AnyCancellable>()
+
+    /// As large as is useful, and never wider or taller than the screen.
+    private static var initialSize: NSSize {
+        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1_440, height: 900)
+        return NSSize(width: min(1_360, screen.width - 24), height: min(900, screen.height - 40))
+    }
+
+    private func attachContent() {
+        window.title = "MacFan"
+        window.contentView = NSHostingView(
+            rootView: DashboardView(router: router)
+                .environmentObject(AppSession(model: model))
+                .environmentObject(model.thermal)
+                .environmentObject(model.control)
+                .environmentObject(model.coder)
+                .environmentObject(settings)
+                .environment(\.locale, settings.locale)
+        )
+        isContentAttached = true
     }
 
     func show(tab: DashboardTab? = nil) {
         if let tab { router.selectedTab = tab }
         if !isContentAttached {
-            window.contentView = NSHostingView(rootView: DashboardView(router: router).environmentObject(model).environmentObject(settings))
-            isContentAttached = true
+            attachContent()
         }
         NSApp.activate(ignoringOtherApps: true)
         if window.isMiniaturized { window.deminiaturize(nil) }
@@ -53,51 +82,59 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
 
 @MainActor
 final class DashboardRouter: ObservableObject {
-    @Published var selectedTab: DashboardTab = .overview
+    @Published var selectedTab: DashboardTab = .now
     /// Kept by the router but intentionally not published through it. Only the
-    /// visible System/Battery page observes this session, so a CPU sample does
-    /// not invalidate the dashboard header, sidebar, and unrelated charts.
+    /// cards that show it observe this session, so a CPU sample does not
+    /// invalidate the dashboard header, sidebar, and unrelated charts.
     let systemSession = SystemUsageViewModel()
 }
 
 enum DashboardTab: String, CaseIterable, Identifiable {
-    case overview = "Overview"
-    case insights = "Insights"
-    case sensors = "Sensors"
-    case system = "System"
-    case battery = "Battery"
+    case now = "Now"
+    case history = "History"
+    case machine = "Machine"
 
     var id: String { rawValue }
 
     var icon: String {
         switch self {
-        case .overview: "square.grid.2x2"
-        case .insights: "sparkles"
-        case .sensors: "thermometer.medium"
-        case .system: "cpu"
-        case .battery: "battery.100"
+        case .now: "square.grid.2x2"
+        case .history: "chart.xyaxis.line"
+        case .machine: "laptopcomputer"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .now: LocalizedCopy.text("Now")
+        case .history: LocalizedCopy.text("History")
+        case .machine: LocalizedCopy.text("Machine")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .overview: ""
-        case .insights: "Derived from your recorded history"
-        case .sensors: "Live SMC readings with session statistics"
-        case .system: "Host usage · sampled only while visible"
-        case .battery: "Charge level, health, power flow, and visible-session history"
+        case .now: ""
+        case .history: LocalizedCopy.text("Derived from your recorded history")
+        case .machine: LocalizedCopy.text("Sensors, host usage, and battery")
         }
     }
 }
 
 struct DashboardView: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showExpertConfirmation = false
     @State private var showClearHistoryConfirmation = false
     @ObservedObject private var router: DashboardRouter
     @State private var isSidebarVisible = true
+    /// Too narrow for the sidebar, the page and the inspector side by side.
+    @State private var isNarrow = false
     @Namespace private var pillNamespace
     @Namespace private var tabNamespace
     @State private var selectedSample: TelemetrySample? = nil
@@ -110,13 +147,16 @@ struct DashboardView: View {
     }
 
     private var selectedTab: DashboardTab { router.selectedTab }
+    private var showsSidebar: Bool { isSidebarVisible && !(isNarrow && selectedDetail != nil) }
     private var systemSession: SystemUsageViewModel { router.systemSession }
+    /// History is built from recorded samples, so it needs no live counters.
+    private var needsLiveUsage: Bool { thermal.isDashboardVisible && selectedTab != .history }
 
     var body: some View {
         ZStack {
             MacFanBackdrop()
             HStack(spacing: 0) {
-                if isSidebarVisible {
+                if showsSidebar {
                     DashboardSidebar(
                         selectedTab: $router.selectedTab,
                         showExpertConfirmation: $showExpertConfirmation,
@@ -142,26 +182,32 @@ struct DashboardView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A fixed minimum: measured with the sidebar still open, the content
+        // would push the window off a small screen when the inspector appears.
+        .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
         .preferredColorScheme(.dark)
         // Mode changes made from the sidebar deserve the same confirmation the
         // popover gives: a quiet capsule that floats up from the bottom.
         .overlay(alignment: .bottom) {
             ZStack {
-                if let toast = model.toast {
+                if let toast = control.toast {
                     Text(toast)
                         .macFanSubhead()
                         .foregroundStyle(Color.macFanPrimary)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .overlay { Capsule().stroke(Color.macFanStroke, lineWidth: 1) }
+                        .background(Color.macFanRaised, in: PixelRect(4))
+                        .overlay { PixelRect(4).strokeBorder(Color.macFanStroke, lineWidth: 1) }
                         .padding(.bottom, 18)
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(reduceMotion ? nil : MacFanMetrics.springStandard, value: model.toast)
+            .animation(reduceMotion ? nil : MacFanMetrics.springStandard, value: control.toast)
+        }
+        .task(id: needsLiveUsage) {
+            guard needsLiveUsage else { return }
+            await systemSession.run()
         }
         .onChange(of: router.selectedTab) { _, _ in
             selectedDetail = nil
@@ -176,15 +222,15 @@ struct DashboardView: View {
                 DashboardInspector(
                     detail: detail,
                     insight: selectedInsight,
-                    history: model.history,
-                    snapshot: model.snapshot,
-                    mode: model.activeMode,
-                    range: model.selectedRange,
+                    history: thermal.history,
+                    snapshot: thermal.snapshot,
+                    mode: control.activeMode,
+                    range: thermal.selectedRange,
                     temperatureUnit: settings.temperatureUnit,
                     evidenceSample: selectedSample,
                     onRevealInChart: { sample in
                         selectedSample = sample
-                        router.selectedTab = .overview
+                        router.selectedTab = .now
                         // The inspector otherwise remains over the chart when
                         // the user reveals evidence from an Overview card.
                         // Dismiss it so the selected point is immediately
@@ -200,25 +246,43 @@ struct DashboardView: View {
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width < 1_180 } action: { isNarrow = $0 }
         .confirmationDialog(
-            "Unlock Expert controls?",
+            LocalizedCopy.text("Unlock Manual controls?"),
             isPresented: $showExpertConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Unlock Expert", role: .destructive) { model.unlockExpert() }
-            Button("Keep protected", role: .cancel) { }
+            Button(LocalizedCopy.text("Unlock Manual"), role: .destructive) { model.unlockExpert() }
+            Button(LocalizedCopy.text("Keep protected"), role: .cancel) { }
         } message: {
-            Text("Expert controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point.")
+            Text(LocalizedCopy.text("Manual controls can replace macOS fan behavior. MacFan still clamps every target to the fan’s discovered hardware limits and requires a maximum-RPM top point."))
         }
         .confirmationDialog(
-            "Clear all local history?",
+            LocalizedCopy.text("Clear all local history?"),
             isPresented: $showClearHistoryConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Clear history", role: .destructive) { model.clearHistory() }
-            Button("Keep history", role: .cancel) { }
+            Button(LocalizedCopy.text("Clear history"), role: .destructive) { model.clearHistory() }
+            Button(LocalizedCopy.text("Keep history"), role: .cancel) { }
         } message: {
-            Text("This permanently removes MacFan’s local SQLite samples and rollups from this Mac.")
+            Text(LocalizedCopy.text("This permanently removes MacFan’s local SQLite samples and rollups from this Mac."))
+        }
+    }
+
+    /// Copies this Mac's profile and opens the page where it is proposed to MacFan.
+    private func addMac() {
+        Task {
+            let profile = await model.hardwareProfile()
+            guard MacHardwareProfile.validate(profile), !profile.sensors.isEmpty,
+                  let text = profile.json.flatMap({ String(data: $0, encoding: .utf8) }),
+                  let page = profile.contributionURL(alreadyNamed: MacHardwareProfile.ofThisMac != nil) else {
+                model.presentToast(LocalizedCopy.text("This Mac has no readable sensor to name"))
+                return
+            }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            model.presentToast(LocalizedCopy.text("Copied. Paste it on the GitHub page"))
+            NSWorkspace.shared.open(page)
         }
     }
 
@@ -226,11 +290,6 @@ struct DashboardView: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
                 activePage
-                    // Explicit identity prevents SwiftUI's lazy/accessibility
-                    // cache from retaining hidden tabs and invalidating them on
-                    // every telemetry update. Session models live above this
-                    // boundary, so useful accumulated data still survives.
-                    .id(selectedTab)
             }
             .padding(.horizontal, MacFanMetrics.spacingL)
             .padding(.top, MacFanMetrics.spacing)
@@ -238,33 +297,36 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // .drawingGroup removed temporarily to diagnose black screen; can be re-added for perf once stable.
+        .accessibilityIdentifier("dashboard-page")
+        // A new tab starts at its top, and the hidden one is really gone:
+        // nothing keeps redrawing it on every reading. Session models live
+        // above this boundary, so what they accumulated survives.
+        .id(selectedTab)
     }
 
     @ViewBuilder
     private var activePage: some View {
         switch selectedTab {
-        case .overview:
-            // GLANCE ZONE — always visible, read top to bottom:
-            // health headline → live power → what changed → heat over time.
-            // NEW: Premium context strip for "hack the data" — specs + health + sensors count at a glance.
+        case .now:
+            // Read top to bottom: the verdict, the live readings, what
+            // changed, then heat over time.
+            DashboardScene(usage: systemSession)
             OverviewContextStrip(
-                snapshot: model.snapshot,
-                usage: systemSession.usage,
-                rangeTitle: model.selectedRange.title
+                snapshot: thermal.snapshot,
+                usage: systemSession.usage
             )
             .equatable()
             .padding(.bottom, MacFanMetrics.spacingS)
 
             if selectedLiveModule == nil {
                 OverviewStatRow(
-                    history: model.history,
-                    displayTemperature: model.snapshot.displayTemperature,
-                    fans: model.snapshot.fans,
-                    mode: model.activeMode,
-                    rangeTitle: model.selectedRange.title,
+                    history: thermal.history,
+                    displayTemperature: thermal.snapshot.displayTemperature,
+                    fans: thermal.snapshot.fans,
+                    mode: control.activeMode,
+                    rangeTitle: thermal.selectedRange.title,
                     temperatureUnit: settings.temperatureUnit,
-                    thresholdCelsius: model.smartBoostPolicy.triggerCelsius,
+                    thresholdCelsius: control.smartBoostPolicy.triggerCelsius,
                     onSelect: revealDetail
                 )
                 .equatable()
@@ -272,28 +334,14 @@ struct DashboardView: View {
 
             if settings.showDashboardLiveModules {
                 if let module = selectedLiveModule {
-                    // Dedicated page feel: stronger visual container + hide competing glance elements while open
-                    VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
-                        LiveModuleDetailPage(
-                            module: module,
-                            snapshot: model.snapshot,
-                            history: model.history,
-                            usage: systemSession.usage,
-                            isActive: model.isDashboardVisible,
-                            temperatureUnit: settings.temperatureUnit,
-                            onClose: { selectedLiveModule = nil },
-                            onRevealSample: { sample in
-                                selectedSample = sample
-                                selectedLiveModule = nil
-                            }
-                        )
-                    }
-                    .padding(12)
-                    .background(Color.macFanSurface.opacity(0.6), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusL, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: MacFanMetrics.radiusL).stroke(Color.white.opacity(0.06), lineWidth: 0.5))
+                    LiveModuleDetailPage(
+                        module: module,
+                        live: systemSession,
+                        onClose: { selectedLiveModule = nil }
+                    )
                     .transition(reduceMotion ? .identity : .opacity)
                 } else {
-                    OverviewModules(isActive: model.isDashboardVisible, onSelectModule: { module in
+                    OverviewModules(live: systemSession, onSelectModule: { module in
                         selectedLiveModule = module
                         MacFanHaptics.tick()
                     })
@@ -302,20 +350,20 @@ struct DashboardView: View {
 
             if settings.showDashboardInlineInsights && selectedLiveModule == nil {
                 InlineOverviewInsights(
-                    history: model.history,
-                    thresholdCelsius: model.smartBoostPolicy.triggerCelsius,
-                    hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max() ?? 0,
+                    history: thermal.history,
+                    thresholdCelsius: control.smartBoostPolicy.triggerCelsius,
+                    hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max() ?? 0,
                     temperatureUnit: settings.temperatureUnit,
                     onSelect: { selectedSample = $0 }
                 )
             }
 
             DashboardHistoryCharts(
-                history: model.history,
-                range: model.selectedRange,
-                hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max() ?? 0,
+                history: thermal.history,
+                range: thermal.selectedRange,
+                hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max() ?? 0,
                 temperatureUnit: settings.temperatureUnit,
-                smartBoostThresholdCelsius: model.smartBoostPolicy.triggerCelsius,
+                smartBoostThresholdCelsius: control.smartBoostPolicy.triggerCelsius,
                 showsRPMChart: settings.showDashboardRPMChart,
                 thermalChartStyle: settings.thermalChartStyle,
                 onSelectStyle: { settings.thermalChartStyle = $0 },
@@ -329,26 +377,31 @@ struct DashboardView: View {
                     .fill(Color.white.opacity(0.05))
                     .frame(height: 1)
                     .padding(.top, 12)
-                Text("ANALYSIS").macFanSectionLabel()
-                SupportingAnalyticsRow(history: model.history, range: model.selectedRange)
+                Text(LocalizedCopy.text("Details")).macFanSectionLabel()
+                SupportingAnalyticsRow(history: thermal.history, range: thermal.selectedRange)
                     .equatable()
             }
-        case .insights:
+        case .history:
             InsightsView { insight, sample in
                 selectedInsight = insight
                 selectedDetail = .insight(insight.id)
                 if let sample { selectedSample = sample }
             }
-        case .sensors:
-            SensorsView(session: model.sensorSession)
-        case .system:
-            SystemUsageView(
-                viewModel: systemSession,
-                isActive: model.isDashboardVisible,
-                onShowBattery: { router.selectedTab = .battery }
-            )
-        case .battery:
-            BatteryInsightsTab(viewModel: systemSession, isActive: model.isDashboardVisible)
+        case .machine:
+            VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
+                SensorsView(session: model.sensorSession)
+                SystemUsageView(viewModel: systemSession)
+                BatteryInsightsTab(viewModel: systemSession)
+                CoderDiagnosticsView(
+                    journal: model.throttleJournal,
+                    builds: model.buildReplay,
+                    groups: coder.projectEnergy,
+                    ports: coder.listeningPorts,
+                    systemWatts: coder.systemWatts,
+                    onTerminate: { model.terminateListeningPort($0) },
+                    onAddMac: addMac
+                )
+            }
         }
     }
 
@@ -356,7 +409,7 @@ struct DashboardView: View {
         selectedInsight = nil
         selectedDetail = detail
         guard case .peak(let timestamp) = detail else { return }
-        selectedSample = model.history.min {
+        selectedSample = thermal.history.min {
             abs($0.timestamp.timeIntervalSince(timestamp)) < abs($1.timestamp.timeIntervalSince(timestamp))
         }
     }
@@ -367,48 +420,54 @@ struct DashboardView: View {
                 // Changing a 328pt column width in an animation forces every
                 // visible chart to relayout on each frame. Commit the layout
                 // once; the button's press feedback still acknowledges input.
-                isSidebarVisible.toggle()
+                if isSidebarVisible, !showsSidebar {
+                    selectedDetail = nil
+                    selectedInsight = nil
+                } else {
+                    isSidebarVisible.toggle()
+                }
                 MacFanHaptics.tick()
             } label: {
                 Image(systemName: "sidebar.leading")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanSecondary)
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous).stroke(Color.white.opacity(0.07), lineWidth: 1) }
+                    .background(Color.white.opacity(0.05), in: PixelRect(MacFanMetrics.radiusS))
+                    .overlay { PixelRect(MacFanMetrics.radiusS).strokeBorder(Color.white.opacity(0.07), lineWidth: 1) }
             }
             .buttonStyle(.plain)
             .macFanHoverLift(scale: 1.08)
-            .accessibilityLabel(isSidebarVisible ? "Hide the control sidebar" : "Show the control sidebar")
+            .accessibilityIdentifier("dashboard-sidebar-toggle")
+            .accessibilityLabel(showsSidebar ? LocalizedCopy.text("Hide the control sidebar") : LocalizedCopy.text("Show the control sidebar"))
             .padding(.trailing, 4)
             VStack(alignment: .leading, spacing: 6) {
-                Text(selectedTab.rawValue)
+                Text(selectedTab.title)
                     .macFanTitle1()
                     .foregroundStyle(Color.macFanPrimary)
                     .accessibilityIdentifier("dashboard-title")
                 HStack(spacing: MacFanMetrics.spacingS) {
                     LiveDot()
-                    Text(selectedTab == .overview ? model.snapshot.sourceStatus : selectedTab.subtitle)
+                    Text(selectedTab == .now ? thermal.snapshot.sourceStatus : selectedTab.subtitle)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 }
             }
             Spacer(minLength: 12)
-            if !isSidebarVisible {
+            if !showsSidebar {
                 ViewThatFits(in: .horizontal) {
                     dashboardTabBar(showsTitles: true)
                     dashboardTabBar(showsTitles: false)
                 }
             }
             Spacer()
-            if selectedTab == .overview {
+            if selectedTab == .now {
                 Menu {
-                    Toggle("Live sensors", isOn: $settings.showDashboardLiveModules)
-                    Toggle("Inline insights", isOn: $settings.showDashboardInlineInsights)
-                    Toggle("Fan response chart", isOn: $settings.showDashboardRPMChart)
-                    Toggle("Supporting analytics", isOn: $settings.showDashboardSupportingAnalytics)
+                    Toggle(LocalizedCopy.text("Live sensors"), isOn: $settings.showDashboardLiveModules)
+                    Toggle(LocalizedCopy.text("Inline insights"), isOn: $settings.showDashboardInlineInsights)
+                    Toggle(LocalizedCopy.text("Fan response chart"), isOn: $settings.showDashboardRPMChart)
+                    Toggle(LocalizedCopy.text("Supporting analytics"), isOn: $settings.showDashboardSupportingAnalytics)
                     Divider()
-                    Button("Reset dashboard") {
+                    Button(LocalizedCopy.text("Reset dashboard")) {
                         settings.showDashboardLiveModules = true
                         settings.showDashboardRPMChart = true
                         settings.showDashboardInlineInsights = true
@@ -419,30 +478,34 @@ struct DashboardView: View {
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                         .frame(width: 30, height: 30)
-                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
+                        .background(Color.white.opacity(0.05), in: PixelRect(MacFanMetrics.radiusS))
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
-                .help("Customize dashboard")
-                .accessibilityLabel("Customize dashboard")
+                .fixedSize()
+                .help(LocalizedCopy.text("Customize dashboard"))
+                .accessibilityIdentifier("dashboard-customize")
+                .accessibilityLabel(LocalizedCopy.text("Customize dashboard"))
 
                 HStack(spacing: 3) {
                     ForEach(HistoryRange.allCases) { range in
                         Button(range.title) {
-                            guard model.selectedRange != range else { return }
+                            guard thermal.selectedRange != range else { return }
                             // Loading a new history window replaces thousands
                             // of chart points. Keep the control's press motion,
                             // but do not animate the entire chart hierarchy.
-                            model.selectedRange = range
+                            thermal.selectedRange = range
                         }
                             .buttonStyle(MacFanPressableStyle())
                             .macFanSubhead()
-                            .foregroundStyle(model.selectedRange == range ? Color.macFanPrimary : Color.macFanSecondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .foregroundStyle(thermal.selectedRange == range ? Color.macFanPrimary : Color.macFanSecondary)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)
                             .background {
-                                if model.selectedRange == range {
-                                    RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
+                                if thermal.selectedRange == range {
+                                    PixelRect(MacFanMetrics.radiusS)
                                         .fill(Color.white.opacity(0.10))
                                         .matchedGeometryEffect(id: "range-pill", in: pillNamespace)
                                 }
@@ -451,12 +514,12 @@ struct DashboardView: View {
                     }
                 }
                 .padding(3)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1) }
+                .background(Color.white.opacity(0.04), in: PixelRect(MacFanMetrics.radius))
+                .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
                 // Scoped to this segmented control only: the pill glides on a
                 // spring while the chart trees still swap instantly outside
                 // this animation's subtree.
-                .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: model.selectedRange)
+                .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: thermal.selectedRange)
                 .padding(.leading, 8)
             }
         }
@@ -474,7 +537,7 @@ struct DashboardView: View {
                         Image(systemName: tab.icon)
                             .font(.system(size: 11, weight: .medium))
                         if showsTitles {
-                            Text(tab.rawValue)
+                            Text(tab.title)
                                 .macFanSubhead()
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
@@ -485,7 +548,7 @@ struct DashboardView: View {
                     .frame(height: 30)
                     .background {
                         if selectedTab == tab {
-                            RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
+                            PixelRect(MacFanMetrics.radiusS)
                                 .fill(Color.white.opacity(0.095))
                                 .matchedGeometryEffect(id: "dashboard-tab-\(showsTitles)", in: tabNamespace)
                         }
@@ -493,16 +556,18 @@ struct DashboardView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(MacFanPressableStyle(pressedScale: 0.97))
-                .help(tab.rawValue)
+                .help(tab.title)
                 .accessibilityIdentifier("dashboard-tab-\(tab.rawValue)")
+                .accessibilityLabel(tab.title)
                 .accessibilityAddTraits(selectedTab == tab ? .isSelected : [])
+                .keyboardShortcut(tab == .now ? "1" : tab == .history ? "2" : "3", modifiers: .command)
             }
         }
         .padding(3)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
+        .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radiusS))
         .overlay {
-            RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
-                .stroke(Color.white.opacity(0.06), lineWidth: 0.5)
+            PixelRect(MacFanMetrics.radiusS)
+                .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
         }
         .animation(reduceMotion ? nil : MacFanMetrics.springSelection, value: selectedTab)
     }
@@ -581,7 +646,7 @@ private struct DashboardInspector: View {
                 .macFanHeadline()
                 .foregroundStyle(headerTint)
                 .frame(width: 34, height: 34)
-                .background(headerTint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(headerTint.opacity(0.12), in: PixelRect(10))
             VStack(alignment: .leading, spacing: 3) {
                 Text(headerTitle).macFanTitle2().foregroundStyle(Color.macFanPrimary)
                 Text(headerSubtitle).macFanCallout().foregroundStyle(Color.macFanSecondary)
@@ -592,51 +657,51 @@ private struct DashboardInspector: View {
                     .macFanCaption()
                     .foregroundStyle(Color.macFanSecondary)
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(Color.white.opacity(0.05), in: PixelRect(8))
             }
             .buttonStyle(MacFanPressableStyle(pressedScale: 0.97))
             .keyboardShortcut(.cancelAction)
-            .accessibilityLabel("Close details")
+            .accessibilityLabel(LocalizedCopy.text("Close details"))
         }
     }
 
     @ViewBuilder private var temperatureDetail: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InspectorSectionTitle("Recorded range", detail: range.title)
+            InspectorSectionTitle(LocalizedCopy.text("Recorded range"), detail: range.title)
             HStack(spacing: 8) {
-                InspectorMetric(label: "Minimum", value: minimumTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: .macFanSky)
-                InspectorMetric(label: "Average", value: averageTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: .macFanVioletLight)
-                InspectorMetric(label: "Maximum", value: maximumTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: maximumTemperature.map { ThermalPalette.band(for: $0).color } ?? .macFanMuted)
+                InspectorMetric(label: LocalizedCopy.text("Minimum"), value: minimumTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: .macFanSky)
+                InspectorMetric(label: LocalizedCopy.text("Average"), value: averageTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: .macFanVioletLight)
+                InspectorMetric(label: LocalizedCopy.text("Maximum"), value: maximumTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: maximumTemperature.map { ThermalPalette.band(for: $0).color } ?? .macFanMuted)
             }
             if temperatures.count > 1 {
-                Sparkline(values: temperatures, color: ThermalPalette.band(for: temperatures.last).color, lineWidth: 1.8, minimumSpan: 5)
+                Sparkline(values: temperatures, color: ThermalPalette.band(for: temperatures.last).color, minimumSpan: 5)
                     .frame(height: 62)
                     .padding(12)
-                    .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.white.opacity(0.025), in: PixelRect(12))
             }
-            Text("The line uses CPU temperature. Long-range minimum and maximum preserve brief CPU excursions inside each rollup bucket.")
+            Text(LocalizedCopy.text("The line uses CPU temperature. Long-range minimum and maximum preserve brief CPU excursions inside each rollup bucket."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
         }
         .macFanCard(padding: 14, radius: 14)
 
-        if let peakSample { revealButton(sample: peakSample, title: "Reveal highest point") }
+        if let peakSample { revealButton(sample: peakSample, title: LocalizedCopy.text("Reveal highest point")) }
     }
 
     @ViewBuilder private func sampleEvidence(_ sample: TelemetrySample?) -> some View {
         if let sample {
             let temperature = sample.displayMaximumTemperatureCelsius
             VStack(alignment: .leading, spacing: 12) {
-                InspectorSectionTitle("Observed evidence", detail: sample.timestamp.formatted(date: .abbreviated, time: .shortened))
-                InspectorEvidenceRow(label: "CPU peak", value: temperature.map(temperatureUnit.degreesWithUnit) ?? "Unavailable", tint: temperature.map { ThermalPalette.band(for: $0).color } ?? .macFanMuted)
-                InspectorEvidenceRow(label: "Average fan speed", value: sample.averageActualRPM.map { "\(Int($0.rounded())) RPM" } ?? "Unavailable", tint: .macFanVioletLight)
-                InspectorEvidenceRow(label: "Cooling mode", value: sample.mode.uiTitle, tint: sample.mode.uiAccent)
-                InspectorEvidenceRow(label: "Control state", value: sample.capability.title, tint: sample.capability.canControl ? .macFanMint : .macFanAmberLight)
+                InspectorSectionTitle(LocalizedCopy.text("Observed evidence"), detail: Readout.time(sample.timestamp, showsDay: true))
+                InspectorEvidenceRow(label: LocalizedCopy.text("CPU peak"), value: temperature.map(temperatureUnit.degreesWithUnit) ?? LocalizedCopy.text("Unavailable"), tint: temperature.map { ThermalPalette.band(for: $0).color } ?? .macFanMuted)
+                InspectorEvidenceRow(label: LocalizedCopy.text("Average fan speed"), value: sample.averageActualRPM.map { Readout.rpm($0) } ?? LocalizedCopy.text("Unavailable"), tint: .macFanVioletLight)
+                InspectorEvidenceRow(label: LocalizedCopy.text("Cooling mode"), value: sample.mode.uiTitle, tint: sample.mode.uiAccent)
+                InspectorEvidenceRow(label: LocalizedCopy.text("Control state"), value: sample.capability.title, tint: sample.capability.canControl ? .macFanMint : .macFanAmberLight)
             }
             .macFanCard(padding: 14, radius: 14)
-            revealButton(sample: sample, title: "Reveal on thermal chart")
+            revealButton(sample: sample, title: LocalizedCopy.text("Reveal on thermal chart"))
         } else {
-            Text("This observation is no longer inside the selected history range.")
+            Text(LocalizedCopy.text("This observation is no longer inside the selected history range."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
                 .macFanCard(padding: 14, radius: 14)
@@ -645,29 +710,28 @@ private struct DashboardInspector: View {
 
     private var fanDetail: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InspectorSectionTitle("Live fan bank", detail: mode.uiTitle)
+            InspectorSectionTitle(LocalizedCopy.text("Live fan bank"), detail: mode.uiTitle)
             if snapshot.fans.isEmpty {
-                Text("Waiting for fan telemetry").macFanCallout().foregroundStyle(Color.macFanSecondary)
+                Text(LocalizedCopy.text("Waiting for fan telemetry")).macFanCallout().foregroundStyle(Color.macFanSecondary)
             } else {
                 ForEach(snapshot.fans) { fan in
                     VStack(alignment: .leading, spacing: 7) {
                         HStack {
                             Text(fan.name).macFanHeadline().foregroundStyle(Color.macFanPrimary)
                             Spacer()
-                            Text(fan.actualRPM < 1 ? (mode == .max ? "Targeting max" : "Stopped") : "\(Int(fan.actualRPM.rounded())) RPM")
+                            Text(fan.actualRPM < 1 ? (mode == .max ? LocalizedCopy.text("Targeting max") : LocalizedCopy.text("Stopped")) : Readout.rpm(fan.actualRPM))
                                 .macFanNumber(14, weight: .semibold)
                                 .foregroundStyle(Color.macFanPrimary)
                         }
-                        ProgressView(value: fan.normalizedActual)
-                            .tint(Color.macFanVioletLight)
-                        Text("Reported range \(Int(fan.minimumRPM))–\(Int(fan.maximumRPM)) RPM · SMC target \(fan.displayFirmwareTarget)")
+                        PixelBar(fraction: fan.normalizedActual, tint: .macFanVioletLight)
+                        Text(LocalizedCopy.format("Reported range %d–%d RPM · SMC target %@", Int(fan.minimumRPM), Int(fan.maximumRPM), fan.firmwareTargetRPM == nil ? LocalizedCopy.text("Auto") : fan.displayFirmwareTarget))
                             .macFanCallout()
                             .foregroundStyle(Color.macFanSecondary)
                     }
                     if fan.id != snapshot.fans.last?.id { Divider().overlay(Color.white.opacity(0.06)) }
                 }
             }
-            Text("MacFan reports requested and actual RPM separately. Electrical fan wattage is not exposed reliably by Apple SMC.")
+            Text(LocalizedCopy.text("MacFan reports requested and actual RPM separately. Electrical fan wattage is not exposed reliably by Apple SMC."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
         }
@@ -676,11 +740,11 @@ private struct DashboardInspector: View {
 
     private var modeDetail: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InspectorSectionTitle("Current cooling behavior", detail: mode.uiTitle)
-            InspectorEvidenceRow(label: "Mode", value: mode.uiTitle, tint: mode.uiAccent)
-            InspectorEvidenceRow(label: "Behavior", value: mode.uiSubtitle, tint: Color.macFanSecondary)
-            InspectorEvidenceRow(label: "Watchdog", value: mode == .system ? "macOS owns the fans" : "Restores Auto if MacFan exits", tint: .macFanMint)
-            Text("The helper only accepts validated fan targets and reverts control when its heartbeat expires.")
+            InspectorSectionTitle(LocalizedCopy.text("Current cooling behavior"), detail: mode.uiTitle)
+            InspectorEvidenceRow(label: LocalizedCopy.text("Mode"), value: mode.uiTitle, tint: mode.uiAccent)
+            InspectorEvidenceRow(label: LocalizedCopy.text("Behavior"), value: mode.uiSubtitle, tint: Color.macFanSecondary)
+            InspectorEvidenceRow(label: LocalizedCopy.text("Watchdog"), value: mode == .system ? LocalizedCopy.text("macOS owns the fans") : LocalizedCopy.text("Restores Auto if MacFan exits"), tint: .macFanMint)
+            Text(LocalizedCopy.text("The helper only accepts validated fan targets and returns control to macOS if MacFan stops responding."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
         }
@@ -690,9 +754,9 @@ private struct DashboardInspector: View {
     @ViewBuilder private var insightDetail: some View {
         if let insight {
             VStack(alignment: .leading, spacing: 10) {
-                InspectorSectionTitle("Why this appears", detail: "Recorded evidence")
+                InspectorSectionTitle(LocalizedCopy.text("Why this appears"), detail: LocalizedCopy.text("Recorded evidence"))
                 Text(insight.detail).macFanBody().foregroundStyle(Color.macFanPrimary)
-                Text("MacFan does not extrapolate across sleep or missing telemetry. Coverage and duration summaries use only observed intervals.")
+                Text(LocalizedCopy.text("MacFan does not extrapolate across sleep or missing telemetry. Coverage and duration summaries use only observed intervals."))
                     .macFanCallout()
                     .foregroundStyle(Color.macFanSecondary)
             }
@@ -711,29 +775,29 @@ private struct DashboardInspector: View {
             .foregroundStyle(Color.macFanPrimary)
             .padding(.horizontal, 13)
             .frame(height: 42)
-            .background(Color.macFanViolet.opacity(0.15), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Color.macFanViolet.opacity(0.32), lineWidth: 0.5) }
+            .background(Color.macFanViolet.opacity(0.15), in: PixelRect(11))
+            .overlay { PixelRect(11).strokeBorder(Color.macFanViolet.opacity(0.32), lineWidth: 1) }
         }
         .buttonStyle(MacFanPressableStyle())
     }
 
     private var headerTitle: String {
         switch detail {
-        case .cpu: "CPU temperature"
-        case .peak: "Highest recorded"
-        case .fans: "Cooling response"
-        case .mode: "Control mode"
-        case .insight: insight?.title ?? "Finding"
+        case .cpu: LocalizedCopy.text("CPU temperature")
+        case .peak: LocalizedCopy.text("Highest recorded")
+        case .fans: LocalizedCopy.text("Cooling response")
+        case .mode: LocalizedCopy.text("Control mode")
+        case .insight: insight?.title ?? LocalizedCopy.text("Finding")
         }
     }
 
     private var headerSubtitle: String {
         switch detail {
-        case .cpu: "Range statistics and preserved extrema"
-        case .peak: "The sample behind the headline"
-        case .fans: "Actual speed, limits, and SMC target"
-        case .mode: "Behavior and fail-safe ownership"
-        case .insight: "Evidence, not an estimate"
+        case .cpu: LocalizedCopy.text("Range statistics and preserved extrema")
+        case .peak: LocalizedCopy.text("The sample behind the headline")
+        case .fans: LocalizedCopy.text("Actual speed, limits, and SMC target")
+        case .mode: LocalizedCopy.text("Behavior and fail-safe ownership")
+        case .insight: LocalizedCopy.text("Evidence, not an estimate")
         }
     }
 
@@ -742,7 +806,7 @@ private struct DashboardInspector: View {
         case .cpu: "thermometer.medium"
         case .peak: "chart.line.uptrend.xyaxis"
         case .fans: "fanblades.fill"
-        case .mode: mode.uiIcon
+        case .mode: "fanblades"
         case .insight: insight?.icon ?? "sparkles"
         }
     }
@@ -761,6 +825,22 @@ private struct DashboardInspector: View {
             case .warning: return Color.macFanCoral
             }
         }
+    }
+}
+
+/// Its own view, so a new memory reading redraws the scene and not the page.
+private struct DashboardScene: View {
+    @ObservedObject var usage: SystemUsageViewModel
+    @EnvironmentObject private var thermal: ThermalLiveState
+
+    var body: some View {
+        IslandScene(memoryPercent: usage.usage?.memoryPercent, identifier: "dashboard", croppedSky: 44)
+            .clipShape(PixelRect(MacFanMetrics.radiusL))
+            .overlay {
+                PixelRect(MacFanMetrics.radiusL)
+                    .strokeBorder(PixelTheme(mood: thermal.mood).low, lineWidth: 2)
+                    .allowsHitTesting(false)
+            }
     }
 }
 
@@ -800,7 +880,7 @@ private struct InspectorMetric: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.white.opacity(0.025), in: PixelRect(10))
         .animation(.easeOut(duration: 0.18), value: value)
     }
 }
@@ -815,10 +895,11 @@ private struct InspectorEvidenceRow: View {
             Text(label).macFanCallout().foregroundStyle(Color.macFanSecondary)
             Spacer(minLength: 10)
             Text(value)
-                .macFanNumber(13, weight: .medium)
-                .lineLimit(2)
+                .font(.macFanNumeric(size: 13, weight: .medium))
+                .monospacedDigit()
                 .foregroundStyle(tint)
                 .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
                 .macFanLiveNumberTransition()
         }
         .animation(.easeOut(duration: 0.18), value: value)
@@ -860,24 +941,15 @@ private struct BatteryPresentation: Equatable {
     }
 }
 
+/// Absent on a Mac without a battery: there is nothing to wait for.
 private struct BatteryInsightsTab: View {
     @ObservedObject var viewModel: SystemUsageViewModel
-    let isActive: Bool
+    @EnvironmentObject private var settings: AppSettings
 
     var body: some View {
-        Group {
-            if let battery = BatteryPresentation(usage: viewModel.usage) {
-                BatteryWorkspace(battery: battery, history: viewModel.batteryHistory, isActive: isActive)
-                    .equatable()
-            } else {
-                BatteryEmptyState()
-            }
-        }
-        // The dashboard owns the only vertical ScrollView. This task is
-        // cancelled on tab change, so hidden Battery UI performs no work.
-        .task(id: isActive) {
-            guard isActive else { return }
-            await viewModel.run(pollEvery: .seconds(5))
+        if let battery = BatteryPresentation(usage: viewModel.usage) {
+            BatteryWorkspace(battery: battery, history: viewModel.batteryHistory, temperatureUnit: settings.temperatureUnit)
+                .equatable()
         }
     }
 }
@@ -890,10 +962,10 @@ private enum BatteryDetail: String, Hashable {
 
     var title: String {
         switch self {
-        case .time: "Visible-session history"
-        case .power: "Power flow"
-        case .health: "Battery health"
-        case .temperature: "Temperature"
+        case .time: LocalizedCopy.text("Visible-session history")
+        case .power: LocalizedCopy.text("Power flow")
+        case .health: LocalizedCopy.text("Battery health")
+        case .temperature: LocalizedCopy.text("Temperature")
         }
     }
 
@@ -915,13 +987,13 @@ private enum BatteryFocus: Hashable {
 private struct BatteryWorkspace: View, Equatable {
     let battery: BatteryPresentation
     let history: [BatterySessionPoint]
-    let isActive: Bool
+    let temperatureUnit: TemperatureUnit
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var detail: BatteryDetail?
     @AccessibilityFocusState private var accessibilityFocus: BatteryFocus?
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.battery == rhs.battery && lhs.history == rhs.history && lhs.isActive == rhs.isActive
+        lhs.battery == rhs.battery && lhs.history == rhs.history && lhs.temperatureUnit == rhs.temperatureUnit
     }
 
     private var displayPercent: Int { Int(battery.percent.rounded()) }
@@ -948,7 +1020,7 @@ private struct BatteryWorkspace: View, Equatable {
                 depthPanel(detail)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             }
-            Text("Measured locally from macOS. Battery sampling and charging motion stop when this page closes.")
+            Text(LocalizedCopy.text("Measured locally from macOS. Battery sampling stops when the dashboard closes."))
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
                 .padding(.horizontal, 2)
@@ -962,16 +1034,16 @@ private struct BatteryWorkspace: View, Equatable {
                 Image(systemName: batterySymbol)
                     .macFanHeadline()
                     .foregroundStyle(accent)
-                Text("Battery").macFanHeadline().foregroundStyle(Color.macFanPrimary)
+                Text(LocalizedCopy.text("Battery")).macFanHeadline().foregroundStyle(Color.macFanPrimary)
                 Text(battery.flowState.title)
                     .macFanCaption()
                     .foregroundStyle(accent)
                     .padding(.horizontal, 8)
                     .frame(height: 23)
-                    .background(accent.opacity(0.12), in: Capsule())
+                    .background(accent.opacity(0.12), in: PixelRect(4))
                 Spacer()
                 LiveDot(color: accent)
-                Text("Live · 5 sec").macFanCaption().foregroundStyle(Color.macFanSecondary)
+                Text(LocalizedCopy.text("Live")).macFanCaption().foregroundStyle(Color.macFanSecondary)
             }
 
             ViewThatFits(in: .horizontal) {
@@ -980,33 +1052,21 @@ private struct BatteryWorkspace: View, Equatable {
             }
 
             Divider().overlay(Color.white.opacity(0.07))
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                metric(.time, title: "Remaining", value: remainingText, detail: remainingDetail, tint: .macFanBlue)
-                metric(.power, title: "Battery flow", value: signedWattsText, detail: flowDetail, tint: isCharging ? .macFanMint : .macFanVioletLight)
-                metric(.health, title: "Health", value: healthText, detail: healthDetail, tint: healthTint)
-                metric(.temperature, title: "Temperature", value: temperatureText, detail: temperatureDetail, tint: temperatureTint)
+            HStack(spacing: 8) {
+                metric(.time, title: LocalizedCopy.text("Remaining"), value: remainingText, detail: remainingDetail, tint: .macFanBlue)
+                metric(.power, title: LocalizedCopy.text("Battery flow"), value: signedWattsText, detail: flowDetail, tint: isCharging ? .macFanMint : .macFanVioletLight)
+                metric(.health, title: LocalizedCopy.text("Health"), value: healthText, detail: healthDetail, tint: healthTint)
+                metric(.temperature, title: LocalizedCopy.text("Temperature"), value: temperatureText, detail: temperatureDetail, tint: temperatureTint)
             }
         }
         .padding(18)
-        .macFanCard(padding: 0, radius: 18, flatten: true)
-        .overlay(alignment: .top) {
-            LinearGradient(colors: [accent.opacity(0.11), .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .allowsHitTesting(false)
-        }
+        .macFanCard(padding: 0, radius: 18)
     }
 
     private var batteryGraphic: some View {
-        BatteryLevelGraphic(
-            percent: battery.percent,
-            tint: accent,
-            isCharging: isCharging,
-            isActive: isActive,
-            reduceMotion: reduceMotion
-        )
-        .frame(minWidth: 220, idealWidth: 290, maxWidth: 330, minHeight: 116, idealHeight: 130, maxHeight: 132)
-        .accessibilityLabel("Battery charge \(displayPercent) percent, \(battery.flowState.title)")
+        BatteryLevelGraphic(percent: battery.percent, tint: accent)
+        .frame(minWidth: 220, idealWidth: 270, maxWidth: 330, minHeight: 116, idealHeight: 130, maxHeight: 132)
+        .accessibilityLabel(LocalizedCopy.format("Battery charge %d percent, %@", displayPercent, battery.flowState.title))
     }
 
     private var primaryReading: some View {
@@ -1023,7 +1083,7 @@ private struct BatteryWorkspace: View, Equatable {
             Text(stateDetail).macFanCallout().foregroundStyle(Color.macFanSecondary)
             if history.count > 1 {
                 BatteryLevelTrail(values: history.map(\.percent), tint: accent)
-                    .frame(width: 300, height: 38)
+                    .frame(minWidth: 0, idealWidth: 230, maxWidth: 300, minHeight: 38, maxHeight: 38)
             }
         }
         .frame(minWidth: 230, maxWidth: .infinity, alignment: .leading)
@@ -1051,16 +1111,16 @@ private struct BatteryWorkspace: View, Equatable {
             }
             .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .padding(11)
-            .background(Color.white.opacity(detail == kind ? 0.055 : 0.025), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .background(Color.white.opacity(detail == kind ? 0.055 : 0.025), in: PixelRect(11))
             .overlay {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .stroke(detail == kind ? tint.opacity(0.35) : Color.white.opacity(0.05), lineWidth: 0.75)
+                PixelRect(11)
+                    .strokeBorder(detail == kind ? tint.opacity(0.35) : Color.white.opacity(0.05), lineWidth: 1)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(MacFanPressableStyle())
         .accessibilityIdentifier("battery-metric-\(kind.rawValue)")
-        .accessibilityValue(detail == kind ? "Expanded" : "Collapsed")
+        .accessibilityValue(detail == kind ? LocalizedCopy.text("Expanded") : LocalizedCopy.text("Collapsed"))
         .accessibilityFocused($accessibilityFocus, equals: .metric(kind))
     }
 
@@ -1070,24 +1130,24 @@ private struct BatteryWorkspace: View, Equatable {
                 Image(systemName: selected.icon)
                     .macFanHeadline().foregroundStyle(accent)
                     .frame(width: 32, height: 32)
-                    .background(accent.opacity(0.11), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .background(accent.opacity(0.11), in: PixelRect(9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(selected.title).macFanHeadline().foregroundStyle(Color.macFanPrimary)
                     Text(detailSubtitle(selected)).macFanCallout().foregroundStyle(Color.macFanSecondary)
                 }
                 Spacer()
-                Button("Done", action: closeDetail)
+                Button(LocalizedCopy.text("Done"), action: closeDetail)
                     .buttonStyle(MacFanPressableStyle(pressedScale: 0.97))
                     .macFanSubhead().foregroundStyle(Color.macFanBlue)
                     .padding(.horizontal, 11).frame(height: 28)
-                    .background(Color.macFanBlue.opacity(0.10), in: Capsule())
+                    .background(Color.macFanBlue.opacity(0.10), in: PixelRect(4))
                     .keyboardShortcut(.cancelAction)
             }
             Divider().overlay(Color.white.opacity(0.06))
             detailContent(selected)
         }
         .padding(16)
-        .macFanCard(padding: 0, radius: 15, flatten: true)
+        .macFanCard(padding: 0, radius: 15)
         .accessibilityIdentifier("battery-detail-\(selected.rawValue)")
         .accessibilityFocused($accessibilityFocus, equals: .detail(selected))
     }
@@ -1099,37 +1159,37 @@ private struct BatteryWorkspace: View, Equatable {
             BatterySessionChart(points: history, tint: accent)
                 .frame(height: 142)
             HStack {
-                BatteryTechnicalMetric(title: "Observed", value: observedDuration)
-                BatteryTechnicalMetric(title: "Samples", value: "\(history.count)")
-                BatteryTechnicalMetric(title: "Session change", value: sessionChange)
-                BatteryTechnicalMetric(title: "Estimated rate", value: sessionRate)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Observed"), value: observedDuration)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Samples"), value: "\(history.count)")
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Session change"), value: sessionChange)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Estimated rate"), value: sessionRate)
             }
         case .power:
             HStack {
-                BatteryTechnicalMetric(title: "Battery flow", value: signedWattsText)
-                BatteryTechnicalMetric(title: "Current magnitude", value: currentText)
-                BatteryTechnicalMetric(title: "Cell voltage", value: voltageText)
-                BatteryTechnicalMetric(title: "Adapter rating", value: adapterText)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Battery flow"), value: signedWattsText)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Current magnitude"), value: currentText)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Cell voltage"), value: voltageText)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Adapter rating"), value: adapterText)
             }
-            Text("Battery flow is the cell-side estimate current × voltage. Adapter rating is hardware capability, not live wall consumption.")
+            Text(LocalizedCopy.text("Battery flow is the cell-side estimate current × voltage. Adapter rating is hardware capability, not live wall consumption."))
                 .macFanCaption().foregroundStyle(Color.macFanMuted)
         case .health:
             HStack {
-                BatteryTechnicalMetric(title: "Capacity health", value: healthText)
-                BatteryTechnicalMetric(title: "Cycle count", value: battery.cycleCount.map(String.init) ?? "Not reported")
-                BatteryTechnicalMetric(title: "Charge level", value: "\(displayPercent)%")
-                BatteryTechnicalMetric(title: "Source", value: battery.healthPercent == nil ? "Not reported" : "Capacity vs design")
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Capacity health"), value: healthText)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Cycle count"), value: battery.cycleCount.map(String.init) ?? LocalizedCopy.text("Not reported"))
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Charge level"), value: Readout.percent(Double(displayPercent)))
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Source"), value: battery.healthPercent == nil ? LocalizedCopy.text("Not reported") : LocalizedCopy.text("Capacity vs design"))
             }
-            Text("MacFan never substitutes charge level for battery health. If macOS does not expose capacity data, health remains unreported.")
+            Text(LocalizedCopy.text("MacFan never substitutes charge level for battery health. If macOS does not expose capacity data, health remains unreported."))
                 .macFanCaption().foregroundStyle(Color.macFanMuted)
         case .temperature:
             HStack {
-                BatteryTechnicalMetric(title: "Current", value: temperatureText)
-                BatteryTechnicalMetric(title: "Session low", value: sessionMinimumTemperature)
-                BatteryTechnicalMetric(title: "Session high", value: sessionMaximumTemperature)
-                BatteryTechnicalMetric(title: "Assessment", value: temperatureDetail)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Current"), value: temperatureText)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Session low"), value: sessionMinimumTemperature)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Session high"), value: sessionMaximumTemperature)
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Assessment"), value: temperatureDetail)
             }
-            Text("Battery temperature is separate from CPU temperature and comes from AppleSmartBattery when available.")
+            Text(LocalizedCopy.text("Battery temperature is separate from CPU temperature and comes from AppleSmartBattery when available."))
                 .macFanCaption().foregroundStyle(Color.macFanMuted)
         }
     }
@@ -1143,53 +1203,53 @@ private struct BatteryWorkspace: View, Equatable {
 
     private func detailSubtitle(_ selected: BatteryDetail) -> String {
         switch selected {
-        case .time: "Timestamped samples from this visible session"
-        case .power: "Direction, current, voltage, and adapter context"
-        case .health: "Capacity-backed information only"
-        case .temperature: "Current reading and visible-session range"
+        case .time: LocalizedCopy.text("Timestamped samples from this visible session")
+        case .power: LocalizedCopy.text("Direction, current, voltage, and adapter context")
+        case .health: LocalizedCopy.text("Capacity-backed information only")
+        case .temperature: LocalizedCopy.text("Current reading and visible-session range")
         }
     }
 
     private var stateDetail: String {
         if let minutes = battery.minutesRemaining, minutes > 0 {
-            return isCharging ? "About \(durationText(minutes)) until full" : "About \(durationText(minutes)) remaining"
+            return isCharging ? LocalizedCopy.format("About %@ until full", Readout.duration(TimeInterval(minutes * 60))) : LocalizedCopy.format("About %@ remaining", Readout.duration(TimeInterval(minutes * 60)))
         }
         switch battery.flowState {
-        case .charging: return "Energy is flowing into the battery cell"
-        case .discharging: return "Running from the internal battery"
-        case .connectedIdle: return "Adapter connected; battery is not charging"
-        case .unknown: return "Waiting for macOS power-source state"
+        case .charging: return LocalizedCopy.text("Energy is flowing into the battery cell")
+        case .discharging: return LocalizedCopy.text("Running from the internal battery")
+        case .connectedIdle: return LocalizedCopy.text("Adapter connected; battery is not charging")
+        case .unknown: return LocalizedCopy.text("Waiting for macOS power-source state")
         }
     }
 
-    private var remainingText: String { battery.minutesRemaining.map(durationText) ?? "—" }
-    private var remainingDetail: String { battery.minutesRemaining == nil ? "macOS has no estimate" : (isCharging ? "Until full" : "Estimated") }
+    private var remainingText: String { battery.minutesRemaining.map { Readout.duration(TimeInterval($0 * 60)) } ?? "—" }
+    private var remainingDetail: String { battery.minutesRemaining == nil ? LocalizedCopy.text("macOS has no estimate") : (isCharging ? LocalizedCopy.text("Until full") : LocalizedCopy.text("Estimated")) }
     private var signedWattsText: String {
         guard let watts = battery.signedWatts else { return "—" }
-        if abs(watts) < 0.05 { return "0.0 W" }
-        return String(format: "%@%.1f W", watts > 0 ? "+" : "−", abs(watts))
+        if abs(watts) < 0.05 { return Readout.watts(0) }
+        return "\(watts > 0 ? "+" : "−")\(Readout.watts(abs(watts)))"
     }
     private var flowDetail: String {
         switch battery.flowState {
-        case .charging: "Into battery"
-        case .discharging: "From battery"
-        case .connectedIdle: "Adapter connected"
-        case .unknown: "Direction unavailable"
+        case .charging: LocalizedCopy.text("Into battery")
+        case .discharging: LocalizedCopy.text("From battery")
+        case .connectedIdle: LocalizedCopy.text("Adapter connected")
+        case .unknown: LocalizedCopy.text("Direction unavailable")
         }
     }
-    private var healthText: String { battery.healthPercent.map { "\(Int($0.rounded()))%" } ?? "—" }
-    private var healthDetail: String { battery.healthPercent == nil ? "Not reported" : "Capacity vs design" }
+    private var healthText: String { battery.healthPercent.map { Readout.percent($0) } ?? "—" }
+    private var healthDetail: String { battery.healthPercent == nil ? LocalizedCopy.text("Not reported") : LocalizedCopy.text("Compared with new") }
     private var healthTint: Color {
         guard let health = battery.healthPercent else { return .macFanMuted }
         return health < 80 ? .macFanAmberLight : .macFanMint
     }
-    private var temperatureText: String { battery.temperatureCelsius.map { "\(Int($0.rounded()))°C" } ?? "—" }
+    private var temperatureText: String { battery.temperatureCelsius.map { temperatureUnit.degreesWithUnit($0) } ?? "—" }
     private var temperatureDetail: String {
-        guard let temp = battery.temperatureCelsius else { return "Not reported" }
-        if temp < 10 { return "Cold" }
-        if temp < 35 { return "Normal" }
-        if temp < 40 { return "Warm" }
-        return "Hot"
+        guard let temp = battery.temperatureCelsius else { return LocalizedCopy.text("Not reported") }
+        if temp < 10 { return LocalizedCopy.text("Cold") }
+        if temp < 35 { return LocalizedCopy.text("Normal") }
+        if temp < 40 { return LocalizedCopy.text("Warm") }
+        return LocalizedCopy.text("Hot")
     }
     private var temperatureTint: Color {
         guard let temp = battery.temperatureCelsius else { return .macFanMuted }
@@ -1197,106 +1257,51 @@ private struct BatteryWorkspace: View, Equatable {
         if temp >= 35 { return .macFanAmberLight }
         return .macFanCyan
     }
-    private var currentText: String { battery.currentMilliamps.map { String(format: "%.0f mA", abs($0)) } ?? "—" }
-    private var voltageText: String { battery.voltageMillivolts.map { String(format: "%.2f V", $0 / 1_000) } ?? "—" }
+    private var currentText: String { battery.currentMilliamps.map { "\(Readout.decimal(abs($0), digits: 0)) mA" } ?? "—" }
+    private var voltageText: String { battery.voltageMillivolts.map { "\(Readout.decimal($0 / 1_000, digits: 2)) V" } ?? "—" }
     private var adapterText: String {
-        if let watts = battery.adapterWatts { return "\(Int(watts.rounded())) W rating" }
+        if let watts = battery.adapterWatts { return LocalizedCopy.format("%d W rating", Int(watts.rounded())) }
         switch battery.onExternalPower {
-        case true?: return "Connected"
-        case false?: return "Not connected"
-        case nil: return "Not reported"
+        case true?: return LocalizedCopy.text("Connected")
+        case false?: return LocalizedCopy.text("Not connected")
+        case nil: return LocalizedCopy.text("Not reported")
         }
     }
     private var observedDuration: String {
-        guard let first = history.first?.timestamp, let last = history.last?.timestamp else { return "Collecting" }
-        return durationText(max(0, Int(last.timeIntervalSince(first) / 60)))
+        guard let first = history.first?.timestamp, let last = history.last?.timestamp else { return LocalizedCopy.text("Collecting") }
+        return Readout.duration(last.timeIntervalSince(first))
     }
     private var sessionChange: String {
         guard let first = history.first?.percent, let last = history.last?.percent else { return "—" }
-        return String(format: "%+.1f%%", last - first)
+        return Readout.percent(text: Readout.signed(last - first))
     }
     private var sessionRate: String {
-        guard let first = history.first, let last = history.last else { return "Stabilizing" }
+        guard let first = history.first, let last = history.last else { return LocalizedCopy.text("Stabilizing") }
         let elapsed = last.timestamp.timeIntervalSince(first.timestamp)
-        guard elapsed >= 600 else { return "Stabilizing" }
-        return String(format: "%+.1f%%/h", (last.percent - first.percent) / elapsed * 3_600)
+        guard elapsed >= 600 else { return LocalizedCopy.text("Stabilizing") }
+        return Readout.percent(text: Readout.signed((last.percent - first.percent) / elapsed * 3_600)) + "/h"
     }
-    private var sessionMinimumTemperature: String { history.compactMap(\.temperatureCelsius).min().map { "\(Int($0.rounded()))°C" } ?? "—" }
-    private var sessionMaximumTemperature: String { history.compactMap(\.temperatureCelsius).max().map { "\(Int($0.rounded()))°C" } ?? "—" }
-
-    private func durationText(_ minutes: Int) -> String {
-        if minutes >= 60 { return "\(minutes / 60)h \(minutes % 60)m" }
-        return minutes > 0 ? "\(minutes)m" : "<1m"
-    }
+    private var sessionMinimumTemperature: String { history.compactMap(\.temperatureCelsius).min().map { temperatureUnit.degreesWithUnit($0) } ?? "—" }
+    private var sessionMaximumTemperature: String { history.compactMap(\.temperatureCelsius).max().map { temperatureUnit.degreesWithUnit($0) } ?? "—" }
 }
 
 private struct BatteryLevelGraphic: View {
     let percent: Double
     let tint: Color
-    let isCharging: Bool
-    let isActive: Bool
-    let reduceMotion: Bool
-    @State private var displayedPercent: Double = 0
 
     var body: some View {
         HStack(spacing: 6) {
             GeometryReader { proxy in
-                let fraction = min(max(displayedPercent / 100, 0), 1)
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(Color.black.opacity(0.28))
-                    if fraction > 0 {
-                        RoundedRectangle(cornerRadius: 17, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: isCharging ? [.macFanCyan, .macFanMint] : [tint, .macFanVioletLight],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: max(8, (proxy.size.width - 8) * fraction), height: proxy.size.height - 8)
-                            .padding(4)
-                            .overlay {
-                                if isCharging && isActive && !reduceMotion {
-                                    BatteryChargingRibbon()
-                                        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-                                        .frame(width: max(8, (proxy.size.width - 8) * fraction), height: proxy.size.height - 8)
-                                        .padding(4)
-                                }
-                            }
-                    }
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(Color.white.opacity(0.20), lineWidth: 1)
-                }
+                PixelBar(fraction: percent / 100, tint: tint, height: proxy.size.height - 16)
+                    .padding(8)
+                    .background(Color.black.opacity(0.28), in: PixelRect(14))
+                    .overlay { PixelRect(14).strokeBorder(Color.macFanStroke, lineWidth: 2) }
             }
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
+            PixelRect(3)
                 .fill(Color.white.opacity(0.34))
                 .frame(width: 8, height: 36)
         }
         .padding(.vertical, 7)
-        .onAppear { displayedPercent = percent }
-        .onChange(of: percent) { _, next in
-            if reduceMotion { displayedPercent = next }
-            else { withAnimation(.easeOut(duration: 0.34)) { displayedPercent = next } }
-        }
-    }
-}
-
-private struct BatteryChargingRibbon: View {
-    @State private var travels = false
-
-    var body: some View {
-        GeometryReader { proxy in
-            LinearGradient(colors: [.clear, .white.opacity(0.34), .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: 52)
-                .offset(x: travels ? proxy.size.width + 20 : -72)
-                .onAppear {
-                    travels = false
-                    withAnimation(.linear(duration: 2.2).repeatForever(autoreverses: false)) { travels = true }
-                }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -1310,13 +1315,13 @@ private struct BatteryLevelTrail: View {
             let low = max(0, (values.min() ?? 0) - 1)
             let high = min(100, (values.max() ?? 100) + 1)
             let span = max(2, high - low)
-            var path = Path()
-            for (index, value) in values.enumerated() {
-                let x = size.width * CGFloat(index) / CGFloat(max(values.count - 1, 1))
-                let y = size.height * CGFloat(1 - (value - low) / span)
-                index == 0 ? path.move(to: CGPoint(x: x, y: y)) : path.addLine(to: CGPoint(x: x, y: y))
+            let points = values.enumerated().map { index, value in
+                CGPoint(
+                    x: (size.width - 2) * CGFloat(index) / CGFloat(values.count - 1),
+                    y: (size.height - 2) * CGFloat(1 - (value - low) / span)
+                )
             }
-            context.stroke(path, with: .color(tint), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            context.fill(.pixelLine(points), with: .color(tint))
         }
         .accessibilityHidden(true)
     }
@@ -1328,31 +1333,34 @@ private struct BatterySessionChart: View {
 
     private var minimumPercent: Double { points.map(\.percent).min() ?? 0 }
     private var maximumPercent: Double { points.map(\.percent).max() ?? 0 }
-    private var startLabel: String { points.first?.timestamp.formatted(date: .omitted, time: .shortened) ?? "—" }
-    private var endLabel: String { points.last?.timestamp.formatted(date: .omitted, time: .shortened) ?? "—" }
+    private var startLabel: String { points.first.map { Readout.time($0.timestamp) } ?? "—" }
+    private var endLabel: String { points.last.map { Readout.time($0.timestamp) } ?? "—" }
     private var accessibilitySummary: String {
-        guard let first = points.first, let last = points.last else { return "Collecting samples" }
+        guard let first = points.first, let last = points.last else { return LocalizedCopy.text("Collecting samples") }
         let change = last.percent - first.percent
-        let chargeSummary = String(
-            format: "From %.0f to %.0f percent, low %.0f, high %.0f, change %+.1f percent",
+        let chargeSummary = LocalizedCopy.format(
+            "From %.0f to %.0f percent, low %.0f, high %.0f, change %+.1f percent",
             first.percent, last.percent, minimumPercent, maximumPercent, change
         )
         let duration = max(0, last.timestamp.timeIntervalSince(first.timestamp))
         let durationSummary = duration < 60
-            ? "\(Int(duration.rounded())) seconds observed"
-            : "\(Int((duration / 60).rounded())) minutes observed"
+            ? LocalizedCopy.format("%d seconds observed", Int(duration.rounded()))
+            : LocalizedCopy.format("%d minutes observed", Int((duration / 60).rounded()))
         let powerValues = points.compactMap(\.signedWatts)
         guard let latestPower = powerValues.last,
               let minimumPower = powerValues.min(),
               let maximumPower = powerValues.max() else {
-            return "\(chargeSummary), \(durationSummary), battery power unavailable"
+            return LocalizedCopy.format("%@, %@, battery power unavailable", chargeSummary, durationSummary)
         }
-        return "\(chargeSummary), \(durationSummary), latest power \(powerDescription(latestPower)), range \(powerDescription(minimumPower)) to \(powerDescription(maximumPower))"
+        return LocalizedCopy.format(
+            "%@, %@, latest power %@, range %@ to %@",
+            chargeSummary, durationSummary, powerDescription(latestPower), powerDescription(minimumPower), powerDescription(maximumPower)
+        )
     }
 
     private func powerDescription(_ watts: Double) -> String {
-        if abs(watts) < 0.05 { return "0 watts" }
-        return String(format: "%.1f watts %@", abs(watts), watts > 0 ? "into the battery" : "out of the battery")
+        if abs(watts) < 0.05 { return LocalizedCopy.text("0 watts") }
+        return LocalizedCopy.format("%.1f watts %@", abs(watts), LocalizedCopy.text(watts > 0 ? "into the battery" : "out of the battery"))
     }
 
     var body: some View {
@@ -1363,13 +1371,13 @@ private struct BatterySessionChart: View {
             let high = min(100, maximumPercent + 1)
             let span = max(2, high - low)
             let chargeHeight = size.height * 0.68
-            var line = Path()
-            for (index, point) in points.enumerated() {
-                let x = size.width * CGFloat(point.timestamp.timeIntervalSince(first.timestamp) / elapsed)
-                let y = chargeHeight * CGFloat(1 - (point.percent - low) / span)
-                index == 0 ? line.move(to: CGPoint(x: x, y: y)) : line.addLine(to: CGPoint(x: x, y: y))
+            let line = points.map { point in
+                CGPoint(
+                    x: size.width * CGFloat(point.timestamp.timeIntervalSince(first.timestamp) / elapsed),
+                    y: chargeHeight * CGFloat(1 - (point.percent - low) / span)
+                )
             }
-            context.stroke(line, with: .color(tint), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            context.fill(.pixelLine(line), with: .color(tint))
             let baseline = size.height * 0.84
             var axis = Path(); axis.move(to: CGPoint(x: 0, y: baseline)); axis.addLine(to: CGPoint(x: size.width, y: baseline))
             context.stroke(axis, with: .color(.white.opacity(0.09)), lineWidth: 0.5)
@@ -1379,28 +1387,28 @@ private struct BatterySessionChart: View {
                 let x = size.width * CGFloat(point.timestamp.timeIntervalSince(first.timestamp) / elapsed)
                 let height = CGFloat(min(abs(watts) / maxPower, 1)) * size.height * 0.13
                 let rect = CGRect(x: x - 1, y: watts >= 0 ? baseline - height : baseline, width: 2, height: height)
-                context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(watts >= 0 ? .macFanMint : .macFanVioletLight))
+                context.fill(Path(rect), with: .color(watts >= 0 ? .macFanMint : .macFanVioletLight))
             }
         }
         .overlay(alignment: .topLeading) {
             HStack {
-                Text("Charge level")
+                Text(LocalizedCopy.text("Charge level"))
                 Spacer()
-                Text("\(Int(minimumPercent.rounded(.down)))–\(Int(maximumPercent.rounded(.up)))%")
+                Text(Readout.percent(text: "\(Int(minimumPercent.rounded(.down)))–\(Int(maximumPercent.rounded(.up)))"))
             }
             .macFanChartTick()
             .foregroundStyle(Color.macFanMuted)
         }
         .overlay(alignment: .bottomLeading) {
             HStack {
-                Text("Battery flow  + in / − out")
+                Text(LocalizedCopy.text("Battery flow  + in / − out"))
                 Spacer()
                 Text("\(startLabel)–\(endLabel)")
             }
             .macFanChartTick()
             .foregroundStyle(Color.macFanMuted)
         }
-        .accessibilityLabel("Visible-session battery charge and power flow chart")
+        .accessibilityLabel(LocalizedCopy.text("Visible-session battery charge and power flow chart"))
         .accessibilityValue(accessibilitySummary)
     }
 }
@@ -1415,18 +1423,5 @@ private struct BatteryTechnicalMetric: View {
             Text(value).macFanNumber(15, weight: .medium).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct BatteryEmptyState: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "battery.100").font(.system(size: 44, weight: .medium)).foregroundStyle(Color.macFanMuted)
-            Text("No battery data yet").macFanTitle2().foregroundStyle(Color.macFanPrimary)
-            Text("MacFan will show this workspace automatically when macOS reports internal-battery telemetry.")
-                .macFanCallout().foregroundStyle(Color.macFanSecondary)
-        }
-        .padding(22)
-        .macFanCard(padding: 0, radius: 16)
     }
 }

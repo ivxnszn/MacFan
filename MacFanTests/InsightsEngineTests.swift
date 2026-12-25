@@ -3,6 +3,22 @@ import XCTest
 
 final class InsightsEngineTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_700_000_000)
+    private var previousLanguage: String?
+
+    override func setUp() {
+        super.setUp()
+        previousLanguage = UserDefaults.standard.string(forKey: "macfan.language")
+        UserDefaults.standard.set("english", forKey: "macfan.language")
+    }
+
+    override func tearDown() {
+        if let previousLanguage {
+            UserDefaults.standard.set(previousLanguage, forKey: "macfan.language")
+        } else {
+            UserDefaults.standard.removeObject(forKey: "macfan.language")
+        }
+        super.tearDown()
+    }
 
     private func sample(offset: TimeInterval, temperature: Double?, rpm: Double? = nil, mode: FanMode = .system) -> TelemetrySample {
         TelemetrySample(
@@ -129,13 +145,6 @@ final class InsightsEngineTests: XCTestCase {
         XCTAssertTrue(insights.contains { $0.id == "control-time" && $0.title.contains("30 s") })
         XCTAssertTrue(insights.contains { $0.id == "swap" && $0.severity == .warning })
         XCTAssertTrue(insights.contains { $0.id == "peak" })
-    }
-
-    func testDurationText() {
-        XCTAssertEqual(InsightsEngine.durationText(45), "45 s")
-        XCTAssertEqual(InsightsEngine.durationText(600), "10 min")
-        XCTAssertEqual(InsightsEngine.durationText(2 * 3_600 + 120), "2 h 2 min")
-        XCTAssertEqual(InsightsEngine.durationText(26 * 3_600), "1 d 2 h")
     }
 
     func testExactRollupDurationsOverrideBucketAverage() {

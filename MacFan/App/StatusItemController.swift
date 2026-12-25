@@ -11,7 +11,8 @@ final class StatusItemController: NSObject {
     private let popover = NSPopover()
     private var subscriptions = Set<AnyCancellable>()
     private var lastStatusTitle = ""
-    private var lastCapability: ControlCapability?
+    private var fanFrame = 0
+    private static let fanImages = IslandSprites.fan.indices.map(IslandImage.menuBarFan(frame:))
 
     init(model: AppModel, settings: AppSettings, onShowDashboard: @escaping (DashboardTab?) -> Void) {
         self.model = model
@@ -22,6 +23,19 @@ final class StatusItemController: NSObject {
         configureStatusItem()
         configurePopover()
         observeModel()
+    }
+
+    /// A menu-bar app opens without a window. The first time, it shows where it lives.
+    func introduceOnce() {
+        let key = "macfan.introduced"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard !popover.isShown else { return }
+            NSApp.activate()
+            showPopover()
+        }
     }
 
     @objc private func togglePopover(_ sender: Any?) {
@@ -37,20 +51,17 @@ final class StatusItemController: NSObject {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
-        button.image = NSImage(systemSymbolName: "fanblades.fill", accessibilityDescription: "MacFan")?.withSymbolConfiguration(configuration)
+        button.image = Self.fanImages[0]
         button.imagePosition = .imageLeft
         button.target = self
         button.action = #selector(togglePopover(_:))
-        button.toolTip = "MacFan — Option-click for a 10-minute Cool Burst after verified experimental control is enabled"
-        button.setAccessibilityLabel("MacFan thermal status")
+        button.setAccessibilityLabel(LocalizedCopy.text("MacFan thermal status"))
     }
 
     private func configurePopover() {
         popover.behavior = .transient
         popover.animates = true
-        // Sized for glanceability while keeping the primary actions above the fold.
-        popover.contentSize = NSSize(width: 388, height: 520)
+        popover.appearance = NSAppearance(named: .darkAqua)
         popover.delegate = self
     }
 
@@ -61,23 +72,37 @@ final class StatusItemController: NSObject {
                 self?.onShowDashboard(tab)
             }, onShowSettings: { [weak self] in
                 self?.popover.performClose(nil)
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                SettingsOpener.show()
             }, onQuit: { [weak self] in
                 self?.popover.performClose(nil)
                 NSApp.terminate(nil)
-            }).environmentObject(model).environmentObject(settings)
+            }).environmentObject(AppSession(model: model))
+            .environmentObject(model.thermal)
+            .environmentObject(model.control)
+            .environmentObject(model.coder)
+            .environmentObject(settings)
+            .environment(\.locale, settings.locale)
         )
     }
 
     private func observeModel() {
-        Publishers.CombineLatest3(model.$snapshot, model.$capability, model.$activeMode)
+        Publishers.CombineLatest3(model.thermal.$snapshot, model.control.$capability, model.control.$activeMode)
             .receive(on: RunLoop.main)
             .sink { [weak self] _, _, _ in self?.renderStatusItem() }
             .store(in: &subscriptions)
         // Unit/format preference changes re-render with the current telemetry.
         settings.objectWillChange
             .receive(on: RunLoop.main)
-            .sink { [weak self] in self?.renderStatusItem() }
+            .sink { [weak self] in
+                self?.renderStatusItem()
+                self?.refreshPopoverLocaleIfShown()
+            }
+            .store(in: &subscriptions)
+        // One position per reading, only while the fans turn. The menu bar
+        // shows life without owning a timer.
+        model.thermal.$measurementSerial
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.turnFan() }
             .store(in: &subscriptions)
     }
 
@@ -100,14 +125,29 @@ final class StatusItemController: NSObject {
             let rpm = fans.isEmpty ? "—" : "\(Int((fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)).rounded()))"
             title = " \(temperature) · \(rpm)"
         }
-        // The rounded degree rarely changes between ticks; skip the
-        // status-bar redraw when nothing the user can see moved.
-        guard title != lastStatusTitle || capability != lastCapability else { return }
-        lastStatusTitle = title
-        lastCapability = capability
-        button.title = title
-        button.toolTip = "MacFan · \(mode.uiTitle) · \(capability.title) (\(capability.shortReason)) · Option-click for Cool Burst (needs control)"
-        button.setAccessibilityValue("\(temperature), \(mode.uiTitle) mode, \(capability.title)")
+        let tooltip = LocalizedCopy.format(
+            "MacFan · %@ · %@ · %@ · Option-click for a 10-minute Cool Burst",
+            temperature, mode.uiTitle, capability.title
+        )
+        let accessibility = LocalizedCopy.format("%@, %@ mode, %@", temperature, mode.uiTitle, capability.title)
+        if title != lastStatusTitle {
+            lastStatusTitle = title
+            button.title = title
+        }
+        button.toolTip = tooltip
+        button.setAccessibilityLabel(LocalizedCopy.text("MacFan thermal status"))
+        button.setAccessibilityValue(accessibility)
+    }
+
+    private func turnFan() {
+        guard (model.snapshot.averageActualRPM ?? 0) >= 1 else { return }
+        fanFrame = (fanFrame + 1) % Self.fanImages.count
+        statusItem.button?.image = Self.fanImages[fanFrame]
+    }
+
+    private func refreshPopoverLocaleIfShown() {
+        guard popover.isShown else { return }
+        popover.contentViewController = makePopoverContent()
     }
 
     private func showPopover() {
@@ -117,6 +157,7 @@ final class StatusItemController: NSObject {
         if popover.contentViewController == nil {
             popover.contentViewController = makePopoverContent()
         }
+        popover.contentSize = PopoverView.size
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
         model.surfaceDidShow(.popover)

@@ -52,8 +52,7 @@ enum MacFanHelperMain {
             FileHandle.standardOutput.write(data)
             FileHandle.standardOutput.write(Data("\n".utf8))
         } catch {
-            FileHandle.standardError.write(Data("MacFan check failed: \(error.localizedDescription)\n".utf8))
-            exit(EXIT_FAILURE)
+            quit("MacFan check failed", error)
         }
     }
 
@@ -67,7 +66,18 @@ enum MacFanHelperMain {
             guard hardware.restoreSystem() else { throw HelperSMCError.restoreNotConfirmed }
             FileHandle.standardOutput.write(Data("macOS Auto fan control confirmed.\n".utf8))
         } catch {
-            FileHandle.standardError.write(Data("Restore failed: \(error.localizedDescription)\n".utf8))
+            quit("Restore failed", error)
+        }
+    }
+
+    /// The installer keeps the helper for recovery after most failures. Status
+    /// 69 tells it that this Mac has no fan the helper could ever have moved.
+    private static func quit(_ action: String, _ error: Error) -> Never {
+        FileHandle.standardError.write(Data("\(action): \(error.localizedDescription)\n".utf8))
+        switch error {
+        case HelperSMCError.connectionFailed, HelperSMCError.noFans, HelperSMCError.unsupportedHardware:
+            exit(EX_UNAVAILABLE)
+        default:
             exit(EXIT_FAILURE)
         }
     }

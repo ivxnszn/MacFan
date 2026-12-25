@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "macfan": {
+      "command": "/Applications/MacFan.app/Contents/Helpers/macfan",
+      "args": ["mcp"]
+    }
+  }
+}

@@ -12,11 +12,11 @@ enum HistoryRange: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .hour: "1H"
-        case .sixHours: "6H"
-        case .day: "24H"
-        case .week: "7D"
-        case .month: "30D"
+        case .hour: LocalizedCopy.text("1H")
+        case .sixHours: LocalizedCopy.text("6H")
+        case .day: LocalizedCopy.text("24H")
+        case .week: LocalizedCopy.text("7D")
+        case .month: LocalizedCopy.text("30D")
         }
     }
 
@@ -167,6 +167,9 @@ actor HistoryStore {
                 Self.execute("UPDATE \(tier.table) SET firmware_target_sample_count = CASE WHEN firmware_target_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE firmware_target_sample_count IS NULL;", on: openedDatabase)
                 Self.execute("UPDATE \(tier.table) SET macfan_target_sample_count = CASE WHEN macfan_target_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE macfan_target_sample_count IS NULL;", on: openedDatabase)
             }
+            // Record the schema after the additive migrations. Existing rows
+            // stay readable; the version only marks that this file has been opened.
+            Self.execute("PRAGMA user_version = 2;", on: openedDatabase)
         } catch {
             self.database = nil
         }
@@ -217,6 +220,11 @@ actor HistoryStore {
     func samples(for range: HistoryRange, now: Date = .now) -> [TelemetrySample] {
         guard database != nil else { return [] }
         let lowerBound = now.addingTimeInterval(-range.interval).timeIntervalSince1970
+        // Rollup keeps raw rows until the 300 s aligned cutoff, which can sit
+        // before now-24h. The query split must follow that cutoff or those
+        // still-raw samples disappear from week and month charts.
+        let rawCutoff = now.addingTimeInterval(-HistoryRange.day.interval).timeIntervalSince1970
+        let rawWindowStart = floor(rawCutoff / 300) * 300
         let bucket = range.displayBucketSeconds
         let rawSQL = rawQuery(bucket: bucket)
         let tierTable: String? = switch range {
@@ -238,10 +246,109 @@ actor HistoryStore {
 
         guard let statement = getOrPrepareStatement(sql) else { return [] }
         sqlite3_reset(statement) // safe reuse
-        sqlite3_bind_double(statement, 1, lowerBound)
-        if tierTable != nil { sqlite3_bind_double(statement, 2, lowerBound) }
+        if tierTable != nil {
+            sqlite3_bind_double(statement, 1, lowerBound)
+            sqlite3_bind_double(statement, 2, rawWindowStart)
+            // Remaining raw rows are exactly the samples rollup has not deleted.
+            // Starting the raw half at the query-time cutoff hides samples that
+            // became older than 24 h before the next rollup ran.
+            sqlite3_bind_double(statement, 3, lowerBound)
+        } else {
+            sqlite3_bind_double(statement, 1, lowerBound)
+        }
 
-        return decodeSamples(from: statement)
+        return mergeDuplicateBuckets(decodeSamples(from: statement))
+    }
+
+    /// UNION ALL can still emit the same display timestamp from a rolled tier
+    /// and the raw 24 h window. Charts must see one bucket, with peaks kept.
+    private func mergeDuplicateBuckets(_ samples: [TelemetrySample]) -> [TelemetrySample] {
+        var merged: [TelemetrySample] = []
+        for sample in samples {
+            guard let last = merged.last, last.timestamp == sample.timestamp else {
+                merged.append(sample)
+                continue
+            }
+            merged[merged.count - 1] = TelemetrySample(
+                timestamp: last.timestamp,
+                hottestCelsius: weightedAverage(last.hottestCelsius, last.recordedCoverageSeconds, sample.hottestCelsius, sample.recordedCoverageSeconds),
+                cpuCelsius: weightedAverage(last.cpuCelsius, last.recordedCoverageSeconds, sample.cpuCelsius, sample.recordedCoverageSeconds),
+                gpuCelsius: weightedAverage(last.gpuCelsius, last.recordedCoverageSeconds, sample.gpuCelsius, sample.recordedCoverageSeconds),
+                averageActualRPM: weightedAverage(last.averageActualRPM, last.recordedCoverageSeconds, sample.averageActualRPM, sample.recordedCoverageSeconds),
+                averageFirmwareTargetRPM: weightedAverage(last.averageFirmwareTargetRPM, last.recordedCoverageSeconds, sample.averageFirmwareTargetRPM, sample.recordedCoverageSeconds),
+                minCelsius: minOptional(last.minCelsius, sample.minCelsius),
+                maxCelsius: maxOptional(last.maxCelsius, sample.maxCelsius),
+                minCPUCelsius: minOptional(last.minCPUCelsius, sample.minCPUCelsius),
+                maxCPUCelsius: maxOptional(last.maxCPUCelsius, sample.maxCPUCelsius),
+                minRPM: minOptional(last.minRPM, sample.minRPM),
+                maxRPM: maxOptional(last.maxRPM, sample.maxRPM),
+                recordedCoverageSeconds: sumOptional(last.recordedCoverageSeconds, sample.recordedCoverageSeconds),
+                modeDurations: mergeDurations(last.modeDurations, sample.modeDurations),
+                thermalBandDurations: mergeDurations(last.thermalBandDurations, sample.thermalBandDurations),
+                averageMacFanTargetRPM: weightedAverage(last.averageMacFanTargetRPM, last.recordedCoverageSeconds, sample.averageMacFanTargetRPM, sample.recordedCoverageSeconds),
+                mode: (sample.recordedCoverageSeconds ?? 0) >= (last.recordedCoverageSeconds ?? 0) ? sample.mode : last.mode,
+                capability: (sample.recordedCoverageSeconds ?? 0) >= (last.recordedCoverageSeconds ?? 0) ? sample.capability : last.capability
+            )
+        }
+        return merged
+    }
+
+    private func weightedAverage(
+        _ lhs: Double?,
+        _ lhsWeight: Double?,
+        _ rhs: Double?,
+        _ rhsWeight: Double?
+    ) -> Double? {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?):
+            let left = max(lhsWeight ?? 1, 0)
+            let right = max(rhsWeight ?? 1, 0)
+            let total = left + right
+            guard total > 0 else { return (lhs + rhs) / 2 }
+            return (lhs * left + rhs * right) / total
+        case let (lhs?, nil): return lhs
+        case let (nil, rhs?): return rhs
+        default: return nil
+        }
+    }
+
+    private func minOptional(_ lhs: Double?, _ rhs: Double?) -> Double? {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?): return min(lhs, rhs)
+        case let (lhs?, nil): return lhs
+        case let (nil, rhs?): return rhs
+        default: return nil
+        }
+    }
+
+    private func maxOptional(_ lhs: Double?, _ rhs: Double?) -> Double? {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?): return max(lhs, rhs)
+        case let (lhs?, nil): return lhs
+        case let (nil, rhs?): return rhs
+        default: return nil
+        }
+    }
+
+    private func sumOptional(_ lhs: Double?, _ rhs: Double?) -> Double? {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?): return lhs + rhs
+        case let (lhs?, nil): return lhs
+        case let (nil, rhs?): return rhs
+        default: return nil
+        }
+    }
+
+    private func mergeDurations<Key: Hashable>(
+        _ lhs: [Key: TimeInterval]?,
+        _ rhs: [Key: TimeInterval]?
+    ) -> [Key: TimeInterval]? {
+        guard lhs != nil || rhs != nil else { return nil }
+        var result = lhs ?? [:]
+        for (key, value) in rhs ?? [:] {
+            result[key, default: 0] += value
+        }
+        return result
     }
 
     /// Returns exactly the most recent 90 minutes, bucketed into approximately
@@ -513,7 +620,9 @@ actor HistoryStore {
 
     /// All range queries produce the same 26-column layout consumed by
     /// `decodeSamples`: hottest and CPU extrema, averages, RPM extrema, latest
-    /// state, then additive coverage/mode/thermal-band durations.
+    /// state, then additive coverage/mode/thermal-band durations. The latest
+    /// row is found below the end of the bucket through the primary key, which
+    /// is never empty here and avoids reading the whole table once per bucket.
     private func rawQuery(bucket: Int) -> String {
         """
             SELECT CAST(observed.timestamp / \(bucket) AS INTEGER) * \(bucket) AS timestamp,
@@ -523,10 +632,10 @@ actor HistoryStore {
                    AVG(COALESCE(observed.firmware_target_rpm, observed.requested_rpm)),
                    AVG(observed.macfan_target_rpm),
                    (SELECT latest.mode FROM samples latest
-                     WHERE CAST(latest.timestamp / \(bucket) AS INTEGER) = CAST(observed.timestamp / \(bucket) AS INTEGER)
+                     WHERE latest.timestamp < (CAST(observed.timestamp / \(bucket) AS INTEGER) + 1) * \(bucket)
                      ORDER BY latest.timestamp DESC LIMIT 1),
                    (SELECT latest.capability FROM samples latest
-                     WHERE CAST(latest.timestamp / \(bucket) AS INTEGER) = CAST(observed.timestamp / \(bucket) AS INTEGER)
+                     WHERE latest.timestamp < (CAST(observed.timestamp / \(bucket) AS INTEGER) + 1) * \(bucket)
                      ORDER BY latest.timestamp DESC LIMIT 1),
                    \(Self.durationAggregateSQL)
               FROM \(Self.observedSamplesSQL) AS observed
@@ -562,10 +671,10 @@ actor HistoryStore {
                        AVG(macfan_target_avg)
                    ),
                    (SELECT latest.mode FROM \(table) latest
-                     WHERE CAST(latest.bucket / \(displayBucket) AS INTEGER) = CAST(\(table).bucket / \(displayBucket) AS INTEGER)
+                     WHERE latest.bucket < (CAST(\(table).bucket / \(displayBucket) AS INTEGER) + 1) * \(displayBucket)
                      ORDER BY latest.bucket DESC LIMIT 1),
                    (SELECT latest.capability FROM \(table) latest
-                     WHERE CAST(latest.bucket / \(displayBucket) AS INTEGER) = CAST(\(table).bucket / \(displayBucket) AS INTEGER)
+                     WHERE latest.bucket < (CAST(\(table).bucket / \(displayBucket) AS INTEGER) + 1) * \(displayBucket)
                      ORDER BY latest.bucket DESC LIMIT 1),
                    SUM(coverage_seconds),
                    SUM(mode_system_seconds), SUM(mode_smart_boost_seconds),
@@ -573,7 +682,7 @@ actor HistoryStore {
                    SUM(band_muted_seconds), SUM(band_cool_seconds), SUM(band_indigo_seconds),
                    SUM(band_violet_seconds), SUM(band_amber_seconds), SUM(band_hot_seconds)
               FROM \(table)
-             WHERE bucket >= ?
+             WHERE bucket >= ? AND bucket < ?
              GROUP BY CAST(bucket / \(displayBucket) AS INTEGER)
         """
     }

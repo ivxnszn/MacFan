@@ -10,19 +10,19 @@ enum FanMode: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .system: "System"
-        case .smartBoost: "Smart Boost"
-        case .max: "Max"
-        case .expert: "Expert"
+        case .system: LocalizedCopy.text("System")
+        case .smartBoost: LocalizedCopy.text("Smart Boost")
+        case .max: LocalizedCopy.text("Max")
+        case .expert: LocalizedCopy.text("Manual")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .system: "macOS decides"
-        case .smartBoost: "Heat-aware max"
-        case .max: "Full cooling"
-        case .expert: "Manual curve"
+        case .system: LocalizedCopy.text("macOS decides")
+        case .smartBoost: LocalizedCopy.text("Heat-aware max")
+        case .max: LocalizedCopy.text("Full cooling")
+        case .expert: LocalizedCopy.text("Manual curve")
         }
     }
 }
@@ -36,112 +36,56 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .monitoring: "Monitoring"
-        case .helperUnavailable: "Helper unavailable"
-        case .externalController: "External controller"
-        case .firmwareLimited: "Firmware limited"
-        case .ready: "Control ready"
+        case .monitoring: LocalizedCopy.text("Checking fan control…")
+        case .helperUnavailable: LocalizedCopy.text("Reading only")
+        case .externalController: LocalizedCopy.text("Another app controls the fans")
+        case .firmwareLimited: LocalizedCopy.text("Fans not checked yet")
+        case .ready: LocalizedCopy.text("Control ready")
         }
     }
 
+    /// Why, and what still works, in the words every surface shares.
     var detail: String {
         switch self {
         case .monitoring:
-            "Reading sensors locally. Fan control (tweaking speeds) is disabled."
+            LocalizedCopy.text("This takes a moment after launch.")
         case .helperUnavailable:
-            "The MacFan helper (needed for fan control) is not installed or not responding. Install it to tweak fans."
+            LocalizedCopy.text("Temperatures, projects and history work. Changing fan speeds needs the MacFan helper.")
         case .externalController:
-            "Another fan control app’s helper is installed (e.g. Macs Fan Control). MacFan stays in monitoring mode to avoid conflict."
+            LocalizedCopy.text("MacFan only reads while another fan app is installed, so two controllers never fight over the fans.")
         case .firmwareLimited:
-            "Hardware preflight or safety verification failed on this Mac/firmware. Control not available."
+            LocalizedCopy.text("The first mode you choose runs the fans at full speed for a few seconds, to check that they obey.")
         case .ready:
-            "Fan control has passed its hardware preflight. Full tweaking available."
+            LocalizedCopy.text("Every fan returns to Auto when MacFan quits or loses its connection.")
+        }
+    }
+
+    /// The next step, empty when there is nothing to do.
+    var howToFix: String {
+        switch self {
+        case .helperUnavailable:
+            LocalizedCopy.text("Install the helper from Settings. It asks for your password once.")
+        case .externalController:
+            LocalizedCopy.text("Quit and remove the other app, then install the MacFan helper.")
+        case .firmwareLimited:
+            LocalizedCopy.text("If that check fails, repair the helper.")
+        case .monitoring, .ready:
+            ""
+        }
+    }
+
+    var actionLabel: String {
+        switch self {
+        case .externalController: LocalizedCopy.text("Remove other controller & repair")
+        default: LocalizedCopy.text("Install or repair helper")
         }
     }
 
     var canControl: Bool { self == .ready }
-    var isMonitoringOnly: Bool { !canControl }
-
-    /// Short label used in headers / status: "Monitoring only", "Checking…", or empty for ready.
-    var monitorLabel: String {
-        switch self {
-        case .ready: ""
-        case .monitoring: "Checking…"
-        default: "Monitoring only"
-        }
-    }
-
-    /// Precise reason the user is limited to monitoring (no control modes).
-    var whyMessage: String {
-        switch self {
-        case .monitoring:
-            "Detecting control availability on this Mac."
-        case .helperUnavailable:
-            "No MacFan helper installed (or it is stopped/not responding)."
-        case .externalController:
-            "External fan controller detected (its helper is present)."
-        case .firmwareLimited:
-            "This Mac’s firmware or hardware safety preflight did not pass."
-        case .ready:
-            ""
-        }
-    }
-
-    /// Plain-language meaning of being in this state.
-    var whatItMeans: String {
-        switch self {
-        case .ready:
-            "Full control (Smart Boost, Max, Expert) is available. Automatic safety restore on quit."
-        default:
-            "Temperatures, charts, and history work normally. You cannot tweak fan speeds, Smart Boost, Max, Cool Burst, or manual curves."
-        }
-    }
-
-    /// Concrete steps to leave monitor-only mode.
-    var howToFix: String {
-        switch self {
-        case .helperUnavailable:
-            "Use the Install/Repair helper button below. It runs a local installer in Terminal (one admin password prompt)."
-        case .externalController:
-            "Quit and uninstall the other fan control app + its helper, then Install/Repair MacFan’s helper."
-        case .firmwareLimited:
-            "Try Install/Repair helper to re-run preflight. On some Macs/firmware only monitoring is supported."
-        case .monitoring:
-            "Wait a moment; this state is transient at launch."
-        case .ready:
-            ""
-        }
-    }
-
-    /// Button label for the primary fix action.
-    var actionLabel: String {
-        switch self {
-        case .externalController: "Remove other controller & repair"
-        default: "Install or repair helper"
-        }
-    }
-
-    /// Short reason label for badges and status rows.
-    var shortReason: String {
-        switch self {
-        case .helperUnavailable: "No helper"
-        case .externalController: "External controller"
-        case .firmwareLimited: "Firmware limited"
-        case .monitoring: "Detecting…"
-        case .ready: "Ready"
-        }
-    }
-
-    /// SF Symbol name for the capability state.
-    var statusIcon: String {
-        switch self {
-        case .monitoring: "ellipsis.circle"
-        case .helperUnavailable: "lock.slash"
-        case .externalController: "exclamationmark.triangle"
-        case .firmwareLimited: "shield.slash"
-        case .ready: "checkmark.shield"
-        }
-    }
+    /// A helper that has not preflighted yet is reported as firmware-limited
+    /// because capability polls must not spin the fans. Explicit Max, Smart,
+    /// Manual, and Cool Burst may still be attempted.
+    var canAttemptControl: Bool { self == .ready || self == .firmwareLimited }
 }
 
 enum SmartBoostStatus: String, Codable, Equatable, Sendable {
@@ -151,9 +95,9 @@ enum SmartBoostStatus: String, Codable, Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .inactive: "Off"
-        case .armed: "Armed"
-        case .boosting: "Boosting"
+        case .inactive: LocalizedCopy.text("Off")
+        case .armed: LocalizedCopy.text("Armed")
+        case .boosting: LocalizedCopy.text("Boosting")
         }
     }
 }
@@ -302,10 +246,6 @@ struct ThermalSnapshot: Sendable {
         }
     }
 
-    var headlineTitle: String {
-        cpu != nil ? "CPU temperature" : "Fallback thermal sensor"
-    }
-
     // Centralized lightweight averages to avoid repeated map/reduce across UI + history
     var averageActualRPM: Double? {
         fans.isEmpty ? nil : fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)
@@ -322,7 +262,7 @@ struct ThermalSnapshot: Sendable {
         gpu: nil,
         fans: [],
         sensors: [],
-        sourceStatus: "Looking for Apple SMC telemetry…"
+        sourceStatus: LocalizedCopy.text("Looking for Apple SMC telemetry…")
     )
 
     func sample(mode: FanMode, capability: ControlCapability, verifiedMacFanTargets: [Int: Double] = [:]) -> TelemetrySample {
@@ -427,12 +367,12 @@ enum ThermalBand: String, CaseIterable, Codable, Hashable, Sendable {
 
     var label: String {
         switch self {
-        case .muted: "Waiting"
-        case .cool: "Cool"
-        case .indigo: "Balanced"
-        case .violet: "Warm"
-        case .amber: "Elevated"
-        case .hot: "Hot"
+        case .muted: LocalizedCopy.text("Waiting")
+        case .cool: LocalizedCopy.text("Cool")
+        case .indigo: LocalizedCopy.text("Balanced")
+        case .violet: LocalizedCopy.text("Warm")
+        case .amber: LocalizedCopy.text("Elevated")
+        case .hot: LocalizedCopy.text("Hot")
         }
     }
 }

@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Hosted runners have no thermal sensors or fans. Passing tests do not prove
+# hardware control; docs/OWNER_CHECKLIST.md covers what only a real Mac can show.
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux-core:
+    name: Linux core tests
+    runs-on: ubuntu-24.04
+    container: swift:6.0-jammy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test MacFanCore
+        run: swift test
+
+  macos-unit:
+    name: macOS ${{ matrix.os }} unit tests
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, xcode-27]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Unit tests
+        run: |
+          xcodebuild -project MacFan.xcodeproj -scheme MacFan \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/DerivedData \
+            -only-testing:MacFanTests \
+            test
+      - name: CLI and read-only MCP
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            | build/DerivedData/Build/Products/Debug/MacFan.app/Contents/Helpers/macfan mcp \
+            | grep '"name":"macfan"'
+
+  macos-release:
+    name: Release build and signing
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Release build
+        run: |
+          xcodebuild -project MacFan.xcodeproj -scheme MacFan -configuration Release \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/DerivedData \
+            build
+      - name: Check signatures and package
+        run: |
+          products=build/DerivedData/Build/Products/Release
+          codesign -dvvv "$products/MacFan.app" 2>&1 | grep -E '^CDHash=[0-9a-f]{40}$'
+          zsh Scripts/package-release.sh "$products" build/release
+          du -sh "$products/MacFan.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MacFan
+          path: build/release
+      - name: Processor and memory cost
+        env:
+          MAX_REST: 1
+          MAX_OPEN: 3
+        run: |
+          set -o pipefail
+          zsh Scripts/measure-footprint.sh build/DerivedData/Build/Products/Release/MacFan.app | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-project
+          path: |
+            MacFan.xcodeproj
+            MacFan/Resources/Info.plist
+
+  macos-install:
+    name: Download, install and remove
+    needs: macos-release
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MacFan
+          path: build/release
+      - name: On a Mac that never saw MacFan
+        run: zsh Scripts/test-install.sh build/release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-launch
+          path: build/release/first-launch.png
+          if-no-files-found: ignore
+
+  macos-ui:
+    name: UI tests and screenshots
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Widen the display
+        run: swift Scripts/ci-widen-display.swift
+      - name: UI tests
+        run: |
+          xcodebuild -project MacFan.xcodeproj -scheme MacFan \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/ui.xcresult \
+            -only-testing:MacFanUITests \
+            test
+      - name: Export screenshots
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/attachments
+          python3 - <<'PY'
+          import json, os, re, shutil
+          os.makedirs("build/screenshots", exist_ok=True)
+          for test in json.load(open("build/attachments/manifest.json")):
+              for item in test["attachments"]:
+                  name = re.sub(r"_\d+_[0-9A-F-]{36}", "", item["suggestedHumanReadableName"])
+                  if not name.endswith(".png"):
+                      continue
+                  name = re.sub(r"[^\w .+-]", "-", name)
+                  shutil.copy("build/attachments/" + item["exportedFileName"], "build/screenshots/" + name)
+          PY
+          ls build/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/screenshots

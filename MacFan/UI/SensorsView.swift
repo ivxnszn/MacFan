@@ -86,10 +86,13 @@ enum SensorSort: String, CaseIterable, Identifiable {
     case name = "Name"
     case trend = "Biggest change"
     var id: String { rawValue }
+    var title: String { LocalizedCopy.text(rawValue) }
 }
 
 struct SensorsView: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var appSession: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    private var model: AppModel { appSession.model }
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var session: SensorSessionModel
@@ -151,17 +154,17 @@ struct SensorsView: View {
                 }
 
                 HStack {
-                    Text(filtered.count == sensors.count ? "All sensors" : "Sensors · \(filtered.count)")
+                    Text(filtered.count == sensors.count ? LocalizedCopy.text("All sensors") : LocalizedCopy.format("Sensors · %d", filtered.count))
                         .macFanLabel(tracking: 0.3)
                         .foregroundStyle(Color.macFanPrimary)
                     Spacer()
-                    Text("Select a sensor to inspect · add up to two comparisons")
+                    Text(LocalizedCopy.text("Select a sensor to inspect · add up to two comparisons"))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanMuted)
                 }
 
                 if filtered.isEmpty {
-                    Text("No sensors match your filters.")
+                    Text(LocalizedCopy.text("No sensors match your filters."))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                         .frame(maxWidth: .infinity, minHeight: 100)
@@ -169,7 +172,7 @@ struct SensorsView: View {
                     sensorGrid
                 }
 
-                Text("Session statistics persist across tabs and reset when MacFan quits. CSV exports raw Celsius values.")
+                Text(LocalizedCopy.text("Session statistics persist across tabs and reset when MacFan quits. CSV exports raw Celsius values."))
                     .macFanCallout()
                     .foregroundStyle(Color.macFanMuted)
             }
@@ -218,39 +221,42 @@ struct SensorsView: View {
             Image(systemName: "magnifyingglass")
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
-            TextField("Search sensors or SMC keys", text: $query)
+            TextField(LocalizedCopy.text("Search sensors or SMC keys"), text: $query)
+                .accessibilityIdentifier("sensors-search")
                 .textFieldStyle(.plain)
                 .macFanCallout()
             if !query.isEmpty {
                 Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.macFanMuted)
-                    .accessibilityLabel("Clear sensor search")
+                    .accessibilityIdentifier("sensors-clear-search")
+                    .accessibilityLabel(LocalizedCopy.text("Clear sensor search"))
             }
         }
         .padding(.horizontal, 10)
         .frame(width: width, height: 30)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.065), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.04), in: PixelRect(8))
+        .overlay { PixelRect(8).strokeBorder(Color.white.opacity(0.065), lineWidth: 1) }
     }
 
     private func categoryPicker(id: String) -> some View {
         HStack(spacing: 2) {
             ForEach(SensorCategory.allCases) { item in
-                Button(item.rawValue) {
+                Button(item.title) {
                     guard category != item else { return }
                     if reduceMotion { category = item }
                     else { withAnimation(.easeOut(duration: 0.16)) { category = item } }
                 }
                 .buttonStyle(MacFanPressableStyle())
                 .macFanCaption()
+                .accessibilityIdentifier("sensors-category-\(item.rawValue)")
                 .foregroundStyle(category == item ? Color.macFanPrimary : Color.macFanSecondary)
                 .macFanHoverSpecial(scale: 1.02)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
                 .background {
                     if category == item {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        PixelRect(6)
                             .fill(Color.white.opacity(0.08))
                             .matchedGeometryEffect(id: "sensor-category-\(id)", in: categorySelection)
                     }
@@ -259,20 +265,20 @@ struct SensorsView: View {
         }
         .padding(2)
         .fixedSize(horizontal: true, vertical: false)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.025), in: PixelRect(8))
+        .overlay { PixelRect(8).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
     }
 
     private var sortMenu: some View {
         Menu {
             ForEach(SensorSort.allCases) { option in
                 Button { sort = option } label: {
-                    if sort == option { Label(option.rawValue, systemImage: "checkmark") }
-                    else { Text(option.rawValue) }
+                    if sort == option { Label(option.title, systemImage: "checkmark") }
+                    else { Text(option.title) }
                 }
             }
         } label: {
-            Label(sort.rawValue, systemImage: "arrow.up.arrow.down")
+            Label(sort.title, systemImage: "arrow.up.arrow.down")
                 .macFanCaption()
         }
         .menuStyle(.borderlessButton)
@@ -288,7 +294,9 @@ struct SensorsView: View {
         }
         .buttonStyle(MacFanPressableStyle())
         .foregroundStyle(Color.macFanSecondary)
-        .help("Export sensor session as CSV")
+        .accessibilityIdentifier("sensors-export")
+        .accessibilityLabel(LocalizedCopy.text("Export sensor session as CSV"))
+        .help(LocalizedCopy.text("Export sensor session as CSV"))
     }
 
     private var summaryStrip: some View {
@@ -296,21 +304,21 @@ struct SensorsView: View {
         let cpu = sensors.filter { SensorCategory.classify($0) == .cpu }.max { $0.celsius < $1.celsius }
         let gpu = sensors.filter { SensorCategory.classify($0) == .gpu }.max { $0.celsius < $1.celsius }
         return HStack(spacing: 1) {
-            SensorSummaryMetric(title: "CPU", value: cpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: cpu?.name ?? "Unavailable")
+            SensorSummaryMetric(title: LocalizedCopy.text("CPU"), value: cpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: cpu?.name ?? LocalizedCopy.text("Unavailable"))
             Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
-            SensorSummaryMetric(title: "GPU", value: gpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: gpu?.name ?? "Unavailable")
+            SensorSummaryMetric(title: LocalizedCopy.text("GPU"), value: gpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: gpu?.name ?? LocalizedCopy.text("Unavailable"))
             Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
-            SensorSummaryMetric(title: "Hottest", value: hottest.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: hottest?.name ?? "Unavailable", color: hottest.map { ThermalPalette.band(for: $0.celsius).color } ?? .macFanSecondary)
+            SensorSummaryMetric(title: LocalizedCopy.text("Hottest"), value: hottest.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: hottest?.name ?? LocalizedCopy.text("Unavailable"), color: hottest.map { ThermalPalette.band(for: $0.celsius).color } ?? .macFanSecondary)
             Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
-            SensorSummaryMetric(title: "Live sensors", value: "\(sensors.count)", detail: "Updated \(relativeFreshness)")
+            SensorSummaryMetric(title: LocalizedCopy.text("Live sensors"), value: "\(sensors.count)", detail: LocalizedCopy.format("Updated %@", relativeFreshness))
         }
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
     }
 
     private var sensorGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 220, maximum: 310), spacing: 10, alignment: .top)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 310), spacing: 10, alignment: .top)], spacing: 10) {
             ForEach(filtered) { sensor in
                 SensorTile(
                     sensor: sensor,
@@ -335,10 +343,10 @@ struct SensorsView: View {
             Image(systemName: "sensor.tag.radiowaves.forward")
                 .macFanTitle2()
                 .foregroundStyle(Color.macFanMuted)
-            Text("Waiting for temperature sensors")
+            Text(LocalizedCopy.text("Waiting for temperature sensors"))
                 .macFanHeadline()
                 .foregroundStyle(Color.macFanPrimary)
-            Text("MacFan will populate this page as soon as Apple SMC telemetry is available.")
+            Text(LocalizedCopy.text("MacFan will populate this page as soon as Apple SMC telemetry is available."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
         }
@@ -346,8 +354,8 @@ struct SensorsView: View {
     }
 
     private var relativeFreshness: String {
-        let seconds = max(0, Int(Date.now.timeIntervalSince(model.snapshot.timestamp)))
-        return seconds < 2 ? "now" : "\(seconds)s ago"
+        let seconds = max(0, Int(Date.now.timeIntervalSince(thermal.snapshot.timestamp)))
+        return seconds < 2 ? LocalizedCopy.text("now") : LocalizedCopy.format("%ds ago", seconds)
     }
 
     private func keepSelectionVisible() {
@@ -374,9 +382,9 @@ struct SensorsView: View {
             do {
                 try csv.write(to: url, atomically: true, encoding: .utf8)
                 MacFanHaptics.success()
-                model.presentToast("Sensor CSV saved")
+                model.presentToast(LocalizedCopy.text("Sensor CSV saved"))
             } catch {
-                model.presentToast("Export failed")
+                model.presentToast(LocalizedCopy.text("Export failed"))
             }
         }
     }
@@ -439,11 +447,10 @@ private struct SensorTile: View {
                     Color.clear.frame(width: 24, height: 22)
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
-                    Text("\(Int(unit.convert(sensor.celsius).rounded()))")
+                    Text(unit.degrees(sensor.celsius))
                         .macFanNumber(28, weight: .semibold)
                         .foregroundStyle(Color.macFanPrimary)
                         .macFanLiveNumberTransition()
-                    Text("°").macFanNumber(15, weight: .medium).foregroundStyle(Color.macFanSecondary)
                     if let delta = trail.delta, abs(delta) >= 1 {
                         Image(systemName: delta > 0 ? "arrow.up.right" : "arrow.down.right")
                             .font(.system(size: 9, weight: .semibold)) // SF Symbol tuned for the compact tile.
@@ -458,16 +465,16 @@ private struct SensorTile: View {
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted)
                     Spacer()
-                    Text(stats.map { "peak \(unit.degrees($0.maximum))" } ?? category.rawValue)
+                    Text(stats.map { LocalizedCopy.format("peak %@", unit.degrees($0.maximum)) } ?? category.title)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 }
             }
             .padding(12)
-            .background(isSelected ? Color.white.opacity(0.06) : Color.white.opacity(0.026), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(isSelected ? Color.white.opacity(0.06) : Color.white.opacity(0.026), in: PixelRect(12))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(isSelected ? tint.opacity(0.55) : Color.white.opacity(0.055), lineWidth: isSelected ? 1 : 0.5)
+                PixelRect(12)
+                    .strokeBorder(isSelected ? tint.opacity(0.55) : Color.white.opacity(0.055), lineWidth: isSelected ? 1 : 0.5)
             }
             .contentShape(Rectangle())
         }
@@ -484,14 +491,14 @@ private struct SensorTile: View {
             .buttonStyle(MacFanPressableStyle(pressedScale: 0.88))
             .disabled(!canPin)
             .padding(10)
-            .accessibilityLabel(isPinned ? "Remove \(sensor.name) comparison" : canPin ? "Compare \(sensor.name)" : "Comparison limit reached")
-            .help(isPinned ? "Remove from comparison chart" : canPin ? "Add to comparison chart" : "Remove one of the two comparisons first")
+            .accessibilityLabel(isPinned ? LocalizedCopy.format("Remove %@ comparison", sensor.name) : canPin ? LocalizedCopy.format("Compare %@", sensor.name) : LocalizedCopy.text("Comparison limit reached"))
+            .help(isPinned ? LocalizedCopy.text("Remove from comparison chart") : canPin ? LocalizedCopy.text("Add to comparison chart") : LocalizedCopy.text("Remove one of the two comparisons first"))
         }
-        .accessibilityLabel("\(sensor.name), \(unit.degreesWithUnit(sensor.celsius))")
-        .accessibilityHint("Show this sensor in the detailed chart")
+        .accessibilityLabel(LocalizedCopy.format("%@, %@", sensor.name, unit.degreesWithUnit(sensor.celsius)))
+        .accessibilityHint(LocalizedCopy.text("Show this sensor in the detailed chart"))
         .contextMenu {
-            Button("Inspect \(sensor.name)", action: onSelect)
-            Button(isPinned ? "Unpin comparison" : "Pin for comparison", action: onPin)
+            Button(LocalizedCopy.format("Inspect %@", sensor.name), action: onSelect)
+            Button(isPinned ? LocalizedCopy.text("Unpin comparison") : LocalizedCopy.text("Pin for comparison"), action: onPin)
                 .disabled(!canPin)
         }
     }
@@ -528,7 +535,7 @@ private struct SensorFocusCard: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(primary.name).macFanSubhead().foregroundStyle(Color.macFanPrimary) // weight from token
-                    Text("Focused sensor · \(primary.key)")
+                    Text(LocalizedCopy.format("Focused sensor · %@", primary.key))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted)
                 }
@@ -552,7 +559,7 @@ private struct SensorFocusCard: View {
                 Button {
                     withAnimation(.easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
                 } label: {
-                    Label(showsTechnicalDetails ? "Less detail" : "Technical details", systemImage: "info.circle")
+                    Label(showsTechnicalDetails ? LocalizedCopy.text("Less detail") : LocalizedCopy.text("Technical details"), systemImage: "info.circle")
                         .macFanCaption()
                 }
                 .buttonStyle(MacFanPressableStyle())
@@ -561,31 +568,31 @@ private struct SensorFocusCard: View {
 
             Divider().overlay(Color.white.opacity(0.05))
             HStack(spacing: 0) {
-                detailMetric("Minimum", stats.map { unit.degreesWithUnit($0.minimum) } ?? "—")
-                detailMetric("Average", stats.map { unit.degreesWithUnit($0.average) } ?? "—")
-                detailMetric("Maximum", stats.map { unit.degreesWithUnit($0.maximum) } ?? "—")
-                detailMetric("Change", primaryTrail.delta.map { signedDegrees($0) } ?? "—")
-                detailMetric("Duration", durationText(primaryTrail.duration))
+                detailMetric(LocalizedCopy.text("Minimum"), stats.map { unit.degreesWithUnit($0.minimum) } ?? "—")
+                detailMetric(LocalizedCopy.text("Average"), stats.map { unit.degreesWithUnit($0.average) } ?? "—")
+                detailMetric(LocalizedCopy.text("Maximum"), stats.map { unit.degreesWithUnit($0.maximum) } ?? "—")
+                detailMetric(LocalizedCopy.text("Change"), primaryTrail.delta.map { signedDegrees($0) } ?? "—")
+                detailMetric(LocalizedCopy.text("Duration"), Readout.duration(primaryTrail.duration, showsSeconds: true))
             }
 
             if showsTechnicalDetails {
                 Divider().overlay(Color.white.opacity(0.05))
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Current").macFanChartTick().foregroundStyle(Color.macFanMuted)
+                        Text(LocalizedCopy.text("Current")).macFanChartTick().foregroundStyle(Color.macFanMuted)
                         Text(unit.degreesWithUnit(primary.celsius)).macFanNumber(12, weight: .medium).foregroundStyle(Color.macFanPrimary)
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Samples").macFanChartTick().foregroundStyle(Color.macFanMuted)
+                        Text(LocalizedCopy.text("Samples")).macFanChartTick().foregroundStyle(Color.macFanMuted)
                         Text(stats.map { "\($0.count)" } ?? "0").macFanNumber(12, weight: .medium).foregroundStyle(Color.macFanPrimary)
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("SMC key").macFanChartTick().foregroundStyle(Color.macFanMuted)
+                        Text(LocalizedCopy.text("SMC key")).macFanChartTick().foregroundStyle(Color.macFanMuted)
                         Text(primary.key).macFanNumber(12, weight: .medium).foregroundStyle(Color.macFanPrimary)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 3) {
-                        Button(action: onCopyReading) { Label("Copy", systemImage: "doc.on.doc") }
+                        Button(action: onCopyReading) { Label(LocalizedCopy.text("Copy"), systemImage: "doc.on.doc") }
                             .buttonStyle(MacFanPressableStyle())
                             .macFanCaption()
                             .foregroundStyle(Color.macFanBlue)
@@ -595,7 +602,7 @@ private struct SensorFocusCard: View {
                 .transition(.opacity)
             }
         }
-        .macFanCard(padding: 15, radius: 14, flatten: false)
+        .macFanCard(padding: 15, radius: 14)
     }
 
     private func detailMetric(_ title: String, _ value: String) -> some View {
@@ -612,19 +619,13 @@ private struct SensorFocusCard: View {
         let rounded = Int(convertedDelta.rounded())
         return "\(rounded > 0 ? "+" : "")\(rounded)°"
     }
-
-    private func durationText(_ duration: TimeInterval) -> String {
-        let seconds = Int(duration.rounded())
-        if seconds < 60 { return "\(seconds)s" }
-        return "\(seconds / 60)m \(seconds % 60)s"
-    }
 }
 
 private struct SensorChartSeries: Identifiable, Equatable {
     let key: String
     let name: String
     let color: Color
-    let dash: [CGFloat]
+    let dash: PixelTrace.Dash?
     let isPrimary: Bool
     let points: [SensorTrailPoint]
     var id: String { key }
@@ -632,28 +633,26 @@ private struct SensorChartSeries: Identifiable, Equatable {
 
 private struct SensorSeriesSwatch: View {
     let color: Color
-    let dash: [CGFloat]
+    let dash: PixelTrace.Dash?
 
     var body: some View {
         Canvas { context, size in
-            var path = Path()
-            path.move(to: CGPoint(x: 0, y: size.height / 2))
-            path.addLine(to: CGPoint(x: size.width, y: size.height / 2))
-            context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 1.7, lineCap: .round, dash: dash))
+            let ends = [CGPoint(x: 0, y: size.height / 2), CGPoint(x: size.width - 1, y: size.height / 2)]
+            context.fill(.pixelLine(ends, dash: dash), with: .color(color))
         }
         .frame(width: 14, height: 6)
         .accessibilityHidden(true)
     }
 }
 
-private func sensorSeriesStyle(for key: String, isPrimary: Bool) -> (color: Color, dash: [CGFloat]) {
+private func sensorSeriesStyle(for key: String, isPrimary: Bool) -> (color: Color, dash: PixelTrace.Dash?) {
     // FNV-1a is deterministic across launches (unlike Swift's randomized
     // Hashable seed), so a physical sensor keeps the same chart color.
     let hash = key.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
     let palette: [Color] = [.macFanBlue, .macFanVioletLight, .macFanCyan, .macFanIndigo, .macFanSky]
     let color = palette[Int(hash % UInt32(palette.count))]
-    guard !isPrimary else { return (color, []) }
-    let dashes: [[CGFloat]] = [[6, 4], [2, 3], [9, 3, 2, 3]]
+    guard !isPrimary else { return (color, nil) }
+    let dashes: [PixelTrace.Dash] = [.init(on: 3, off: 2), .init(on: 1, off: 1), .init(on: 5, off: 2)]
     return (color, dashes[Int((hash / UInt32(palette.count)) % UInt32(dashes.count))])
 }
 
@@ -728,26 +727,26 @@ private struct SensorComparisonChart: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             } else {
-                Text("Collecting a timestamped sensor trail…")
+                Text(LocalizedCopy.text("Collecting a timestamped sensor trail…"))
                     .macFanCallout()
                     .foregroundStyle(Color.macFanMuted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Color.black.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.black.opacity(0.08), in: PixelRect(10))
+        .clipShape(PixelRect(10))
         .animation(MacFanMetrics.springFast, value: inspectedDate != nil)
         .focusable()
         .focusEffectDisabled()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Sensor temperature comparison")
+        .accessibilityLabel(LocalizedCopy.text("Sensor temperature comparison"))
         .accessibilityValue(accessibilitySummary)
         .accessibilityAdjustableAction { direction in stepInspection(direction: direction) }
     }
 
     private func sensorInspector(data: SensorChartPresentation, at date: Date) -> some View {
         HStack(spacing: 9) {
-            Text(date.formatted(date: .omitted, time: .shortened))
+            Text(Readout.time(date))
             ForEach(data.series) { item in
                 if let point = nearestPoint(to: date, in: item.points, tolerance: data.hoverTolerance) {
                     HStack(spacing: 4) {
@@ -807,34 +806,26 @@ private struct SensorLinesCanvas: View, Equatable {
                 context.draw(Text(unit.degrees(value)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX - 7, y: yy), anchor: .trailing)
             }
 
-            context.draw(Text(data.start.formatted(date: .omitted, time: .shortened)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX, y: plot.maxY + 17), anchor: .leading)
-            context.draw(Text("Now").font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.maxX, y: plot.maxY + 17), anchor: .trailing)
+            context.draw(Text(Readout.time(data.start)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX, y: plot.maxY + 17), anchor: .leading)
+            context.draw(Text(LocalizedCopy.text("Now")).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.maxX, y: plot.maxY + 17), anchor: .trailing)
 
             for item in data.series {
-                var path = Path()
+                var runs: [[CGPoint]] = []
                 var previous: SensorTrailPoint?
                 for point in item.points {
-                    let coordinate = CGPoint(x: x(point.timestamp), y: y(point.celsius))
                     if let previous, point.timestamp.timeIntervalSince(previous.timestamp) <= data.gapThreshold {
-                        path.addLine(to: coordinate)
+                        runs[runs.count - 1].append(CGPoint(x: x(point.timestamp), y: y(point.celsius)))
                     } else {
-                        path.move(to: coordinate)
+                        runs.append([CGPoint(x: x(point.timestamp), y: y(point.celsius))])
                     }
                     previous = point
                 }
-                context.stroke(
-                    path,
-                    with: .color(item.color.opacity(item.isPrimary ? 0.98 : 0.82)),
-                    style: StrokeStyle(
-                        lineWidth: item.isPrimary ? 2 : 1.4,
-                        lineCap: .round,
-                        lineJoin: .round,
-                        dash: item.dash
-                    )
-                )
+                for run in runs {
+                    context.fill(.pixelLine(run, dash: item.dash), with: .color(item.color.opacity(item.isPrimary ? 1 : 0.82)))
+                }
                 if let last = item.points.last {
                     let p = CGPoint(x: x(last.timestamp), y: y(last.celsius))
-                    context.fill(Path(ellipseIn: CGRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)), with: .color(item.color))
+                    context.fill(.pixelDot(at: p), with: .color(item.color))
                 }
             }
         }
@@ -858,7 +849,7 @@ private struct SensorCrosshairOverlay: View {
             for item in data.series {
                 guard let point = nearestPoint(to: date, in: item.points, tolerance: data.hoverTolerance) else { continue }
                 let yy = plot.maxY - CGFloat((point.celsius - data.minimumCelsius) / domain) * plot.height
-                context.fill(Path(ellipseIn: CGRect(x: xx - 3.5, y: yy - 3.5, width: 7, height: 7)), with: .color(item.color))
+                context.fill(.pixelDot(at: CGPoint(x: xx, y: yy), size: 8), with: .color(item.color))
             }
         }
         .allowsHitTesting(false)

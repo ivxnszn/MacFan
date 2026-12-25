@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import CoreText
 import SwiftUI
 
 /// One global listener so arrival haptics fire exactly once per state change,
@@ -10,13 +11,13 @@ final class FeedbackCoordinator {
     private var subscriptions = Set<AnyCancellable>()
 
     init(model: AppModel) {
-        model.$activeMode
+        model.control.$activeMode
             .removeDuplicates()
             .dropFirst()
             .receive(on: RunLoop.main)
             .sink { _ in MacFanHaptics.success() }
             .store(in: &subscriptions)
-        model.$capability
+        model.control.$capability
             .map(\.canControl)
             .removeDuplicates()
             .dropFirst()
@@ -33,38 +34,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let settings = AppSettings()
     private var statusController: StatusItemController?
     private var dashboardController: DashboardWindowController?
+    private var settingsController: SettingsWindowController?
     private var fixturePopoverWindow: NSWindow?
     private var alertCoordinator: AlertCoordinator?
     private var feedbackCoordinator: FeedbackCoordinator?
     private var workspaceObservers: [NSObjectProtocol] = []
     private var windowObservers: [NSObjectProtocol] = []
     private var isCoordinatingTermination = false
+    private var secretKeyMonitor: Any?
+    private var secretTyped = ""
     private var hasRepliedToTermination = false
     private var terminationRestoreTask: Task<Void, Never>?
     private var terminationDeadlineTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        registerJerseyFont()
         dashboardController = DashboardWindowController(model: model, settings: settings)
+        settingsController = SettingsWindowController(model: model, settings: settings)
         statusController = StatusItemController(model: model, settings: settings) { [weak self] tab in
             self?.dashboardController?.show(tab: tab)
         }
+        windowObservers.append(
+            NotificationCenter.default.addObserver(
+                forName: .macFanShowSettings,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in self?.settingsController?.show() }
+            }
+        )
         observeSleepWake()
         observeDashboardVisibility()
+        if !UITestScenario.isActive {
+            observeSecretKeyboardCode()
+        }
+        MacFanIntentBridge.attach(model)
         // UI fixtures must be deterministic even when a developer's normal
         // preferences have the optional popover modules hidden.
-        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1" {
+        if UITestScenario.isActive {
             settings.showPopoverFanBank = true
-            settings.showPopoverTimeline = true
+            settings.showPopoverTimeline = false
         }
-        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] != "1" {
+        if !UITestScenario.isActive {
             alertCoordinator = AlertCoordinator(model: model, settings: settings)
             feedbackCoordinator = FeedbackCoordinator(model: model)
+            // Unit tests run inside the app.
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+                statusController?.introduceOnce()
+            }
         }
         model.start()
-        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1" {
+        if UITestScenario.isActive {
             if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_POPOVER"] == "1" {
                 showPopoverFixture()
+            } else if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_SETTINGS"] == "1" {
+                settingsController?.show()
             } else {
                 dashboardController?.show()
             }
@@ -80,6 +105,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         windowObservers.forEach(NotificationCenter.default.removeObserver)
         workspaceObservers.removeAll()
         windowObservers.removeAll()
+        if let secretKeyMonitor {
+            NSEvent.removeMonitor(secretKeyMonitor)
+            self.secretKeyMonitor = nil
+        }
+    }
+
+    private func registerJerseyFont() {
+        guard let url = Bundle.main.url(forResource: "Jersey10-Regular", withExtension: "ttf") else { return }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }
+
+    /// The island caption is a secret, so the code must work without first
+    /// focusing the drawing. Letters are observed and never swallowed.
+    private func observeSecretKeyboardCode() {
+        secretKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let chars = event.charactersIgnoringModifiers else { return event }
+            let letters = chars.filter(\.isLetter)
+            guard !letters.isEmpty else { return event }
+            self.secretTyped.append(contentsOf: letters)
+            if self.secretTyped.count > 16 {
+                self.secretTyped.removeFirst(self.secretTyped.count - 16)
+            }
+            if IslandSecrets.consumeKeyboardCode(&self.secretTyped) {
+                NotificationCenter.default.post(name: .macFanSalamanderNoticed, object: nil)
+            }
+            return event
+        }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -125,14 +177,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let center = NSWorkspace.shared.notificationCenter
         workspaceObservers.append(
             center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor [weak self] in
+                MainActor.assumeIsolated {
                     self?.model.handleSleep()
                 }
             }
         )
         workspaceObservers.append(
             center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor [weak self] in self?.model.handleWake() }
+                MainActor.assumeIsolated {
+                    self?.model.handleWake()
+                }
             }
         )
     }
@@ -152,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             windowObservers.append(
                 center.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
                     guard let window = notification.object as? NSWindow,
-                          window.title == "MacFan — Thermal History" else { return }
+                          window.identifier == DashboardWindowController.windowIdentifier else { return }
                     Task { @MainActor [weak self, weak window] in
                         guard let self, let window else { return }
                         let isActuallyVisible = window.isVisible
@@ -170,7 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// isolated UI-test fixture process; production still uses `NSPopover`.
     private func showPopoverFixture() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 388, height: 520),
+            contentRect: NSRect(origin: .zero, size: PopoverView.size),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -185,12 +239,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self?.dashboardController?.show(tab: tab)
                 },
                 onShowSettings: {
-                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                    SettingsOpener.show()
                 },
                 onQuit: { NSApp.terminate(nil) }
             )
-            .environmentObject(model)
+            .environmentObject(AppSession(model: model))
+            .environmentObject(model.thermal)
+            .environmentObject(model.control)
+            .environmentObject(model.coder)
             .environmentObject(settings)
+            .environment(\.locale, settings.locale)
         )
         fixturePopoverWindow = window
         window.center()
@@ -214,8 +272,12 @@ struct MacFanApp: App {
     var body: some Scene {
         Settings {
             SettingsView()
-                .environmentObject(appDelegate.model)
+                .environmentObject(AppSession(model: appDelegate.model))
+                .environmentObject(appDelegate.model.thermal)
+                .environmentObject(appDelegate.model.control)
+                .environmentObject(appDelegate.model.coder)
                 .environmentObject(appDelegate.settings)
+                .environment(\.locale, appDelegate.settings.locale)
         }
     }
 }

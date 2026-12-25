@@ -1,0 +1,48 @@
+#!/bin/zsh
+# Measures what MacFan costs: processor time and memory, first with only the
+# menu-bar item, then with the popover open and the island moving.
+#
+#   zsh Scripts/measure-footprint.sh [path/to/MacFan.app] [seconds]
+#
+# Quit MacFan first. The second pass uses sample readings, so it measures the
+# drawing alone. MAX_REST and MAX_OPEN turn the report into a check: the script
+# fails when an average share of one core goes above them, in percent.
+set -euo pipefail
+
+app=${1:-/Applications/MacFan.app}
+seconds=${2:-20}
+binary="$app/Contents/MacOS/MacFan"
+[[ -x "$binary" ]] || { print -u2 "MacFan was not found at $app"; exit 1; }
+if pgrep -x MacFan >/dev/null; then print -u2 "Quit MacFan first, then run this again."; exit 1; fi
+
+pid=0
+trap '(( pid )) && kill $pid 2>/dev/null || true' EXIT
+
+# ps prints [[days-]hours:]minutes:seconds.hundredths
+processor_seconds() {
+  ps -o cputime= -p $1 | awk -F'[:-]' '{ total = 0; for (i = 1; i <= NF; i++) total = total * (i == 2 && NF == 4 ? 24 : 60) + $i; print total }'
+}
+
+measure() {
+  local label=$1 limit=$2; shift 2
+  # Without the argument, a first launch opens the popover.
+  env "$@" "$binary" -macfan.introduced YES >/dev/null 2>&1 &
+  pid=$!
+  sleep 10 # launch, first sample and first history read
+  local before=$(processor_seconds $pid)
+  sleep $seconds
+  local after=$(processor_seconds $pid)
+  local memory=$(footprint -p $pid 2>/dev/null | sed -nE 's/.*Footprint: ([0-9.]+ [KMG]B).*/\1/p' | head -1)
+  local share=$(awk -v a="$after" -v b="$before" -v s="$seconds" 'BEGIN { printf "%.2f", (a - b) / s * 100 }')
+  print "$label: ${share}% of one core, ${memory:-unknown} of memory"
+  kill $pid; wait $pid 2>/dev/null || true
+  pid=0
+  if [[ -n "$limit" ]] && awk -v v="$share" -v l="$limit" 'BEGIN { exit !(v > l) }'; then
+    print -u2 "Above the limit of ${limit}%."
+    return 1
+  fi
+}
+
+measure "Menu bar only" "${MAX_REST:-}"
+measure "Popover open, island moving" "${MAX_OPEN:-}" \
+  MACFAN_UI_TEST_MODE=1 MACFAN_UI_TEST_POPOVER=1 MACFAN_UI_TEST_MOTION=1 MACFAN_UI_TEST_SCENARIO=build

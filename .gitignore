@@ -6,6 +6,7 @@ xcuserdata/
 *.xcresult
 *.profraw
 .swiftpm/
+.build/
 .idea/
 *.dSYM/
 *.dSYM.zip

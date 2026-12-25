@@ -2,6 +2,62 @@
 
 All notable changes to MacFan are documented here.
 
+## [0.9.0] — 2026-12-25
+
+The first version anyone can download.
+
+This build was tested on hosted Macs, which have no fans, no temperature sensors and no battery. Monitoring is safe to try: it only reads. Fan control is optional, off until you install it, and experimental in this version. If you try it, please [say how it went](https://github.com/ivxnszn/MacFan/issues), with your Mac model.
+
+### Install
+
+- One line installs MacFan from its latest release, without Xcode or a password. The same line updates it.
+- The app carries its fan helper, its installer and its uninstaller. Settings installs fan control from a downloaded copy.
+- On a Mac without fans, the installer says so and leaves nothing behind.
+- Releases are built in public and can be verified. CI installs, updates and removes the exact file that people download.
+- The first launch opens the popover, so you can see where MacFan lives.
+
+### The island
+
+- The popover is now a volcanic island drawn from live readings, with five moods and one sentence that says how the Mac is doing and why. The same pixels run through the dashboard, the charts, the settings, the menu-bar icon and the app icon.
+- When a reading is missing, the scene goes grey instead of guessing.
+- A few secrets. None of them ever covers a live temperature.
+
+### Fans
+
+- MacFan no longer runs the fans at full speed on a cool Mac. The hardware check waits for heat, or for you to choose a mode.
+- The helper answers only the exact build it was installed with, and Release builds refuse debuggers.
+- Cool Burst from Shortcuts asks for authentication.
+
+### For coders
+
+- Energy is measured in watts per project.
+- Recent builds, a journal of macOS slowdowns, and listening ports you can open or stop.
+- The `macfan` command and its read-only MCP server ship inside the app. The dashboard shows the command that connects Claude Code.
+
+### Fixed
+
+- The Memory, Network and Disk pages drew the CPU temperature. Each one now draws its own readings, or its capacity for the disk.
+- On the Machine page two sampling loops cut each other off, and on Now none was running. One loop now serves the whole dashboard.
+- The 24-hour recap no longer suggests cleaning the vents whenever the Mac gets hot, and its cool share is the real share of recorded time.
+- Reading a day of history is about ten times faster.
+- History junctions, memory, network counters and battery capacity.
+- Network speeds no longer mix kilobytes with a megabyte unit, and disk sizes match the Finder.
+- The dashboard opens inside the screen, whatever its size, and cards never leave one of them alone on a row.
+- Fan control explains itself once, in one sentence, instead of repeating its status three times.
+
+### Weight
+
+- `Scripts/measure-footprint.sh` reports what MacFan costs in processor time and memory. CI runs it on every pull request and fails above 1% of one core at rest, or 3% with the popover open.
+
+### Contribute
+
+- A profile in `Profiles/` names the sensors of one Mac model, and MacFan uses it. **Machine → Name this Mac's sensors** prepares one.
+- A Claude Code plugin with the read-only server and a skill that checks the Mac before a heavy build.
+
+### Languages
+
+- English and French everywhere, including alerts, units, times and decimal separators, switchable without a restart.
+
 ## [0.1.2] — 2026-07-15
 
 This release is a focused UX, performance, and telemetry-quality pass. It keeps MacFan compact and responsive while making the Battery workspace and menu-bar popover more useful at a glance.

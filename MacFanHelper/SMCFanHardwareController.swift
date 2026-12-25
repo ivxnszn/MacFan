@@ -62,6 +62,7 @@ private final class HelperSMCConnection {
         case kernelIndex = 2
         case readBytes = 5
         case writeBytes = 6
+        case readIndex = 8
         case readKeyInfo = 9
     }
 
@@ -169,6 +170,29 @@ private final class HelperSMCConnection {
 
     func keyExists(_ key: String) -> Bool {
         (try? keyInfo(key)) != nil
+    }
+
+    func readUInt32(_ key: String) throws -> UInt32 {
+        let value = try read(key)
+        guard value.bytes.count >= 4 else { throw HelperSMCError.invalidPayload(key) }
+        return value.bytes.prefix(4).reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+    }
+
+    func enumerateKeys(limit: Int = 1_600) -> [String] {
+        guard let count = try? readUInt32("#KEY") else { return [] }
+        let boundedCount = min(Int(count), limit)
+        var result: [String] = []
+        result.reserveCapacity(boundedCount)
+        for index in 0..<boundedCount {
+            var input = Param()
+            input.data8 = Command.readIndex.rawValue
+            input.data32 = UInt32(index)
+            guard let output = try? call(input), output.result == 0 else { continue }
+            var key = output.key.bigEndian
+            let name = withUnsafeBytes(of: &key) { String(bytes: $0, encoding: .ascii) ?? "" }
+            if name.count == 4 { result.append(name) }
+        }
+        return result
     }
 
     func read(_ key: String) throws -> (bytes: [UInt8], info: KeyInfo) {
@@ -316,7 +340,7 @@ final class SMCFanHardwareController {
 
     init() throws {
         let connection = try HelperSMCConnection()
-        let count = Int(try connection.readUInt8("FNum"))
+        let count = Int((try? connection.readUInt8("FNum")) ?? 0)
         guard (1...8).contains(count) else { throw HelperSMCError.noFans }
 
         let modeSuffix: String
@@ -347,12 +371,22 @@ final class SMCFanHardwareController {
         let preferredTemperatureKeys = [
             "TCMz", "TCMb", "TRDX",
             "Tp0P", "Tp0T", "Tp1T", "Tp2T", "Tp3T", "Tp4T",
+            "Te04", "Te05", "Te06",
+            "Tg0e", "Tg0f", "Tg0g", "Tg0h", "Tg0i", "Tg0j", "Tg0r",
             "TC0P", "TC0E", "TC0F", "TC0D", "TG0P", "TG0D", "TG0T"
         ]
-        temperatureKeys = preferredTemperatureKeys.filter { key in
+        var discoveredTemperatureKeys = preferredTemperatureKeys.filter { key in
             guard let info = try? connection.keyInfo(key) else { return false }
-            return info.type == "sp78" || info.type == "flt " || info.type == "flt"
+            return SensorKeySelection.temperatureTypes.contains(info.type)
         }
+        if discoveredTemperatureKeys.isEmpty {
+            discoveredTemperatureKeys = SensorKeySelection.dynamicTemperatureKeys(
+                enumerated: connection.enumerateKeys()
+            ) { key in
+                try? connection.keyInfo(key).type
+            }
+        }
+        temperatureKeys = discoveredTemperatureKeys
         guard !temperatureKeys.isEmpty else { throw HelperSMCError.temperatureUnavailable }
     }
 

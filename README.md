@@ -1,92 +1,120 @@
 # MacFan
 
-MacFan is a local-first macOS menu-bar app for understanding and managing thermal behavior. It combines a quiet CPU temperature monitor, rich history, useful explanations, and best-effort fan control in one compact interface.
+MacFan lives in the menu bar and shows how your Mac is coping, right now, as a small volcanic island. It is made for people who compile: it says which project is heating the machine, when macOS slowed it down, and what is listening on which port.
 
-Current release: **0.1.2** · See the [changelog](CHANGELOG.md) for what changed.
+![The MacFan popover on a calm Mac, during a build, and while macOS slows the machine down](docs/screenshots/popover-moods.png)
 
-![MacFan overview](docs/screenshots/overview.jpeg)
+## Install
 
-> **Important:** fan writes use private Apple Silicon interfaces and are not supported by Apple. Monitoring is the guaranteed feature; direct control is enabled only after the installed helper proves that the hardware responds and remains protected by automatic failsafes.
-
-## Why MacFan
-
-- **A truthful headline:** the menu bar and charts use CPU temperature as the primary thermal signal, while the full sensor set stays available when you need to investigate.
-- **Fast actions:** Auto returns control to macOS, Smart responds to heat with hysteresis, Max requests maximum cooling, and Manual exposes per-fan targets when the machine and helper allow it.
-- **Useful history:** linked temperature and RPM charts, selectable time ranges, peak annotations, thermal episodes, and plain-language findings show what happened rather than only displaying a number.
-- **Focused diagnostics:** the Sensors view supports search, categories, comparison, technical details, and per-sensor statistics without turning the app into a generic system monitor.
-- **Local and lightweight:** no account, cloud service, analytics, or network telemetry. In idle Auto mode the app is designed to do very little work.
-
-![MacFan insights](docs/screenshots/insights.jpeg)
-
-![MacFan sensors](docs/screenshots/sensors.jpeg)
-
-## Requirements
-
-- Apple Silicon Mac
-- macOS 14 or later
-- Xcode 16 or later for building from source
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen) for regenerating the project file
-
-Read-only monitoring works without the privileged helper. Control availability depends on the macOS release, firmware, discovered hardware, and whether another fan controller is active.
-
-## Install locally
-
-The repository includes a guided installer for a single Mac. From the repository root:
+You need an Apple Silicon Mac and macOS 14 or later.
 
 ```sh
-zsh Scripts/install-local.sh
+curl -fsSL https://raw.githubusercontent.com/ivxnszn/MacFan/main/Scripts/install.sh | zsh
 ```
 
-The installer builds an arm64 release, installs the canonical `MacFan.app` in `/Applications`, installs the narrowly scoped helper and LaunchDaemon after one administrator authorization, runs a read-only preflight, and opens the app. It never uploads telemetry or asks for an account. The helper can be repaired or removed with the same script; run `zsh Scripts/install-local.sh --help` for options.
+[The script](Scripts/install.sh) downloads the latest release, checks it, and puts MacFan in your Applications folder. It needs neither Xcode nor your password. Run the same line again to update; if you installed fan control, the update asks for your password.
 
-Because this is an unsigned local build, macOS may ask you to confirm the first launch in **System Settings → Privacy & Security**.
+You can also take `MacFan.zip` from the [releases page](https://github.com/ivxnszn/MacFan/releases/latest) and move the app to Applications yourself. MacFan is not notarized by Apple, so macOS stops the first launch of a copy downloaded with a browser: open **System Settings → Privacy & Security** and choose **Open Anyway**. Every release is built in public by [this workflow](.github/workflows/release.yml), and `gh attestation verify MacFan.zip --repo ivxnszn/MacFan` proves that your copy came from it.
 
-## Build and run without installing the helper
+To remove MacFan and return the fans to macOS:
 
 ```sh
+zsh /Applications/MacFan.app/Contents/Resources/Installer/uninstall.sh
+```
+
+## Private and light
+
+Everything stays on your Mac. There is no account, no cloud service and no analytics.
+
+In our CI, the menu-bar item alone uses 0.1% of one core and 14 MB of memory; with the popover open and the island moving, about 1% and 25 MB. Those machines have no sensors to read, so measure yours with `zsh Scripts/measure-footprint.sh`.
+
+## The island tells the truth
+
+The scene is drawn from readings, not from a mood board. When a reading is missing, the island goes grey and says so.
+
+| You see | It means |
+| --- | --- |
+| Blue sky, calm sea | CPU under 62 °C |
+| Violet dusk | CPU from 62 °C |
+| Orange eruption | CPU from 82 °C |
+| Red sky, "Slowed by macOS." | macOS reports thermal pressure, or the CPU reached 97 °C |
+| Grey | No temperature reading. Nothing is estimated |
+
+Colours change with two degrees of slack, so a Mac that hovers around a limit does not flicker. The island runs at eight frames a second, only while you can see it, and stands still when Reduce Motion is on.
+
+## For coders
+
+![The Machine page](docs/screenshots/machine.png)
+
+- **Who is heating.** Watts per project, not per anonymous process.
+- **Recent builds.** How long each one took and how hot it ran.
+- **Throttle journal.** When macOS limited the machine, and for how long.
+- **Open ports.** Open a development server in the browser, or stop it. Stopping asks first, and only reaches a process you own.
+- **Sensors, history, battery.** Temperature sensors, up to 30 days of history, and battery power, health and cycles.
+
+### Claude Code
+
+A hot Mac builds slowly, and nothing in the build log says so. MacFan ships a read-only [MCP](https://modelcontextprotocol.io) server, so Claude can check the machine before a heavy build, and tell a slowdown by macOS from a regression in your code. In Claude Code:
+
+```
+/plugin marketplace add ivxnszn/MacFan
+/plugin install macfan@macfan
+```
+
+[The plugin](plugins/macfan) holds the server and a short skill that says when to ask. For the server alone, or another agent, copy the command from **Machine → Claude Code**.
+
+The same tool works in a shell, and fan control setup puts it on your PATH. `Scripts/claude-statusline.sh` puts the short form in the Claude Code status line.
+
+```sh
+macfan             # one line
+macfan --json      # everything, versioned
+macfan --profile   # a hardware profile with no personal data
+```
+
+None of these can change a fan.
+
+## Fan control
+
+Control is optional, experimental in 0.9, and off until you install the helper from **Settings**, which asks for your password once. MacFan is a complete monitor without it. The helper answers only the build it was installed with, so repair it from Settings if you replace the app by hand; the install script does it for you.
+
+- **Auto** leaves the fans to macOS. This is the default.
+- **Smart** starts them earlier when the CPU crosses your threshold, and lets go once it has settled.
+- **Max** asks for full speed. **Cool Burst** does it for ten minutes.
+- **Manual** sets a target or a curve for each fan, within the limits the hardware reports.
+
+Before the first command, the helper checks that the fans obey. That check briefly runs them at full speed, so MacFan never starts it on its own while the Mac is cool: it waits for heat, or for you to choose a mode.
+
+Every override expires. If MacFan quits, sleeps, loses its sensor or stops answering for 12 seconds, the helper returns the fans to macOS. A mode is only shown as active once the hardware confirms it.
+
+> Fan writes use private Apple Silicon interfaces that Apple does not support. They can stop working after a macOS update. Never run two fan controllers at once.
+
+## Build and test
+
+You need Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```sh
+zsh Scripts/install-local.sh    # builds this folder and installs it like a download
+
 xcodegen generate
-xcodebuild -project MacFan.xcodeproj \
-  -scheme MacFan \
-  -configuration Debug \
-  -destination 'platform=macOS,arch=arm64' \
-  -derivedDataPath build/DerivedData build
-open build/DerivedData/Build/Products/Debug/MacFan.app
-```
-
-## Test
-
-```sh
-xcodebuild -project MacFan.xcodeproj \
-  -scheme MacFan \
+swift test                      # portable rules, also on Linux
+xcodebuild -project MacFan.xcodeproj -scheme MacFan \
   -destination 'platform=macOS,arch=arm64' test
 ```
 
-The unit and UI suites use deterministic fixture telemetry and an in-memory database where possible. They do not require fan writes and do not modify a user’s thermal history.
+Continuous integration runs the portable rules on Linux, the unit tests on macOS 15, macOS 26 and Xcode 27, and UI tests that photograph every screen in every state, in English and French. It also builds the file people download, then installs, updates and removes it on a clean Mac. The screenshots here come from those runs, with fixed sample readings.
 
-## Control model and safety
+Those machines have no fans and no thermal sensors, so a green run does not prove fan control. The checks that need a real Mac are in [docs/OWNER_CHECKLIST.md](docs/OWNER_CHECKLIST.md).
 
-MacFan never accepts arbitrary SMC keys, shell commands, paths, or raw bytes from the app. Its privileged helper exposes only semantic operations: capabilities, preflight, mode changes, bounded targets, heartbeat, and restoration to System. Requests are authenticated, clamped to the discovered fan limits, and rejected when telemetry is invalid.
+## Help
 
-Every override has a lease and heartbeat. On app quit, helper failure, lost heartbeat, sleep/wake, invalid telemetry, timeout, or failed verification, the helper restores macOS control. The UI only labels a mode active after actual hardware state confirms it. Do not run two fan controllers at once, and do not leave a manual override active while transporting the Mac.
+The most useful thing you can send takes no code: [the names of your Mac's sensors](Profiles/README.md). Apple documents none of them, and every model has its own. [CONTRIBUTING.md](CONTRIBUTING.md) lists other places to start.
 
 ## Data and privacy
 
-MacFan has no cloud service, account, analytics, or public API. Detailed samples and compact rollups are stored locally in:
+History is one SQLite file, and the current reading one JSON file, both in `~/Library/Application Support/MacFan/`. Raw samples are kept for a day, one-minute summaries for a week, five-minute summaries for 30 days. You can clear them from the dashboard.
 
-```text
-~/Library/Application Support/MacFan/telemetry.sqlite
-```
+## More
 
-The database, build products, Xcode user data, signing material, and local configuration are ignored by Git. Please remove or redact telemetry before attaching diagnostics to an issue.
-
-## Project status
-
-Monitoring and analysis are intended to remain reliable across macOS updates. Fan control is intentionally experimental: Apple Silicon SMC behavior is private and may be firmware- or OS-limited. If control is unavailable, MacFan remains a complete monitor and says so clearly.
-
-## Contributing and security
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the project guardrails and [SECURITY.md](SECURITY.md) for reporting a potential vulnerability. Third-party notices are collected in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## License
+[Quick start](docs/QUICKSTART.md) · [Name your Mac's sensors](Profiles/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 MacFan is released under the [MIT License](LICENSE).

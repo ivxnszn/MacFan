@@ -14,6 +14,17 @@ for path in "$HELPER" "$PLIST" "$CONFIG"; do
   fi
 done
 
+APP="/Applications/MacFan.app"
+if [[ -d "$APP" && -e "$CONFIG" ]]; then
+  INSTALLED="$(/usr/bin/codesign -dvvv "$APP" 2>&1 | /usr/bin/awk -F= '/^CDHash=/{print $2}')"
+  EXPECTED="$(/usr/bin/sudo /usr/bin/plutil -extract AppCDHash raw -o - "$CONFIG" 2>/dev/null || true)"
+  if [[ -n "$EXPECTED" && "$INSTALLED" == "$EXPECTED" ]]; then
+    print "App signature: matches the helper"
+  else
+    print "App signature: does not match the helper. Open Settings in MacFan and repair the helper."
+  fi
+fi
+
 if /bin/launchctl print system/local.macfan.helper >/dev/null 2>&1; then
   print "LaunchDaemon: loaded"
 else

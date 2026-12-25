@@ -3,6 +3,23 @@ import XCTest
 
 @MainActor
 final class AppModelControlTests: XCTestCase {
+    private var previousLanguage: String?
+
+    override func setUp() {
+        super.setUp()
+        previousLanguage = UserDefaults.standard.string(forKey: "macfan.language")
+        UserDefaults.standard.set("english", forKey: "macfan.language")
+    }
+
+    override func tearDown() {
+        if let previousLanguage {
+            UserDefaults.standard.set(previousLanguage, forKey: "macfan.language")
+        } else {
+            UserDefaults.standard.removeObject(forKey: "macfan.language")
+        }
+        super.tearDown()
+    }
+
     func testSlowCapabilityNeverBlocksLiveTelemetryPublicationOrDuplicatesWork() async {
         let fixture = makeFixture(temperature: 60)
         let backend = BlockingCapabilityBackend()

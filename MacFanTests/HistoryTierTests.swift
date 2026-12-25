@@ -3,7 +3,7 @@ import XCTest
 @testable import MacFan
 
 /// Multi-resolution retention: rollup tiers, peak preservation, legacy
-/// migration, pruning bounds and gap segmentation.
+/// migration and pruning bounds.
 final class HistoryTierTests: XCTestCase {
     private func sample(
         at timestamp: Date,
@@ -349,16 +349,26 @@ final class HistoryTierTests: XCTestCase {
         await store.close()
     }
 
-    func testContiguousSegmentsSplitAtGaps() {
-        let base = Date(timeIntervalSince1970: 1_700_000_000)
-        let samples = [0, 30, 60, 4_000, 4_030].map {
-            sample(at: base.addingTimeInterval(TimeInterval($0)), temperature: 50)
+    /// Older samples come from the rolled tier, newer ones from the raw table.
+    /// Where the two meet, no sample may be missing or counted twice.
+    func testLongRangesCountEverySampleOnceWhereTheTiersMeet() async {
+        let store = HistoryStore(inMemory: true)
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let junction = now.addingTimeInterval(-HistoryRange.day.interval)
+        for offset in stride(from: -600.0, through: 600, by: 30) {
+            await store.record(sample(at: junction.addingTimeInterval(offset), temperature: 50))
         }
-        let segments = samples.contiguousSegments(maxGap: 90)
-        XCTAssertEqual(segments.count, 2)
-        XCTAssertEqual(segments.first?.count, 3)
-        XCTAssertEqual(segments.last?.count, 2)
-        XCTAssertTrue([TelemetrySample]().contiguousSegments(maxGap: 90).isEmpty)
+        await store.record(sample(at: now, temperature: 50))
+
+        for range in [HistoryRange.week, .month] {
+            let buckets = await store.samples(for: range, now: now)
+            XCTAssertTrue(zip(buckets, buckets.dropFirst()).allSatisfy { $0.timestamp < $1.timestamp }, "\(range)")
+            let coverage = buckets
+                .filter { $0.timestamp < now.addingTimeInterval(-12 * 60 * 60) }
+                .compactMap(\.recordedCoverageSeconds).reduce(0, +)
+            XCTAssertEqual(coverage, 41 * 30, accuracy: 0.001, "\(range)")
+        }
+        await store.close()
     }
 }
 

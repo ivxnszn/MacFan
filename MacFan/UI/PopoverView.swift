@@ -2,767 +2,403 @@ import SwiftUI
 
 private struct PopoverVitals: Equatable {
     let cpuPercent: Int
-    let memoryPercent: Int
     let gpuPercent: Int?
-    let batteryPercent: Int?
-    let flowState: BatteryFlowState
-    let thermalStateRaw: Int
+    let memoryPercent: Int
 
     init(_ usage: SystemUsage) {
         cpuPercent = Int(usage.cpuTotalPercent.rounded())
-        memoryPercent = Int(usage.memoryPercent.rounded())
         gpuPercent = usage.gpuPercent.map { Int($0.rounded()) }
-        batteryPercent = usage.batteryPercent.map { Int($0.rounded()) }
-        flowState = usage.batteryFlowState
-        thermalStateRaw = usage.thermalStateRaw
+        memoryPercent = Int(usage.memoryPercent.rounded())
     }
 }
 
-/// The menu-bar surface is deliberately a quiet instrument: one thermal
-/// story, immediate cooling actions, and optional engineering detail.
+/// The menu-bar surface answers one question at a glance: how is this Mac, and
+/// why. The island carries the answer; everything below it is the evidence.
+/// Every colour comes from the ramp of the current temperature.
 struct PopoverView: View {
-    @EnvironmentObject private var model: AppModel
+    /// Tall enough for three projects and both fans, and never taller than the
+    /// screen: the evidence scrolls, the controls stay.
+    static var size: NSSize {
+        NSSize(width: 388, height: min(664, (NSScreen.main?.visibleFrame.height ?? 700) - 32))
+    }
+
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onShowDashboard: (DashboardTab?) -> Void
     let onShowSettings: () -> Void
     let onQuit: () -> Void
 
-    @Namespace private var modeSelection
-    @State private var showsFanDetails = false
-    // Host load is sampled only while the popover is on screen — the .task
+    // Host load is sampled only while the popover is on screen: the .task
     // below is cancelled the moment it closes, so nothing polls in the menu bar.
     @State private var vitals: PopoverVitals?
-    private let usageSampler = SystemUsageSampler()
+    private let size = Self.size
+    private let usageSampler = SystemUsageScheduler.shared
 
-    private var temperature: Double? { model.snapshot.displayTemperature?.celsius }
-    private var band: ThermalBand { ThermalPalette.band(for: temperature) }
-    private var averageFanRPM: Double? {
-        guard !model.snapshot.fans.isEmpty else { return nil }
-        return model.snapshot.fans.map(\.actualRPM).reduce(0, +) / Double(model.snapshot.fans.count)
-    }
-    private var fansAreIdle: Bool {
-        !model.snapshot.fans.isEmpty && model.snapshot.fans.allSatisfy { $0.actualRPM < 1 }
-    }
+    private var model: AppModel { session.model }
+    private var theme: PixelTheme { PixelTheme(mood: thermal.mood) }
+    private var heating: [ProjectEnergyGroup] { ProjectEnergyGrouping.heating(coder.projectEnergy, limit: 3) }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color.macFanCanvas
-            VStack(spacing: 0) {
-                header
-                    .padding(.horizontal, 14)
-                    .frame(height: 46)
-                Divider().overlay(Color.white.opacity(0.055))
-
-                // The primary two-fan layout fits without scrolling. When the
-                // owner expands engineering details, a visible indicator makes
-                // the additional scrollable content explicit.
-                ScrollView(showsIndicators: showsFanDetails) {
-                    VStack(spacing: 8) {
-                        thermalHero
-                        systemPulse
-                        if !model.capability.canControl { capabilityBanner }
-                        modeSelector
-                        if model.capability.canControl { boostBar }
-                        if settings.showPopoverFanBank { fanSummary }
+        VStack(spacing: 0) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 10) {
+                    IslandScene(memoryPercent: vitals.map { Double($0.memoryPercent) }, identifier: "popover")
+                    Group {
+                        vitalsRow
+                        if settings.showPopoverTimeline {
+                            PopoverThermalChart(samples: thermal.thermalTrail, liveTemperature: thermal.measuredCPUCelsius, unit: settings.temperatureUnit)
+                                .frame(height: 44)
+                        }
+                        heatingList
+                        portsRow
+                        if settings.showPopoverFanBank { fanBank }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, 14)
                 }
-
-                Divider().overlay(Color.white.opacity(0.055))
-                footer
-                    .padding(.horizontal, 12)
-                    .frame(height: 44)
+                .padding(.bottom, 10)
             }
-
-            ZStack {
-                if let toast = model.toast {
-                    Text(toast)
-                        .macFanCallout()
-                        .foregroundStyle(Color.macFanPrimary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 8)
-                        .background(Color.macFanRaised, in: Capsule())
-                        .overlay { Capsule().stroke(Color.macFanStroke, lineWidth: 0.5) }
-                        .padding(.horizontal, 18)
-                        .padding(.bottom, 52)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.17), value: model.toast)
+            controls
         }
-        .frame(width: 388, height: 520)
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.white.opacity(0.07), lineWidth: 0.5)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(width: size.width, height: size.height)
+        .background(theme.ink)
+        .overlay(alignment: .bottom) { toast }
+        .environment(\.pixelTheme, theme)
         .preferredColorScheme(.dark)
         .task {
-            // Prime with a real CPU delta (~160 ms) so the pulse settles in a
-            // beat after the temp hero, reading as "vitals coming online".
-            let first = await usageSampler.primedSample()
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { vitals = PopoverVitals(first) }
+            // A real CPU delta (about 160 ms) instead of a first frame at 0%.
+            vitals = PopoverVitals(await usageSampler.primedSample())
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                try? await Task.sleep(for: .seconds(2))
                 guard !Task.isCancelled else { return }
-                let next = await usageSampler.sample()
-                let nextVitals = PopoverVitals(next)
-                if nextVitals != vitals { vitals = nextVitals }
+                let next = PopoverVitals(await usageSampler.sample())
+                if next != vitals { vitals = next }
             }
         }
     }
 
-    // MARK: - System pulse (is my Mac healthy / burning power right now?)
+    // MARK: - Evidence
 
-    /// The whole card shifts mint → sky → amber → coral as the machine heats and
-    /// loads up, so the glance answer to "healthy? burning power?" is the color
-    /// itself. Quiet by default; color only ever means something.
-    private enum PowerVerdict: Equatable {
-        case cool, steady, hard, pressure
-
-        static func evaluate(vitals: PopoverVitals, band: ThermalBand) -> PowerVerdict {
-            if vitals.thermalStateRaw >= 2 || band == .hot { return .pressure }
-            let load = max(vitals.cpuPercent, vitals.gpuPercent ?? 0)
-            if load >= 65 || band == .amber { return .hard }
-            if load >= 25 { return .steady }
-            return .cool
-        }
-        var label: String {
-            switch self {
-            case .cool: "Running cool"
-            case .steady: "Working steadily"
-            case .hard: "Working hard"
-            case .pressure: "Under thermal pressure"
+    private var vitalsRow: some View {
+        Button { onShowDashboard(.machine) } label: {
+            HStack(alignment: .top, spacing: 8) {
+                vital("CPU", vitals.map { "\($0.cpuPercent)" }, "%")
+                vital("GPU", vitals?.gpuPercent.map { "\($0)" }, "%")
+                vital(LocalizedCopy.text("Memory"), vitals.map { "\($0.memoryPercent)" }, "%")
+                vital(LocalizedCopy.text("Power"), coder.systemWatts.map { "\(Int($0.rounded()))" }, "W")
             }
-        }
-        var detail: String {
-            switch self {
-            case .cool: "Light load, temps in check"
-            case .steady: "Moderate load, good headroom"
-            case .hard: "Heavy load — fans are working"
-            case .pressure: "macOS is throttling to cool"
-            }
-        }
-        var color: Color {
-            switch self {
-            case .cool: .macFanMint
-            case .steady: .macFanSky
-            case .hard: .macFanAmberLight
-            case .pressure: .macFanCoral
-            }
-        }
-        var icon: String {
-            switch self {
-            case .cool: "leaf.fill"
-            case .steady: "waveform.path.ecg"
-            case .hard: "gauge.high"
-            case .pressure: "flame.fill"
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var systemPulse: some View {
-        if let vitals {
-            let verdict = PowerVerdict.evaluate(vitals: vitals, band: band)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 5) {
-                    verdictCell(verdict)
-                        .fixedSize(horizontal: true, vertical: false)
-                    vitalsRow(vitals, expands: false)
-                }
-                VStack(spacing: 5) {
-                    verdictCell(verdict)
-                    vitalsRow(vitals, expands: true)
-                }
-            }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6)
-            .frame(minHeight: 56)
-            .background(verdict.color.opacity(0.05), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(verdict.color.opacity(0.16), lineWidth: 0.5) }
-            .animation(reduceMotion ? nil : MacFanMetrics.springFast, value: verdict)
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-        }
-    }
-
-    private func verdictCell(_ verdict: PowerVerdict) -> some View {
-        Button { onShowDashboard(.system) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: verdict.icon)
-                    .macFanSubhead()
-                    .foregroundStyle(verdict.color)
-                    .frame(width: 28, height: 28)
-                    .background(verdict.color.opacity(0.13), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verdict.label).macFanSubhead().foregroundStyle(Color.macFanPrimary)
-                    Text(verdict.detail).macFanCaption().foregroundStyle(Color.macFanSecondary).lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(MacFanPressableStyle())
-        .help("Open live System metrics")
+        .help(LocalizedCopy.text("Open live System metrics"))
+        .accessibilityIdentifier("popover-vitals")
     }
 
-    private func vitalsRow(_ vitals: PopoverVitals, expands: Bool) -> some View {
-        HStack(spacing: 5) {
-            vitalCell(label: "CPU", value: "\(vitals.cpuPercent)%", fraction: Double(vitals.cpuPercent) / 100, tint: .macFanBlue, destination: .system, expands: expands)
-            if let gpu = vitals.gpuPercent {
-                vitalCell(label: "GPU", value: "\(gpu)%", fraction: Double(gpu) / 100, tint: .macFanCyan, destination: .system, expands: expands)
-            } else {
-                vitalCell(label: "MEM", value: "\(vitals.memoryPercent)%", fraction: Double(vitals.memoryPercent) / 100, tint: .macFanIndigo, destination: .system, expands: expands)
+    private func vital(_ label: String, _ value: String?, _ unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).macFanCaption().foregroundStyle(theme.soft)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(value ?? "—").font(.pixel(37)).foregroundStyle(theme.bright)
+                if value != nil { Text(unit).font(.pixel(19)).foregroundStyle(theme.soft) }
             }
-            if let battery = vitals.batteryPercent {
-                vitalCell(
-                    label: vitals.flowState == .charging ? "CHARGE" : "BATT",
-                    value: "\(battery)%",
-                    fraction: Double(battery) / 100,
-                    tint: vitals.flowState == .charging ? .macFanMint : .macFanVioletLight,
-                    destination: .battery,
-                    expands: expands
-                )
-            }
+            .lineLimit(1)
         }
-        .frame(maxWidth: expands ? .infinity : nil)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
-    private func vitalCell(label: String, value: String, fraction: Double, tint: Color, destination: DashboardTab, expands: Bool) -> some View {
-        Button { onShowDashboard(destination) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(label).macFanChartTick().foregroundStyle(Color.macFanMuted)
-                Text(value).macFanNumber(12, weight: .semibold).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.07))
-                        Capsule().fill(tint).frame(width: proxy.size.width * min(max(fraction, 0), 1))
-                    }
-                }
-                .frame(height: 2.5)
-            }
-            .padding(.horizontal, 7)
-            .padding(.vertical, 6)
-            .frame(minWidth: 55, maxWidth: expands ? .infinity : 55, minHeight: 44, maxHeight: 44, alignment: .leading)
-            .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MacFanPressableStyle(pressedScale: 0.97))
-        .help("Open \(destination.rawValue)")
-    }
-
-    private var header: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "fanblades.fill")
-                .macFanCallout()
-                .foregroundStyle(.white)
-                .frame(width: 27, height: 27)
-                .background(Color.macFanViolet, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 0) {
-                Text("MacFan")
-                    .macFanHeadline()
-                    .foregroundStyle(Color.macFanPrimary)
-                Text("\(model.activeMode.uiTitle) · \(model.activeMode.uiSubtitle)")
+    private var heatingList: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            sectionTitle(LocalizedCopy.text("Who is heating"))
+            if heating.isEmpty {
+                Text(LocalizedCopy.text(coder.projectEnergy.contains { $0.watts != nil } ? "Nothing stands out." : "Measuring…"))
                     .macFanCallout()
-                    .foregroundStyle(Color.macFanMuted)
+                    .foregroundStyle(theme.soft)
             }
-            Spacer()
-
-            if model.capability.canControl {
-                Label("Protected", systemImage: "checkmark.shield.fill")
-                    .macFanLabel(tracking: 0.3)
-                    .foregroundStyle(Color.macFanMint)
-                    .help("Fan control active. Automatic safety restore on quit or loss of heartbeat. Tap settings for details.")
-            } else {
-                Button(action: onShowSettings) {
-                    HStack(spacing: 4) {
-                        Image(systemName: model.capability.statusIcon)
-                            .font(.system(size: 10, weight: .semibold))
-                        Text(model.capability.monitorLabel)
-                    }
-                    .macFanLabel(tracking: 0.3)
-                    .foregroundStyle(model.capability == .monitoring ? Color.macFanSecondary : Color.macFanAmberLight)
-                }
-                .buttonStyle(MacFanPressableStyle(thermalBand: band))
-                .help("Monitor-only: \(model.capability.whyMessage). \(model.capability.whatItMeans) \(model.capability.howToFix) Open Settings to fix.")
-            }
-        }
-    }
-
-    private var thermalHero: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("CPU temperature")
-                    .macFanLabel(tracking: 0.4)
-                    .foregroundStyle(Color.macFanSecondary)
-                Spacer()
-                Text(fanSummaryText)
-                    .macFanCallout()
-                    .monospacedDigit()
-                    .foregroundStyle(Color.macFanSecondary)
-                    .contentTransition(.numericText())
-            }
-
-            HStack(alignment: .lastTextBaseline, spacing: 7) {
-                Text(temperature.map { "\(Int(settings.temperatureUnit.convert($0).rounded()))" } ?? "—")
-                    .macFanDisplayNumber(44)
-                    .foregroundStyle(Color.macFanPrimary)
-                    .macFanLiveNumberTransition()
-                Text(settings.temperatureUnit == .celsius ? "°C" : "°F")
-                    .macFanNumber(14, weight: .medium)
-                    .foregroundStyle(Color.macFanSecondary)
-                Text(band.label)
-                    .macFanCaption()
-                    .foregroundStyle(band.color)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(band.color.opacity(0.10), in: Capsule())
-                    .overlay { Capsule().stroke(band.color.opacity(0.18), lineWidth: 1) }
-                Spacer()
-                // Mode is shown in the header subtitle and the live selector
-                // pill below — a third copy here was redundant, so the hero row
-                // stays calm and lets the 44pt number breathe.
-            }
-
-            if settings.showPopoverTimeline {
-                PopoverThermalChart(
-                    samples: model.thermalTrail,
-                    liveTemperature: temperature,
-                    unit: settings.temperatureUnit
-                )
-                .frame(height: 44)
-            }
-        }
-        .macFanCard(padding: 11, radius: 14, flatten: false)
-    }
-
-    private var capabilityBanner: some View {
-        Button(action: onShowSettings) {
-            VStack(alignment: .leading, spacing: 6) {
+            ForEach(heating) { group in
                 HStack(spacing: 8) {
-                    Image(systemName: model.capability.statusIcon)
-                        .macFanCaption()
-                        .foregroundStyle(capabilityColor)
-                        .frame(width: 20, height: 20)
-                        .background(capabilityColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    Text(capabilityTitle)
-                        .macFanLabel(tracking: 0.3)
-                        .foregroundStyle(Color.macFanPrimary)
-                    Spacer()
-                    Text(model.capability.actionLabel)
-                        .macFanLabel(tracking: 0.25)
-                        .foregroundStyle(Color.macFanBlue)
-                    Image(systemName: "chevron.right")
-                        .macFanCaption()
-                        .foregroundStyle(Color.macFanMuted)
+                    (Text(group.project).foregroundStyle(theme.bright)
+                        + Text(verbatim: group.topProcess == group.project ? "" : "  \(group.topProcess)").foregroundStyle(theme.soft))
+                        .macFanCallout()
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    PixelBar(fraction: (group.watts ?? 0) / max(heating.first?.watts ?? 1, 0.1), tint: theme.mid, track: theme.low.opacity(0.5))
+                        .frame(width: 92)
+                    Text(LocalizedCopy.format("%.1f W", group.watts ?? 0))
+                        .macFanCallout()
+                        .monospacedDigit()
+                        .foregroundStyle(theme.bright)
+                        .frame(width: 48, alignment: .trailing)
                 }
-                Text(model.capability.whyMessage)
-                    .macFanCaption()
-                    .foregroundStyle(Color.macFanSecondary)
-                    .lineLimit(1)
-                if !model.capability.howToFix.isEmpty {
-                    Text("Fix: \(model.capability.howToFix)")
-                        .macFanCaption()
-                        .foregroundStyle(Color.macFanSecondary)
-                        .lineLimit(2)
-                }
+                .accessibilityElement(children: .combine)
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 8)
-            .frame(minHeight: 58)
-            .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
-        }
-        .buttonStyle(MacFanPressableStyle())
-        .help("Monitor only: \(model.capability.whyMessage). \(model.capability.whatItMeans). \(model.capability.howToFix)")
-        .accessibilityLabel("Monitor only. \(model.capability.whyMessage). Fix: \(model.capability.howToFix)")
-    }
-
-    private var modeSelector: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text("Cooling")
-                    .macFanLabel(tracking: 0.4)
-                    .foregroundStyle(Color.macFanSecondary)
-                Spacer()
-                if let pending = model.pendingMode {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.mini)
-                        Text("Applying \(pending.uiTitle)…")
-                    }
-                    .macFanLabel(tracking: 0.3)
-                    .foregroundStyle(Color.macFanSecondary)
-                } else if model.activeMode != .system {
-                    Label("Auto on exit", systemImage: "checkmark.shield")
-                        .macFanLabel(tracking: 0.2)
-                        .foregroundStyle(Color.macFanMint)
-                }
-            }
-
-            HStack(spacing: 3) {
-                ForEach([FanMode.system, .smartBoost, .max, .expert]) { mode in
-                    Button {
-                        if mode != .system && !model.capability.canControl {
-                            model.forceCapabilityRefresh()
-                        }
-                        activate(mode)
-                    } label: {
-                        VStack(spacing: 4) {
-                            ZStack {
-                                if isSelected(mode) {
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .fill(mode.uiAccent.opacity(0.16))
-                                        .matchedGeometryEffect(id: "popover-mode-selection", in: modeSelection)
-                                }
-                                Image(systemName: modeIcon(mode))
-                                    .macFanCaption() // weight via token; SF Symbol tuned size ok with comment if needed
-                                    .foregroundStyle(isSelected(mode) ? mode.uiAccent : Color.macFanSecondary)
-                            }
-                            .frame(width: 28, height: 24)
-                            .macFanEngagePulse(isActive: isSelected(mode), accent: mode.uiAccent, cornerRadius: 8, maxScale: 1.14)
-                            Text(mode.uiTitle)
-                                .macFanCaption()
-                                // fontWeight removed; rely on macFan* token weights
-                                .foregroundStyle(isSelected(mode) ? Color.macFanPrimary : Color.macFanSecondary)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 42)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(MacFanPressableStyle(thermalBand: band))
-                    .scaleEffect(isSelected(mode) ? 1.02 : 1.0)
-                    .animation(MacFanMetrics.springFast, value: isSelected(mode))
-                    .disabled(mode != .system && model.pendingMode != nil && mode != .max && mode != .smartBoost)
-                    .accessibilityHint(mode == .system || model.capability.canControl || mode == .max || mode == .smartBoost ? mode.subtitle : "Click to attempt. Monitor-only: \(model.capability.whyMessage). \(model.capability.howToFix)")
-                    .accessibilityIdentifier("popover-mode-\(mode.rawValue)")
-                }
-            }
-            .padding(3)
-            .background(Color.white.opacity(0.028), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
-            // Scoped: the selection pill glides when the mode is confirmed,
-            // exactly when the arrival haptic lands.
-            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: model.activeMode)
         }
     }
 
-    /// One-tap thermal boost: a 10-minute Cool Burst promoted out of the
-    /// overflow menu into a first-class action. While running it shows a live
-    /// draining ring so the boost feels like an event you can watch, not a
-    /// setting you flipped.
-    @ViewBuilder
-    private var boostBar: some View {
-        if let until = model.coolBurstUntil {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let remaining = max(0, until.timeIntervalSince(context.date))
-                let fraction = model.coolBurstFractionRemaining ?? 0
-                let minutes = Int(remaining) / 60
-                let seconds = Int(remaining) % 60
-                Button { model.activate(.system) } label: {
-                    HStack(spacing: 11) {
-                        ZStack {
-                            Circle().stroke(Color.white.opacity(0.10), lineWidth: 3)
-                            Circle()
-                                .trim(from: 0, to: fraction)
-                                .stroke(
-                                    LinearGradient(colors: [.macFanCoral, .macFanAmberLight], startPoint: .top, endPoint: .bottom),
-                                    style: StrokeStyle(lineWidth: 3, lineCap: .round)
-                                )
-                                .rotationEffect(.degrees(-90))
-                            Image(systemName: "bolt.fill")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(Color.macFanCoral)
-                        }
-                        .frame(width: 30, height: 30)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Cool Burst active")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .foregroundStyle(Color.macFanPrimary)
-                            Text("Fans held at Max")
-                                .macFanCallout()
-                                .foregroundStyle(Color.macFanSecondary)
-                        }
-                        Spacer()
-                        Text(String(format: "%d:%02d", minutes, seconds))
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundStyle(Color.macFanAmberLight)
-                            .macFanLiveNumberTransition()
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Color.macFanSecondary)
-                            .frame(width: 22, height: 22)
-                            .background(Color.white.opacity(0.06), in: Circle())
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 50)
-                    .background(
-                        LinearGradient(colors: [.macFanCoral.opacity(0.10), .macFanCoral.opacity(0.03)], startPoint: .leading, endPoint: .trailing),
-                        in: RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    )
-                    .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color.macFanCoral.opacity(0.28), lineWidth: 0.5) }
-                }
-                .buttonStyle(MacFanPressableStyle(pressedScale: 0.98))
-                .help("Stop Cool Burst and return to Auto")
-                .accessibilityLabel("Cool Burst active, \(minutes) minutes \(seconds) seconds remaining. Tap to stop.")
-            }
-            .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
-        } else {
-            Button { model.startCoolBurst() } label: {
-                HStack(spacing: 9) {
-                    Image(systemName: "bolt.fill")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Color.macFanCoral)
-                        .frame(width: 30, height: 30)
-                        .background(Color.macFanCoral.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Cool Burst")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(Color.macFanPrimary)
-                        Text("10 minutes at Max, then back to Auto")
-                            .macFanCallout()
-                            .foregroundStyle(Color.macFanSecondary)
-                            .lineLimit(1)
-                    }
-                    Spacer()
-                    Text("Boost")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.macFanCoral)
-                        .padding(.horizontal, 11)
-                        .frame(height: 26)
-                        .background(Color.macFanCoral.opacity(0.12), in: Capsule())
-                        .overlay { Capsule().stroke(Color.macFanCoral.opacity(0.26), lineWidth: 1) }
-                }
-                .padding(.horizontal, 11)
-                .frame(minHeight: 50)
-                .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
-            }
-            .buttonStyle(MacFanPressableStyle(pressedScale: 0.98))
-            .disabled(model.pendingMode != nil)
-            .accessibilityLabel("Start a 10-minute Cool Burst")
-        }
-    }
-
-    private var fanSummary: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button {
-                if reduceMotion { showsFanDetails.toggle() }
-                else { withAnimation(.easeOut(duration: 0.16)) { showsFanDetails.toggle() } }
-            } label: {
-                HStack {
-                    Text("Fans")
-                        .macFanSubhead()
-                        // raw weight cleaned per plan (no chaining on tokens)
-                        .foregroundStyle(Color.macFanPrimary)
-                    Spacer()
-                    Text(fanBankStatus)
-                        .macFanLabel(tracking: 0.3)
-                        .foregroundStyle(Color.macFanSecondary)
-                    Image(systemName: "chevron.down")
-                        .macFanCaption() // weight via token; SF Symbol tuned size ok with comment if needed
-                        .foregroundStyle(Color.macFanMuted)
-                        .rotationEffect(.degrees(showsFanDetails ? 180 : 0))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(MacFanPressableStyle(thermalBand: band))
-
-            if model.snapshot.fans.isEmpty {
-                Text("Waiting for fan telemetry")
+    private var portsRow: some View {
+        HStack(spacing: 5) {
+            sectionTitle(LocalizedCopy.text("Open ports"))
+            Spacer(minLength: 4)
+            if coder.listeningPorts.isEmpty {
+                Text(LocalizedCopy.text("No local server is listening."))
                     .macFanCallout()
-                    .foregroundStyle(Color.macFanSecondary)
+                    .foregroundStyle(theme.soft)
             } else {
-                ForEach(model.snapshot.fans) { fan in
-                    PopoverFanRow(fan: fan, showsDetails: showsFanDetails)
-                    if fan.id != model.snapshot.fans.last?.id {
-                        Divider().overlay(Color.white.opacity(0.05))
+                HStack(spacing: 5) {
+                    ForEach(coder.listeningPorts.prefix(4)) { port in
+                        Button { open(port) } label: {
+                            Text(verbatim: ":\(port.port)")
+                                .macFanCallout()
+                                .monospacedDigit()
+                                .padding(.horizontal, 6)
+                                .frame(height: 22)
+                                .fixedSize()
+                        }
+                        .buttonStyle(PixelButtonStyle())
+                        .help(port.opensInBrowser
+                            ? LocalizedCopy.format("%@ · open in the browser", port.owner)
+                            : LocalizedCopy.format("%@ · show in Machine", port.owner))
+                        .accessibilityLabel(LocalizedCopy.format("Port %@, %@", String(port.port), port.owner))
                     }
-                }
-                if fansAreIdle {
-                    Text("The fans may stop while your Mac is cool.")
-                        .macFanChartTick()
-                        .foregroundStyle(Color.macFanMuted)
+                    if coder.listeningPorts.count > 4 {
+                        Button { onShowDashboard(.machine) } label: {
+                            Text(verbatim: "+\(coder.listeningPorts.count - 4)")
+                                .macFanCallout()
+                                .padding(.horizontal, 6)
+                                .frame(height: 22)
+                                .fixedSize()
+                        }
+                        .buttonStyle(PixelButtonStyle())
+                    }
                 }
             }
         }
-        .macFanCard(padding: 11, radius: 13, flatten: false)
+    }
+
+    private var fanBank: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            sectionTitle(LocalizedCopy.text("Fans"))
+            if thermal.snapshot.fans.isEmpty {
+                Text(LocalizedCopy.text("This Mac reports no fan."))
+                    .macFanCallout()
+                    .foregroundStyle(theme.soft)
+            }
+            ForEach(thermal.snapshot.fans) { fan in
+                let speed = fan.actualRPM < 1 ? LocalizedCopy.text("Stopped") : Readout.rpm(fan.actualRPM)
+                HStack(spacing: 8) {
+                    Text(fan.name)
+                        .foregroundStyle(theme.bright)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    PixelBar(fraction: fan.normalizedActual, tint: theme.mid, track: theme.low.opacity(0.5))
+                        .frame(width: 92)
+                    Text(speed)
+                        .monospacedDigit()
+                        .foregroundStyle(theme.bright)
+                        .frame(width: 76, alignment: .trailing)
+                }
+                .macFanCallout()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(fan.name)
+                .accessibilityValue(speed)
+                .accessibilityIdentifier("popover-fan-\(fan.id)")
+            }
+        }
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.pixel(19))
+            .foregroundStyle(theme.soft)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    // MARK: - Controls, always in reach
+
+    private var controls: some View {
+        VStack(spacing: 8) {
+            statusLine.frame(height: 28)
+            HStack(spacing: 6) {
+                ForEach([FanMode.system, .smartBoost, .max, .expert]) { mode in modeButton(mode) }
+            }
+            footer.frame(height: 28)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(theme.ink)
+        .overlay(alignment: .top) { theme.low.frame(height: 2) }
+    }
+
+    @ViewBuilder
+    private var statusLine: some View {
+        if let until = control.coolBurstUntil {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let remaining = max(0, Int(until.timeIntervalSince(context.date)))
+                let clock = String(format: "%d:%02d", remaining / 60, remaining % 60)
+                HStack(spacing: 8) {
+                    PixelGlyph(.burst, pixel: 1.5).foregroundStyle(theme.bright)
+                    Text(LocalizedCopy.text("Cool Burst")).macFanCallout().foregroundStyle(theme.bright)
+                    PixelBar(fraction: model.coolBurstFractionRemaining ?? 0, tint: theme.mid, track: theme.low.opacity(0.5))
+                    Text(clock).macFanCallout().monospacedDigit().foregroundStyle(theme.bright)
+                    smallButton(LocalizedCopy.text("Stop"), identifier: "popover-cool-burst-stop") { model.stopCoolBurst() }
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                if control.pendingMode != nil {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    PixelGlyph(control.keepCoolWaitsForHeat ? .snow : control.capability.pixelIcon, pixel: 1.5).foregroundStyle(theme.soft)
+                }
+                Text(statusText)
+                    .macFanCallout()
+                    .foregroundStyle(theme.soft)
+                    .lineLimit(1)
+                    .help(statusHelp)
+                    .accessibilityIdentifier("popover-control-status")
+                Spacer(minLength: 0)
+                if control.capability.canAttemptControl {
+                    smallButton(LocalizedCopy.text("Max for 10 min"), identifier: "popover-cool-burst") { model.startCoolBurst() }
+                        .disabled(control.pendingMode != nil)
+                        .accessibilityLabel(LocalizedCopy.text("Start a 10-minute Cool Burst"))
+                } else if control.capability != .monitoring {
+                    smallButton(LocalizedCopy.text("Set up"), identifier: "popover-set-up", action: onShowSettings)
+                }
+            }
+        }
+    }
+
+    private var statusText: String {
+        if let pending = control.pendingMode { return LocalizedCopy.format("Applying %@…", pending.uiTitle) }
+        if control.keepCoolWaitsForHeat {
+            return LocalizedCopy.format("Keep cool steps in at %@", settings.temperatureUnit.degreesWithUnit(SmartBoostPolicy.comfort.triggerCelsius))
+        }
+        switch control.capability {
+        case .ready: return LocalizedCopy.text(control.activeMode == .system ? "macOS drives the fans" : "Back to Auto when MacFan quits")
+        case .helperUnavailable: return LocalizedCopy.text("Reading only, fan control is not installed")
+        case .firmwareLimited, .monitoring, .externalController: return control.capability.title
+        }
+    }
+
+    private var statusHelp: String {
+        [control.capability.detail, control.capability.howToFix].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    private func smallButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).macFanCallout().fixedSize().padding(.horizontal, 9).frame(height: 26)
+        }
+        .buttonStyle(PixelButtonStyle())
+        .accessibilityIdentifier(identifier)
+    }
+
+    private func modeButton(_ mode: FanMode) -> some View {
+        let isLocked = mode != .system && !control.capability.canAttemptControl
+        let isSelected = control.activeMode == mode
+        return Button { activate(mode) } label: {
+            VStack(spacing: 4) {
+                PixelGlyph(isLocked ? .lock : mode.pixelIcon)
+                Text(mode.uiTitle).macFanSubhead().lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+        }
+        .buttonStyle(PixelButtonStyle(isSelected: isSelected))
+        .disabled(mode != .system && control.pendingMode != nil)
+        .help(isLocked ? statusHelp : mode.subtitle)
+        .accessibilityHint(isLocked ? control.capability.howToFix : mode.subtitle)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("popover-mode-\(mode.rawValue)")
     }
 
     private var footer: some View {
-        HStack(spacing: 7) {
-            Image(systemName: thermalTrendIcon)
-                .macFanCaption() // weight via token; SF Symbol tuned size ok with comment if needed
-                .foregroundStyle(thermalTrendColor)
-            Text(thermalTrendText)
+        HStack(spacing: 6) {
+            Text(trend)
                 .macFanCallout()
-                .foregroundStyle(Color.macFanSecondary)
+                .foregroundStyle(theme.soft)
                 .lineLimit(1)
-            Spacer()
-            Button(action: { onShowDashboard(nil) }) {
-                Label("Dashboard", systemImage: "rectangle.grid.2x2")
-                    .macFanLabel(tracking: 0.3)
-                    .padding(.horizontal, 9)
-                    .frame(height: 28)
-                    .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Spacer(minLength: 0)
+            Button { onShowDashboard(nil) } label: {
+                Text(LocalizedCopy.text("Dashboard")).macFanSubhead().padding(.horizontal, 10).frame(height: 28)
             }
-            .buttonStyle(MacFanPressableStyle(thermalBand: band))
-            .foregroundStyle(Color.macFanPrimary)
-
+            .buttonStyle(PixelButtonStyle())
+            .accessibilityIdentifier("popover-dashboard")
             Button(action: onShowSettings) {
-                Image(systemName: "gearshape")
-                    .macFanLabel(tracking: 0.3)
-                    .frame(width: 28, height: 28)
-                    .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                PixelGlyph(.gear, pixel: 1.5).frame(width: 30, height: 28)
             }
-            .buttonStyle(MacFanPressableStyle(thermalBand: band))
-            .foregroundStyle(Color.macFanSecondary)
-            .accessibilityLabel("Open MacFan settings")
-
+            .buttonStyle(PixelButtonStyle())
+            .accessibilityIdentifier("popover-settings")
+            .accessibilityLabel(LocalizedCopy.text("Open MacFan settings"))
             Menu {
-                Toggle("Show heat curve", isOn: $settings.showPopoverTimeline)
-                Toggle("Show fan details", isOn: $settings.showPopoverFanBank)
+                Toggle(LocalizedCopy.text("Show heat curve"), isOn: $settings.showPopoverTimeline)
+                Toggle(LocalizedCopy.text("Show fan details"), isOn: $settings.showPopoverFanBank)
                 Divider()
-                Button(role: .destructive, action: onQuit) {
-                    Label("Quit MacFan", systemImage: "power")
-                }
+                Button(LocalizedCopy.text("Quit MacFan"), action: onQuit)
             } label: {
-                Image(systemName: "ellipsis")
-                    .macFanCaption() // weight via token; SF Symbol tuned size ok with comment if needed
-                    .frame(width: 26, height: 28)
+                PixelGlyph(.more, pixel: 1.5).frame(width: 30, height: 28)
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(PixelButtonStyle())
             .menuIndicator(.hidden)
-            .foregroundStyle(Color.macFanSecondary)
-            .accessibilityLabel("More MacFan actions")
+            .fixedSize()
+            .accessibilityIdentifier("popover-more")
+            .accessibilityLabel(LocalizedCopy.text("More MacFan actions"))
         }
     }
 
-    private var fanSummaryText: String {
-        guard let averageFanRPM else { return "Fans —" }
-        return averageFanRPM < 1 ? "Fans idle" : "\(Int(averageFanRPM.rounded())) RPM"
+    @ViewBuilder
+    private var toast: some View {
+        ZStack {
+            if let message = control.toast {
+                Text(message)
+                    .macFanCallout()
+                    .foregroundStyle(theme.ink)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(theme.bright, in: PixelRect(6))
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 150)
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.17), value: control.toast)
     }
 
-    private var fanBankStatus: String {
-        guard !model.snapshot.fans.isEmpty else { return "Waiting" }
-        let suffix = model.activeMode == .system ? "Automatic" : model.activeMode.uiTitle
-        return "\(model.snapshot.fans.count) · \(suffix)"
-    }
+    // MARK: - Rules
 
-
-    private var trailDuration: TimeInterval {
-        guard let first = model.thermalTrail.first?.timestamp else { return 0 }
-        let last = model.thermalTrail.last?.timestamp ?? .now
-        return min(max(last.timeIntervalSince(first), 0), 90 * 60)
-    }
-
-    private var thermalDelta: Double? {
-        guard let current = temperature,
-              let previous = model.thermalTrail.first?.displayTemperatureCelsius else { return nil }
-        return current - previous
-    }
-
-    private var thermalTrendText: String {
-        guard let delta = thermalDelta, trailDuration >= 60 else { return "Collecting trend" }
-        let minutes = max(1, Int((trailDuration / 60).rounded()))
-        if abs(delta) < 1.5 { return "Steady · \(minutes) min" }
-        return "\(Int(abs(delta).rounded()))° \(delta > 0 ? "warmer" : "cooler") · \(minutes) min"
-    }
-
-    private var thermalTrendColor: Color {
-        guard let delta = thermalDelta else { return .macFanMuted }
-        return delta >= 3 ? .macFanAmberLight : delta <= -3 ? .macFanSky : .macFanSecondary
-    }
-
-    private var thermalTrendIcon: String {
-        guard let delta = thermalDelta else { return "ellipsis" }
-        return delta >= 1.5 ? "arrow.up.right" : delta <= -1.5 ? "arrow.down.right" : "equal"
-    }
-
-    private var capabilityTitle: String {
-        let c = model.capability
-        if c == .monitoring { return "Checking fan control…" }
-        return "\(c.title) — \(c.shortReason)"
-    }
-
-    private var capabilityColor: Color {
-        model.capability == .monitoring ? .macFanSecondary : .macFanAmberLight
-    }
-
-    private func modeIcon(_ mode: FanMode) -> String {
-        guard mode != .system, !model.capability.canControl else { return mode.uiIcon }
-        return "lock.fill"
-    }
-
-    private func isSelected(_ mode: FanMode) -> Bool {
-        model.activeMode == mode && (mode == .system || model.capability.canControl)
+    /// "3° warmer · 12 min", measured on the kept trail.
+    private var trend: String {
+        guard let current = thermal.measuredCPUCelsius,
+              let first = thermal.thermalTrail.first,
+              let last = thermal.thermalTrail.last,
+              let earlier = first.displayTemperatureCelsius else { return LocalizedCopy.text("Collecting trend") }
+        let duration = last.timestamp.timeIntervalSince(first.timestamp)
+        guard duration >= 60 else { return LocalizedCopy.text("Collecting trend") }
+        let minutes = Int((duration / 60).rounded()), delta = current - earlier
+        if abs(delta) < 1.5 { return LocalizedCopy.format("Steady · %d min", minutes) }
+        let degrees = Int(abs(settings.temperatureUnit.convertDelta(delta)).rounded())
+        return LocalizedCopy.format("%d° %@ · %d min", degrees, LocalizedCopy.text(delta > 0 ? "warmer" : "cooler"), minutes)
     }
 
     private func activate(_ mode: FanMode) {
-        if mode == .expert, !model.isExpertUnlocked { onShowDashboard(nil) }
-        else { model.activate(mode) }
-    }
-}
-
-private struct PopoverFanRow: View {
-    @EnvironmentObject private var model: AppModel
-    let fan: FanReading
-    let showsDetails: Bool
-
-    private var isStopped: Bool { fan.actualRPM < 1 }
-    private var isStarting: Bool { model.pendingMode != nil && isStopped }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: showsDetails ? 6 : 2) {
-            HStack(spacing: 8) {
-                SpinningFanBlades(rpm: fan.actualRPM, color: .macFanSecondary)
-                    .frame(width: 20, height: 20)
-                Text(fan.name)
-                    .macFanLabel(tracking: 0.2)
-                    .foregroundStyle(Color.macFanPrimary)
-                Spacer()
-                if isStarting {
-                    ProgressView().controlSize(.mini)
-                    Text("Starting")
-                } else {
-                    Text(isStopped ? (model.activeMode == .max ? "Targeting max" : "Idle") : "\(Int(fan.actualRPM.rounded())) RPM")
-                        .macFanLiveNumberTransition()
-                }
-            }
-            .macFanLabel(tracking: 0.3)
-            .foregroundStyle(isStarting ? Color.macFanAmberLight : Color.macFanSecondary)
-
-            if showsDetails {
-                HStack {
-                    Text("Range \(Int(fan.minimumRPM))–\(Int(fan.maximumRPM)) RPM")
-                    Spacer()
-                    Text(fan.firmwareTargetRPM.map { "Firmware marker \(Int($0.rounded()))" } ?? "Firmware automatic")
-                }
-                .macFanChartTick()
-                .monospacedDigit()
-                .foregroundStyle(Color.macFanMuted)
-
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.06))
-                        if fan.normalizedActual > 0 {
-                            Capsule().fill(Color.macFanViolet).frame(width: proxy.size.width * fan.normalizedActual)
-                        }
-                        if let target = fan.normalizedFirmwareTarget {
-                            Rectangle().fill(Color.macFanSecondary).frame(width: 1, height: 7)
-                                .offset(x: max(0, proxy.size.width * target - 0.5))
-                        }
-                    }
-                }
-                .frame(height: 4)
-            }
+        if mode == .expert, !control.isExpertUnlocked {
+            onShowDashboard(nil)
+            return
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(fan.name) fan")
-        .accessibilityValue(isStopped ? (model.activeMode == .max ? "Idle but targeting max (full blast)" : "Idle under macOS control") : "\(Int(fan.actualRPM.rounded())) RPM")
+        if mode != .system, !control.capability.canControl { model.forceCapabilityRefresh() }
+        model.activate(mode)
+    }
+
+    private func open(_ port: ListeningPort) {
+        guard port.opensInBrowser, let url = URL(string: "http://localhost:\(port.port)") else {
+            onShowDashboard(.machine)
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
 }
 
@@ -819,6 +455,7 @@ private struct PopoverThermalChart: View {
     let liveTemperature: Double?
     let unit: TemperatureUnit
     private let presentation: PopoverTrailPresentation
+    @Environment(\.pixelTheme) private var theme
     @State private var inspectedDate: Date?
 
     init(samples: [TelemetrySample], liveTemperature: Double?, unit: TemperatureUnit) {
@@ -830,9 +467,9 @@ private struct PopoverThermalChart: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            PopoverTrailCanvas(data: presentation)
+            PopoverTrailCanvas(data: presentation, tint: theme.soft)
                 .equatable()
-            PopoverTrailCrosshair(data: presentation, date: inspectedDate)
+            PopoverTrailCrosshair(data: presentation, date: inspectedDate, tint: theme.bright)
             GeometryReader { proxy in
                 Color.clear
                     .contentShape(Rectangle())
@@ -847,18 +484,18 @@ private struct PopoverThermalChart: View {
             }
             if let inspectedDate,
                let entry = nearestPopoverEntry(to: inspectedDate, in: presentation.entries, tolerance: presentation.hoverTolerance) {
-                Text("\(entry.timestamp.formatted(date: .omitted, time: .shortened)) · \(unit.degreesWithUnit(entry.temperature))")
+                Text("\(Readout.time(entry.timestamp)) · \(unit.degreesWithUnit(entry.temperature))")
                     .macFanInspectionPill()
                     .padding(5)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .background(Color.black.opacity(0.09), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(theme.low.opacity(0.35), in: PixelRect(4))
+        .clipShape(PixelRect(4))
         .animation(MacFanMetrics.springFast, value: inspectedDate != nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("CPU temperature trend")
-        .accessibilityValue(presentation.entries.isEmpty ? "No samples yet" : "\(presentation.entries.count) timestamped samples")
+        .accessibilityLabel(LocalizedCopy.text("CPU temperature trend"))
+        .accessibilityValue(presentation.entries.isEmpty ? LocalizedCopy.text("No samples yet") : LocalizedCopy.format("%d timestamped samples", presentation.entries.count))
     }
 
     private func updateInspection(x: CGFloat, width: CGFloat) {
@@ -880,22 +517,18 @@ private struct PopoverThermalChart: View {
 
 private struct PopoverTrailCanvas: View, Equatable {
     let data: PopoverTrailPresentation
+    let tint: Color
 
     var body: some View {
         Canvas(rendersAsynchronously: true) { context, size in
             guard !data.entries.isEmpty else {
-                let txt = Text("Collecting history")
+                let txt = Text(LocalizedCopy.text("Collecting history"))
                     .font(.macFanChartTick) // canvas draw requires Text + .font (not View modifier chain)
                     .foregroundStyle(Color.macFanMuted)
                 context.draw(txt, at: CGPoint(x: size.width / 2, y: size.height / 2))
                 return
             }
             let plot = CGRect(x: 4, y: 5, width: max(size.width - 8, 1), height: max(size.height - 10, 1))
-            for fraction in [0.33, 0.66] {
-                let y = plot.minY + plot.height * fraction
-                var line = Path(); line.move(to: CGPoint(x: plot.minX, y: y)); line.addLine(to: CGPoint(x: plot.maxX, y: y))
-                context.stroke(line, with: .color(Color.white.opacity(0.045)), lineWidth: 0.5)
-            }
             let span = max(data.end.timeIntervalSince(data.start), 1)
             let domain = max(data.maximum - data.minimum, 1)
             func point(_ entry: PopoverTrailEntry) -> CGPoint {
@@ -919,29 +552,12 @@ private struct PopoverTrailCanvas: View, Equatable {
             if !current.isEmpty { runs.append(current) }
 
             for run in runs {
-                if run.count > 1, let first = run.first, let last = run.last {
-                    var area = Path()
-                    area.move(to: CGPoint(x: point(first).x, y: plot.maxY))
-                    for entry in run { area.addLine(to: point(entry)) }
-                    area.addLine(to: CGPoint(x: point(last).x, y: plot.maxY))
-                    area.closeSubpath()
-                    context.fill(area, with: .linearGradient(
-                        Gradient(colors: [Color.macFanViolet.opacity(0.11), Color.macFanViolet.opacity(0)]),
-                        startPoint: CGPoint(x: plot.midX, y: plot.minY),
-                        endPoint: CGPoint(x: plot.midX, y: plot.maxY)
-                    ))
-                }
-                for pair in zip(run, run.dropFirst()) {
-                    var segment = Path()
-                    segment.move(to: point(pair.0))
-                    segment.addLine(to: point(pair.1))
-                    let color = ThermalPalette.band(for: max(pair.0.temperature, pair.1.temperature)).color
-                    context.stroke(segment, with: .color(color.opacity(0.9)), style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
-                }
+                context.fill(.pixelArea(run.map(point), to: plot.maxY), with: .color(tint.opacity(0.18)))
+                context.fill(.pixelLine(run.map(point)), with: .color(tint))
             }
             if let lastEntry = data.entries.last {
                 let p = point(lastEntry)
-                context.fill(Path(ellipseIn: CGRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)), with: .color(ThermalPalette.band(for: lastEntry.temperature).color))
+                context.fill(.pixelDot(at: p), with: .color(tint))
             }
         }
     }
@@ -950,6 +566,7 @@ private struct PopoverTrailCanvas: View, Equatable {
 private struct PopoverTrailCrosshair: View {
     let data: PopoverTrailPresentation
     let date: Date?
+    let tint: Color
 
     var body: some View {
         Canvas { context, size in
@@ -965,8 +582,8 @@ private struct PopoverTrailCrosshair: View {
             rule.addLine(to: CGPoint(x: x, y: plot.maxY))
             context.stroke(rule, with: .color(Color.macFanPrimary.opacity(0.3)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
             context.fill(
-                Path(ellipseIn: CGRect(x: x - 3, y: y - 3, width: 6, height: 6)),
-                with: .color(ThermalPalette.band(for: entry.temperature).color)
+                .pixelDot(at: CGPoint(x: x, y: y), size: 8),
+                with: .color(tint)
             )
         }
         .allowsHitTesting(false)

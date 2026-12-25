@@ -24,6 +24,7 @@ struct AlertEngine: Sendable {
 
     private var hotSince: Date?
     private var lastHeatAlert: Date?
+    private var lastSampleAt: Date?
     private var rearmed = true
     private var hadControlWithActiveMode = false
 
@@ -46,6 +47,10 @@ struct AlertEngine: Sendable {
         at now: Date = .now
     ) -> [Event] {
         var events: [Event] = []
+        if AlertSamplePolicy.shouldResetSustain(previous: lastSampleAt, current: now) {
+            hotSince = nil
+        }
+        lastSampleAt = now
 
         // Control loss: only meaningful if we previously had verified control
         // while a non-system mode was engaged.
