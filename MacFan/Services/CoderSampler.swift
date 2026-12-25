@@ -6,66 +6,56 @@ import Foundation
 /// the current user. Other processes stay listed as unmeasured.
 enum CoderSampler {
     static func energySamples() -> [ProcessEnergySample] {
-        pids().compactMap { pid in
-            guard let name = processName(pid) else { return nil }
-            let uid = ownerUID(pid)
-            let directory = workingDirectory(pid)
-            let root = directory.flatMap(gitRoot(for:))
-            guard uid == getuid(), let energy = energyNanojoules(pid) else {
-                return ProcessEnergySample(
-                    pid: pid,
-                    name: name,
-                    energyNanojoules: nil,
-                    workingDirectory: directory,
-                    projectRoot: root,
-                    measured: false
-                )
-            }
+        var roots = ProjectRootCache()
+        return pids().compactMap { pid in
+            guard let info = processInfo(pid) else { return nil }
+            // Another user's process exposes neither its energy nor its folder.
+            let isOwn = info.uid == getuid()
+            let energy = isOwn ? energyNanojoules(pid) : nil
             return ProcessEnergySample(
                 pid: pid,
-                name: name,
+                name: info.name,
+                startTime: info.startTime,
                 energyNanojoules: energy,
-                workingDirectory: directory,
-                projectRoot: root,
-                measured: true
+                projectRoot: isOwn ? workingDirectory(pid).flatMap { roots.root(for: $0) } : nil,
+                appName: executablePath(pid).flatMap(CoderDiagnostics.appName(forExecutable:)),
+                measured: energy != nil
             )
         }
     }
 
+    /// Local servers the owner started. A server bound to IPv4 and IPv6 is one
+    /// entry, and macOS services are left out.
     static func listeningPorts() -> [ListeningPort] {
+        var roots = ProjectRootCache()
         var ports: [ListeningPort] = []
         for pid in pids() {
-            guard let name = processName(pid) else { continue }
-            let start = startTime(pid) ?? 0
-            let uid = ownerUID(pid) ?? UInt32.max
-            let project = workingDirectory(pid).flatMap(gitRoot(for:)).map(CoderDiagnostics.projectName(forRoot:))
-            for (socketIndex, port) in listeningTCPPorts(pid).enumerated() {
-                ports.append(
-                    ListeningPort(
-                        port: port,
-                        pid: pid,
-                        processName: name,
-                        project: project,
-                        startTime: start,
-                        ownerUID: uid,
-                        socketIndex: socketIndex
-                    )
+            let listening = Set(listeningTCPPorts(pid))
+            guard !listening.isEmpty,
+                  let info = processInfo(pid),
+                  let path = executablePath(pid), !CoderDiagnostics.isSystemExecutable(path) else { continue }
+            let project = workingDirectory(pid).flatMap { roots.root(for: $0) }.map(CoderDiagnostics.projectName(forRoot:))
+            ports += listening.map {
+                ListeningPort(
+                    port: $0,
+                    pid: pid,
+                    processName: info.name,
+                    project: project,
+                    startTime: info.startTime,
+                    ownerUID: info.uid
                 )
             }
         }
-        return ports.sorted { lhs, rhs in
-            if lhs.port != rhs.port { return lhs.port < rhs.port }
-            return lhs.pid < rhs.pid
-        }
+        return ports.sorted { ($0.port, $0.pid) < ($1.port, $1.pid) }
     }
 
     static func terminate(port: ListeningPort) -> Bool {
-        guard let observed = startTime(port.pid), let uid = ownerUID(port.pid) else { return false }
+        guard let info = processInfo(port.pid) else { return false }
         guard CoderDiagnostics.canTerminate(
-            ownerUID: uid,
+            ownerUID: info.uid,
             currentUID: getuid(),
             confirmedStart: port.startTime,
-            observedStart: observed
+            observedStart: info.startTime
         ) else { return false }
         return kill(port.pid, SIGTERM) == 0
     }
@@ -78,15 +68,28 @@ enum CoderSampler {
         return CoderDiagnostics.firstLivePower(readings: readings)?.watts
     }
 
-    static func gitRoot(for path: String) -> String? {
-        CoderDiagnostics.gitRoot(
-            startingAt: path,
-            hasGitMarker: { FileManager.default.fileExists(atPath: ($0 as NSString).appendingPathComponent(".git")) },
-            parent: { current in
-                let parent = (current as NSString).deletingLastPathComponent
-                return parent == current ? nil : parent
-            }
-        )
+    /// Many processes share one working directory. Each folder is walked once
+    /// per sample instead of once per process.
+    private struct ProjectRootCache {
+        private var known: [String: String?] = [:]
+        private let home = FileManager.default.homeDirectoryForCurrentUser.path
+
+        mutating func root(for directory: String) -> String? {
+            if let cached = known[directory] { return cached }
+            let root = CoderDiagnostics.gitRoot(
+                startingAt: directory,
+                hasGitMarker: { FileManager.default.fileExists(atPath: ($0 as NSString).appendingPathComponent(".git")) },
+                parent: { current in
+                    let parent = (current as NSString).deletingLastPathComponent
+                    return parent == current ? nil : parent
+                }
+            )
+            // Dotfiles kept in a repository at the home folder would otherwise
+            // claim every process started from a plain terminal.
+            let project = root == home ? nil : root
+            known[directory] = .some(project)
+            return project
+        }
     }
 
     private static func pids() -> [pid_t] {
@@ -98,25 +101,29 @@ enum CoderSampler {
         return Array(buffer.prefix(Int(written))).filter { $0 > 0 }
     }
 
-    private static func processName(_ pid: pid_t) -> String? {
+    private struct ProcessInfoRecord {
+        let name: String
+        let uid: UInt32
+        let startTime: TimeInterval
+    }
+
+    private static func processInfo(_ pid: pid_t) -> ProcessInfoRecord? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.stride)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
         var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        let length = proc_name(pid, &buffer, UInt32(buffer.count))
-        guard length > 0 else { return nil }
+        guard proc_name(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        return ProcessInfoRecord(
+            name: String(cString: buffer),
+            uid: info.pbi_uid,
+            startTime: TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000
+        )
+    }
+
+    private static func executablePath(_ pid: pid_t) -> String? {
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
         return String(cString: buffer)
-    }
-
-    private static func ownerUID(_ pid: pid_t) -> UInt32? {
-        var info = proc_bsdinfo()
-        let size = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.stride))
-        guard size == Int32(MemoryLayout<proc_bsdinfo>.stride) else { return nil }
-        return info.pbi_uid
-    }
-
-    private static func startTime(_ pid: pid_t) -> TimeInterval? {
-        var info = proc_bsdinfo()
-        let size = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.stride))
-        guard size == Int32(MemoryLayout<proc_bsdinfo>.stride) else { return nil }
-        return TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000
     }
 
     private static func workingDirectory(_ pid: pid_t) -> String? {
@@ -155,7 +162,7 @@ enum CoderSampler {
             guard info.psi.soi_kind == SOCKINFO_TCP else { continue }
             let tcp = info.psi.soi_proto.pri_tcp
             guard tcp.tcpsi_state == TSI_S_LISTEN else { continue }
-            let port = Int(UInt16(bigEndian: UInt16(tcp.tcpsi_ini.insi_lport)))
+            let port = Int(UInt16(bigEndian: UInt16(truncatingIfNeeded: tcp.tcpsi_ini.insi_lport)))
             if port > 0 { ports.append(port) }
         }
         return ports

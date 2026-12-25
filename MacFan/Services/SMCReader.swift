@@ -432,29 +432,35 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
 /// Deterministic, in-memory fixture used only by UI tests. It never opens Apple SMC
 /// and keeps test runs from touching the user's telemetry database.
 actor FixtureTelemetryService: ThermalTelemetryProviding {
+    private let scenario: UITestScenario
     private var tick = 0
+
+    init(scenario: UITestScenario) {
+        self.scenario = scenario
+    }
 
     func snapshot() -> ThermalSnapshot {
         tick += 1
-        let phase = Double(tick % 24) / 24
-        let temperature = 56 + sin(phase * .pi * 2) * 5
-        let left = 3_100 + sin(phase * .pi * 2) * 380
-        let right = 3_160 + cos(phase * .pi * 2) * 360
-        let sensors = [
-            SensorReading(key: "TC0P", name: LocalizedCopy.text("CPU thermal"), celsius: temperature),
-            SensorReading(key: "TG0P", name: LocalizedCopy.text("GPU thermal"), celsius: temperature - 2.5),
-            SensorReading(key: "TB0T", name: LocalizedCopy.text("Battery"), celsius: 34)
-        ]
+        let wobble = sin(Double(tick % 24) / 24 * .pi * 2)
+        let fans = scenario.fanRPM.map { rpm in
+            ["Left fan", "Right fan"].enumerated().map { index, name in
+                let actual = rpm < 1 ? 0 : min(6_800, rpm + wobble * 40 + Double(index) * 60)
+                return FanReading(id: index, name: LocalizedCopy.text(name), actualRPM: actual, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil)
+            }
+        } ?? []
+        guard let celsius = scenario.cpuCelsius else {
+            return ThermalSnapshot(timestamp: .now, hottest: nil, cpu: nil, gpu: nil, fans: fans, sensors: [], sourceStatus: LocalizedCopy.text("UI test fixture · local and isolated"))
+        }
+        let cpu = SensorReading(key: "TC0P", name: LocalizedCopy.text("CPU thermal"), celsius: celsius + wobble * 0.4)
+        let gpu = SensorReading(key: "TG0P", name: LocalizedCopy.text("GPU thermal"), celsius: celsius - 4)
+        let battery = SensorReading(key: "TB0T", name: LocalizedCopy.text("Battery"), celsius: 31)
         return ThermalSnapshot(
             timestamp: .now,
-            hottest: sensors[0],
-            cpu: sensors[0],
-            gpu: sensors[1],
-            fans: [
-                FanReading(id: 0, name: LocalizedCopy.text("Left fan"), actualRPM: left, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil),
-                FanReading(id: 1, name: LocalizedCopy.text("Right fan"), actualRPM: right, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil)
-            ],
-            sensors: sensors,
+            hottest: cpu,
+            cpu: cpu,
+            gpu: gpu,
+            fans: fans,
+            sensors: [cpu, gpu, battery],
             sourceStatus: LocalizedCopy.text("UI test fixture · local and isolated")
         )
     }

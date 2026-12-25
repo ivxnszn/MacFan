@@ -3,7 +3,9 @@ import XCTest
 
 @MainActor
 final class ReliabilityRegressionTests: XCTestCase {
-    func testKeepCoolArmsWhenControlBecomesReadyAfterEngage() async {
+    /// The regression behind this: with keep-cool on, a launch or a wake on a
+    /// cool Mac started the hardware check and spun every fan to maximum.
+    func testKeepCoolOnAnUnverifiedCoolMacLeavesTheFansAlone() async {
         let fixture = makeFixture()
         let backend = MutableCapabilityBackend(capability: .firmwareLimited)
         let store = HistoryStore(inMemory: true)
@@ -13,10 +15,36 @@ final class ReliabilityRegressionTests: XCTestCase {
         await waitUntil(model) { $0.capability == .firmwareLimited }
         model.engageComfortCooling()
         XCTAssertTrue(model.keepCoolAtLaunch)
-        // Capability polls no longer preflight. Keep-cool must still request
-        // Smart Boost so the explicit preflight path can run.
-        await waitUntil(model) { $0.activeMode == .smartBoost }
+        await fixture.telemetry.update(temperature: 79, timestamp: fixture.timestamp.addingTimeInterval(10))
+        await model.refresh()
+        model.handleSleep()
+        await waitUntil(model) { $0.pendingMode == nil }
+        await fixture.telemetry.update(temperature: 48, timestamp: fixture.timestamp.addingTimeInterval(20))
+        model.handleWake()
+        try? await Task.sleep(nanoseconds: 120_000_000)
+
+        let applies = await backend.applyCount()
+        XCTAssertEqual(applies, 0, "Nothing may reach the fans before the Mac is hot")
+        XCTAssertEqual(model.activeMode, .system)
+        XCTAssertTrue(model.keepCoolAtLaunch, "The preference itself must survive")
+        await store.close()
+    }
+
+    func testKeepCoolStepsInOnceAnUnverifiedMacIsHot() async {
+        let fixture = makeFixture()
+        let backend = MutableCapabilityBackend(capability: .firmwareLimited)
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+
+        await model.refresh()
+        await waitUntil(model) { $0.capability == .firmwareLimited }
+        model.engageComfortCooling()
+        await fixture.telemetry.update(temperature: 83, timestamp: fixture.timestamp.addingTimeInterval(10))
+        await model.refresh()
+        await waitUntil(model) { $0.smartBoostStatus == .boosting }
         XCTAssertEqual(model.activeMode, .smartBoost)
+        XCTAssertEqual(model.smartBoostStatus, .boosting)
+        await model.restoreSystem(silent: true)
         await store.close()
     }
 
@@ -69,7 +97,7 @@ final class ReliabilityRegressionTests: XCTestCase {
     }
 
     func testFailedKeepCoolWaitsBeforeRetrying() async {
-        let fixture = makeFixture()
+        let fixture = makeFixture(temperature: 84)
         let backend = FailingSmartBoostBackend()
         let store = HistoryStore(inMemory: true)
         let model = AppModel(
@@ -169,9 +197,9 @@ final class ReliabilityRegressionTests: XCTestCase {
         )
     }
 
-    private func makeFixture() -> (telemetry: MutableRegressionTelemetry, timestamp: Date) {
+    private func makeFixture(temperature: Double = 60) -> (telemetry: MutableRegressionTelemetry, timestamp: Date) {
         let timestamp = Date(timeIntervalSince1970: 1_800_000_000)
-        return (MutableRegressionTelemetry(snapshot: regressionSnapshot(temperature: 60, timestamp: timestamp)), timestamp)
+        return (MutableRegressionTelemetry(snapshot: regressionSnapshot(temperature: temperature, timestamp: timestamp)), timestamp)
     }
 
     private func waitUntil(_ model: AppModel, predicate: (AppModel) -> Bool) async {
@@ -198,6 +226,7 @@ private actor FailingSmartBoostBackend: FanControlBackend {
 
 private actor MutableCapabilityBackend: FanControlBackend {
     private var capabilityValue: ControlCapability
+    private var applies = 0
 
     init(capability: ControlCapability) {
         capabilityValue = capability
@@ -209,7 +238,10 @@ private actor MutableCapabilityBackend: FanControlBackend {
 
     func capability() async -> ControlCapability { capabilityValue }
 
+    func applyCount() -> Int { applies }
+
     func apply(mode: FanMode, fans: [FanReading], targets: [Int: Double]) async -> ControlResult {
+        applies += 1
         if !capabilityValue.canControl, mode != .system {
             // Explicit control is allowed to prove the hardware even when the
             // last poll still reported firmwareLimited.

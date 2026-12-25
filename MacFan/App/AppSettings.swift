@@ -148,7 +148,7 @@ final class AppSettings: ObservableObject {
         menuBarFormat = defaults.string(forKey: Keys.menuBarFormat).flatMap(MenuBarFormat.init) ?? .temperatureAndMode
         launchAtLogin = readsLoginItemStatus && SMAppService.mainApp.status == .enabled
         showPopoverFanBank = defaults.object(forKey: Keys.showPopoverFanBank) as? Bool ?? true
-        showPopoverTimeline = defaults.object(forKey: Keys.showPopoverTimeline) as? Bool ?? true
+        showPopoverTimeline = defaults.object(forKey: Keys.showPopoverTimeline) as? Bool ?? false
         showDashboardRPMChart = defaults.object(forKey: Keys.showDashboardRPMChart) as? Bool ?? true
         showDashboardInlineInsights = defaults.object(forKey: Keys.showDashboardInlineInsights) as? Bool ?? true
         showDashboardLiveModules = defaults.object(forKey: Keys.showDashboardLiveModules) as? Bool ?? true

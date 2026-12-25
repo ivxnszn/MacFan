@@ -6,14 +6,31 @@ enum CoderDiagnostics {
     static let cliSchemaVersion = 1
     static let profileSchemaVersion = 1
 
+    /// Compilers and build drivers only. Language runtimes such as `node` or
+    /// `python` also run dev servers for days, which is not a build.
     static let buildProcessNames: Set<String> = [
-        "swift-frontend", "swift-build", "swiftc", "xcodebuild", "clang",
-        "cargo", "rustc", "node", "npm", "yarn", "pnpm", "go", "javac", "gradle"
+        "swift-frontend", "swift-build", "swift-driver", "swiftc", "xcodebuild",
+        "clang", "clang++", "gcc", "g++", "cc1", "cc1plus", "ld", "make", "ninja", "cmake",
+        "cargo", "rustc", "go", "javac", "kotlinc", "gradle", "bazel", "tsc", "esbuild", "actool", "ibtool"
     ]
 
     static func isBuildProcess(_ name: String) -> Bool {
         let base = (name as NSString).lastPathComponent.lowercased()
         return buildProcessNames.contains(base)
+    }
+
+    /// macOS services listen on ports too (AirPlay, Handoff). They are not
+    /// something the owner started, so they never count as local servers.
+    static func isSystemExecutable(_ path: String) -> Bool {
+        ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/Library/Apple/"].contains { path.hasPrefix($0) }
+    }
+
+    /// `/Applications/Docker.app/Contents/MacOS/x` reads as `Docker`. Nested
+    /// helper apps resolve to the outermost app the owner would recognize.
+    static func appName(forExecutable path: String) -> String? {
+        guard let component = path.split(separator: "/").first(where: { $0.hasSuffix(".app") }) else { return nil }
+        let name = component.dropLast(4)
+        return name.isEmpty ? nil : String(name)
     }
 
     /// Walks parents until a `.git` entry is found. The caller supplies the
@@ -87,58 +104,77 @@ enum CoderDiagnostics {
 struct ProcessEnergySample: Equatable, Sendable, Codable {
     var pid: Int32
     var name: String
+    /// Distinguishes a recycled process identifier from the original process.
+    var startTime: TimeInterval = 0
     var energyNanojoules: UInt64?
-    var workingDirectory: String?
     var projectRoot: String?
+    var appName: String?
     var measured: Bool
+
+    /// The name the owner would use: the repository, then the app, then the process.
+    var owner: String {
+        projectRoot.map(CoderDiagnostics.projectName(forRoot:)) ?? appName ?? name
+    }
 }
 
 struct ProjectEnergyGroup: Equatable, Sendable, Codable, Identifiable {
     var id: String { project }
     var project: String
-    var energyNanojoules: UInt64
+    /// The process that used the most energy in this group.
+    var topProcess: String
+    /// Average power since the previous sample. Nil until two samples exist.
+    var watts: Double?
     var processCount: Int
     var unmeasuredCount: Int
 }
 
 enum ProjectEnergyGrouping {
-    static func groups(from samples: [ProcessEnergySample]) -> [ProjectEnergyGroup] {
-        var buckets: [String: ProjectEnergyGroup] = [:]
-        for sample in samples {
-            let project = sample.projectRoot.map(CoderDiagnostics.projectName(forRoot:))
-                ?? LocalizedCopy.text("Unassigned")
-            var group = buckets[project] ?? ProjectEnergyGroup(
-                project: project,
-                energyNanojoules: 0,
-                processCount: 0,
-                unmeasuredCount: 0
-            )
-            group.processCount += 1
-            if sample.measured, let energy = sample.energyNanojoules {
-                group.energyNanojoules += energy
-            } else {
-                group.unmeasuredCount += 1
+    /// Below this a group is background noise, not a reason the Mac is warm.
+    static let visibleWatts = 0.1
+
+    static func groups(from samples: [ProcessEnergySample], elapsed: TimeInterval?) -> [ProjectEnergyGroup] {
+        let seconds = elapsed.flatMap { $0 > 0 ? $0 : nil }
+        return Dictionary(grouping: samples, by: \.owner)
+            .map { owner, members in
+                let measured = members.filter { $0.measured && $0.energyNanojoules != nil }
+                let total = measured.reduce(0.0) { $0 + Double($1.energyNanojoules ?? 0) }
+                let top = measured.max { ($0.energyNanojoules ?? 0, $1.name) < ($1.energyNanojoules ?? 0, $0.name) }
+                return ProjectEnergyGroup(
+                    project: owner,
+                    topProcess: top?.name ?? members[0].name,
+                    watts: measured.isEmpty ? nil : seconds.map { total / 1_000_000_000 / $0 },
+                    processCount: members.count,
+                    unmeasuredCount: members.count - measured.count
+                )
             }
-            buckets[project] = group
-        }
-        return buckets.values.sorted {
-            if $0.energyNanojoules != $1.energyNanojoules {
-                return $0.energyNanojoules > $1.energyNanojoules
+            .sorted {
+                let left = $0.watts ?? -1, right = $1.watts ?? -1
+                return left == right ? $0.project < $1.project : left > right
             }
-            return $0.project < $1.project
-        }
+    }
+
+    /// What the interface lists under "who is heating this Mac".
+    static func heating(_ groups: [ProjectEnergyGroup], limit: Int) -> [ProjectEnergyGroup] {
+        Array(groups.filter { ($0.watts ?? 0) >= visibleWatts }.prefix(limit))
     }
 }
 
 struct ListeningPort: Equatable, Sendable, Codable, Identifiable {
-    var id: String { "\(pid)-\(port)-\(startTime)-\(socketIndex)" }
+    var id: String { "\(pid)-\(port)-\(startTime)" }
     var port: Int
     var pid: Int32
     var processName: String
     var project: String?
     var startTime: TimeInterval
     var ownerUID: UInt32
-    var socketIndex: Int = 0
+
+    /// Databases, debuggers and remote shells do not answer a browser.
+    private static let otherProtocols: Set<Int> = [22, 1433, 1521, 2375, 3306, 5005, 5432, 5672, 5900, 6379, 9229, 9230, 11211, 27017]
+
+    var opensInBrowser: Bool { !Self.otherProtocols.contains(port) }
+
+    /// What the owner would call this server.
+    var owner: String { project ?? processName }
 }
 
 struct ThrottleEpisode: Equatable, Sendable, Codable, Identifiable {
@@ -162,17 +198,43 @@ struct BuildReplay: Equatable, Sendable, Codable, Identifiable {
     var slowedSeconds: TimeInterval
 }
 
+/// The document behind `macfan --json`. It holds measurements and stable
+/// identifiers only: no sentence in it depends on the app language.
 struct MacFanCLIReport: Equatable, Sendable, Codable {
+    enum ThermalState: String, Codable, Sendable {
+        case nominal, fair, serious, critical, unknown
+
+        init(raw: Int) {
+            switch raw {
+            case 0: self = .nominal
+            case 1: self = .fair
+            case 2: self = .serious
+            case 3: self = .critical
+            default: self = .unknown
+            }
+        }
+    }
+
+    /// The app writes at least every 30 seconds while it runs.
+    static let freshness: TimeInterval = 90
+
     var schemaVersion: Int
     var generatedAt: Date
     var cpuCelsius: Double?
     var fanRPM: Double?
     var systemWatts: Double?
-    var thermalState: String
+    var thermalState: ThermalState
+    var throttledSecondsLast24h: Double
     var projects: [ProjectEnergyGroup]
     var ports: [ListeningPort]
-    var throttleSummary: String
     var builds: [BuildReplay]
+
+    /// An old file means the app is closed. Its temperature is history and
+    /// must never be repeated as the current one.
+    func isFresh(now: Date = .now) -> Bool {
+        let age = now.timeIntervalSince(generatedAt)
+        return age > -5 && age < Self.freshness
+    }
 }
 
 struct MacHardwareProfile: Equatable, Sendable, Codable {

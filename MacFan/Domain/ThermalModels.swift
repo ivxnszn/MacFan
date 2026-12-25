@@ -138,17 +138,6 @@ enum ControlCapability: String, Codable, Equatable, Sendable {
         case .ready: LocalizedCopy.text("Ready")
         }
     }
-
-    /// SF Symbol name for the capability state.
-    var statusIcon: String {
-        switch self {
-        case .monitoring: "ellipsis.circle"
-        case .helperUnavailable: "lock.slash"
-        case .externalController: "exclamationmark.triangle"
-        case .firmwareLimited: "shield.slash"
-        case .ready: "checkmark.shield"
-        }
-    }
 }
 
 enum SmartBoostStatus: String, Codable, Equatable, Sendable {

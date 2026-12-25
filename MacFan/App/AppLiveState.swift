@@ -7,6 +7,10 @@ import Foundation
 final class ThermalLiveState: ObservableObject {
     @Published var snapshot: ThermalSnapshot = .unavailable
     @Published var measuredCPUCelsius: Double?
+    /// The colour of every surface, and whether macOS is slowing this Mac.
+    /// One owner, so the menu bar, the popover and the window always agree.
+    @Published private(set) var mood: PixelMood = .silent
+    @Published private(set) var isUnderPressure = false
     @Published var measurementSerial: UInt = 0
     @Published var history: [TelemetrySample] = []
     @Published var thermalTrail: [TelemetrySample] = []
@@ -18,6 +22,13 @@ final class ThermalLiveState: ObservableObject {
     }
     @Published var isDashboardVisible = false
     var onRangeChange: (() -> Void)?
+
+    func updateMood(thermalStateRaw: Int) {
+        let pressure = ThermalStatusCopy.reportsPressure(thermalStateRaw: thermalStateRaw)
+        let next = mood.next(cpuCelsius: measuredCPUCelsius, thermalPressure: pressure)
+        if isUnderPressure != pressure { isUnderPressure = pressure }
+        if mood != next { mood = next }
+    }
 }
 
 /// Fan-control state shown by the popover, sidebar, and Settings.
@@ -39,6 +50,8 @@ final class ControlLiveState: ObservableObject {
     @Published var expertUsesCurve = false
     @Published var toast: String?
     @Published var coolBurstUntil: Date?
+    /// The owner picked Auto by hand, which pauses keep-cool until re-engaged.
+    @Published var keepCoolIsPaused = false
     @Published var keepCoolAtLaunch = false {
         didSet {
             guard keepCoolAtLaunch != oldValue else { return }
@@ -49,6 +62,12 @@ final class ControlLiveState: ObservableObject {
     var onKeepCoolChange: ((Bool) -> Void)?
 
     var isMonitoringOnly: Bool { capability.isMonitoringOnly }
+
+    /// Keep-cool is on, but the fans have not been checked on this start and
+    /// the Mac is not hot, so nothing runs yet.
+    var keepCoolWaitsForHeat: Bool {
+        keepCoolAtLaunch && !keepCoolIsPaused && capability == .firmwareLimited && activeMode == .system
+    }
 }
 
 /// Coder diagnostics. A new port list must not redraw the thermal chart.

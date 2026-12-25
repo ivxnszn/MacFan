@@ -39,23 +39,28 @@ enum PreflightPolicy {
 /// delayed helper becoming ready. A manual return to Auto suppresses re-arm
 /// until the owner turns keep-cool on again.
 enum ComfortCoolingPolicy {
+    ///
+    /// Arming on a helper that has not passed its hardware check runs that
+    /// check, and the check holds the fans at maximum for several seconds.
+    /// Nobody asked for that on a cool Mac, so an unverified helper is only
+    /// armed once the CPU is hot enough for keep-cool to want Max anyway.
     static func shouldRearm(
         preferenceEnabled: Bool,
         suppressedByManualAuto: Bool,
-        capabilityAllowsControlAttempt: Bool,
+        controlIsVerified: Bool,
+        controlCanBeAttempted: Bool,
+        cpuCelsius: Double?,
+        triggerCelsius: Double,
         activeModeIsSystem: Bool,
         hasPendingMode: Bool,
-        blockedByFailedAttempt: Bool = false,
         retryAfter: Date? = nil,
         now: Date = .now
     ) -> Bool {
         if let retryAfter, now < retryAfter { return false }
-        return preferenceEnabled
-            && !suppressedByManualAuto
-            && capabilityAllowsControlAttempt
-            && activeModeIsSystem
-            && !hasPendingMode
-            && !blockedByFailedAttempt
+        guard preferenceEnabled, !suppressedByManualAuto, activeModeIsSystem, !hasPendingMode else { return false }
+        if controlIsVerified { return true }
+        guard controlCanBeAttempted, let cpuCelsius, cpuCelsius.isFinite else { return false }
+        return cpuCelsius >= triggerCelsius
     }
 }
 
@@ -82,11 +87,6 @@ enum ThermalStatusCopy {
     static func reportsPressure(thermalStateRaw: Int?) -> Bool {
         guard let thermalStateRaw else { return false }
         return thermalStateRaw >= 2
-    }
-
-    static func popoverClaimsThrottling(thermalStateRaw: Int, bandIsHot: Bool) -> Bool {
-        _ = bandIsHot
-        return reportsPressure(thermalStateRaw: thermalStateRaw)
     }
 
     static func systemHeaderTitle(thermalStateRaw: Int?) -> String {

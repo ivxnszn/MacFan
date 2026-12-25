@@ -56,55 +56,50 @@ final class ReliabilityRulesTests: XCTestCase {
         )
     }
 
-    func testKeepCoolRearmsUnlessManualAuto() {
-        XCTAssertTrue(
-            ComfortCoolingPolicy.shouldRearm(
-                preferenceEnabled: true,
-                suppressedByManualAuto: false,
-                capabilityAllowsControlAttempt: true,
-                activeModeIsSystem: true,
-                hasPendingMode: false
-            )
+    private func rearms(
+        enabled: Bool = true,
+        suppressed: Bool = false,
+        verified: Bool = true,
+        attemptable: Bool = true,
+        celsius: Double? = 45,
+        systemMode: Bool = true,
+        pending: Bool = false,
+        retryAfter: Date? = nil,
+        now: Date = Date(timeIntervalSince1970: 10)
+    ) -> Bool {
+        ComfortCoolingPolicy.shouldRearm(
+            preferenceEnabled: enabled,
+            suppressedByManualAuto: suppressed,
+            controlIsVerified: verified,
+            controlCanBeAttempted: attemptable,
+            cpuCelsius: celsius,
+            triggerCelsius: 80,
+            activeModeIsSystem: systemMode,
+            hasPendingMode: pending,
+            retryAfter: retryAfter,
+            now: now
         )
-        XCTAssertFalse(
-            ComfortCoolingPolicy.shouldRearm(
-                preferenceEnabled: true,
-                suppressedByManualAuto: true,
-                capabilityAllowsControlAttempt: true,
-                activeModeIsSystem: true,
-                hasPendingMode: false
-            )
-        )
-        XCTAssertFalse(
-            ComfortCoolingPolicy.shouldRearm(
-                preferenceEnabled: true,
-                suppressedByManualAuto: false,
-                capabilityAllowsControlAttempt: false,
-                activeModeIsSystem: true,
-                hasPendingMode: false
-            )
-        )
-        XCTAssertFalse(
-            ComfortCoolingPolicy.shouldRearm(
-                preferenceEnabled: true,
-                suppressedByManualAuto: false,
-                capabilityAllowsControlAttempt: true,
-                activeModeIsSystem: true,
-                hasPendingMode: false,
-                blockedByFailedAttempt: true
-            )
-        )
-        XCTAssertFalse(
-            ComfortCoolingPolicy.shouldRearm(
-                preferenceEnabled: true,
-                suppressedByManualAuto: false,
-                capabilityAllowsControlAttempt: true,
-                activeModeIsSystem: true,
-                hasPendingMode: false,
-                retryAfter: Date(timeIntervalSince1970: 20),
-                now: Date(timeIntervalSince1970: 10)
-            )
-        )
+    }
+
+    func testKeepCoolRearmsOnlyWhenNothingContradictsIt() {
+        XCTAssertTrue(rearms())
+        XCTAssertFalse(rearms(enabled: false))
+        XCTAssertFalse(rearms(suppressed: true))
+        XCTAssertFalse(rearms(verified: false, attemptable: false, celsius: 95))
+        XCTAssertFalse(rearms(systemMode: false))
+        XCTAssertFalse(rearms(pending: true))
+        XCTAssertFalse(rearms(retryAfter: Date(timeIntervalSince1970: 20)))
+        XCTAssertTrue(rearms(retryAfter: Date(timeIntervalSince1970: 5)))
+    }
+
+    /// The hardware check holds every fan at maximum. After a launch or a wake
+    /// on a cool Mac, keep-cool must not be the reason it runs.
+    func testKeepCoolNeverRunsTheHardwareCheckOnACoolMac() {
+        XCTAssertFalse(rearms(verified: false, celsius: 45))
+        XCTAssertFalse(rearms(verified: false, celsius: 79.9))
+        XCTAssertFalse(rearms(verified: false, celsius: nil))
+        XCTAssertFalse(rearms(verified: false, celsius: .nan))
+        XCTAssertTrue(rearms(verified: false, celsius: 80))
     }
 
     func testRestoreRequiresNoPendingFlag() {
@@ -120,8 +115,9 @@ final class ReliabilityRulesTests: XCTestCase {
     }
 
     func testHotBandAloneIsNotThrottling() {
-        XCTAssertFalse(ThermalStatusCopy.popoverClaimsThrottling(thermalStateRaw: 0, bandIsHot: true))
-        XCTAssertTrue(ThermalStatusCopy.popoverClaimsThrottling(thermalStateRaw: 2, bandIsHot: false))
+        XCTAssertFalse(ThermalStatusCopy.reportsPressure(thermalStateRaw: nil))
+        XCTAssertFalse(ThermalStatusCopy.reportsPressure(thermalStateRaw: 1))
+        XCTAssertTrue(ThermalStatusCopy.reportsPressure(thermalStateRaw: 2))
         XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: nil), "Waiting for thermal state")
         XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 0), "Your Mac is running normally")
         XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 1), "macOS reports a fair thermal state")

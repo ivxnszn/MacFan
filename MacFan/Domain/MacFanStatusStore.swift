@@ -16,6 +16,11 @@ enum MacFanStatusStore {
         try? data.write(to: url, options: .atomic)
     }
 
+    /// Nil when the app is closed: an old temperature is not a status.
+    static func loadFresh(now: Date = .now) -> MacFanCLIReport? {
+        load().flatMap { $0.isFresh(now: now) ? $0 : nil }
+    }
+
     static func load() -> MacFanCLIReport? {
         guard let data = try? Data(contentsOf: url) else { return nil }
         let decoder = JSONDecoder()
@@ -31,7 +36,7 @@ enum MacFanStatusStore {
         guard MacHardwareProfile.validate(profile) else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(profile) else { return }
+        guard let data = try? encoder.encode(profile), data != (try? Data(contentsOf: profileURL)) else { return }
         try? FileManager.default.createDirectory(at: profileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: profileURL, options: .atomic)
     }

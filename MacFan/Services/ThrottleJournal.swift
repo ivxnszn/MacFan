@@ -110,50 +110,18 @@ final class ThrottleJournal: ObservableObject {
     }
 }
 
+/// Notices builds from compiler activity. The rules live in `BuildReplayRules`.
 @MainActor
 final class BuildReplayDetector: ObservableObject {
     @Published private(set) var builds: [BuildReplay] = []
-    private var open: BuildReplay?
-    private var slowedAtStart: TimeInterval = 0
+    private var rules = BuildReplayRules()
 
     /// Includes the build that is still running. The saved list keeps only
     /// finished builds so a relaunch does not revive a stale open session.
-    var visibleBuilds: [BuildReplay] {
-        if let open { return builds + [open] }
-        return builds
-    }
+    var visibleBuilds: [BuildReplay] { rules.visibleBuilds }
 
     func observe(samples: [ProcessEnergySample], cpuCelsius: Double?, slowedSeconds: TimeInterval, at date: Date = .now) {
-        let builders = samples.filter { CoderDiagnostics.isBuildProcess($0.name) }
-        if builders.isEmpty {
-            if var current = open {
-                current.endedAt = date
-                current.slowedSeconds = max(0, slowedSeconds - slowedAtStart)
-                builds.append(current)
-                if builds.count > 40 { builds.removeFirst(builds.count - 40) }
-                open = nil
-            }
-            return
-        }
-        let energy = builders.compactMap(\.energyNanojoules).reduce(0, +)
-        if var current = open {
-            current.processNames = Array(Set(current.processNames + builders.map(\.name))).sorted()
-            if let cpuCelsius {
-                current.peakCelsius = max(current.peakCelsius ?? cpuCelsius, cpuCelsius)
-            }
-            current.energyNanojoules = (current.energyNanojoules ?? 0) + energy
-            current.slowedSeconds = max(0, slowedSeconds - slowedAtStart)
-            open = current
-        } else {
-            slowedAtStart = slowedSeconds
-            open = BuildReplay(
-                startedAt: date,
-                endedAt: nil,
-                processNames: Array(Set(builders.map(\.name))).sorted(),
-                peakCelsius: cpuCelsius,
-                energyNanojoules: energy,
-                slowedSeconds: 0
-            )
-        }
+        rules.observe(samples: samples, cpuCelsius: cpuCelsius, slowedSeconds: slowedSeconds, at: date)
+        if builds != rules.builds { builds = rules.builds }
     }
 }

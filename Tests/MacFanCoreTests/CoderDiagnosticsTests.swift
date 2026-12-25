@@ -27,43 +27,102 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertFalse(CoderDiagnostics.canTerminate(ownerUID: 501, currentUID: 501, confirmedStart: 10, observedStart: 40))
     }
 
-    func testUnmeasuredProcessesStayVisibleInProjectGroups() {
+    private func sample(_ pid: Int32, _ name: String, start: TimeInterval = 1, energy: UInt64?, root: String? = nil, app: String? = nil) -> ProcessEnergySample {
+        ProcessEnergySample(pid: pid, name: name, startTime: start, energyNanojoules: energy, projectRoot: root, appName: app, measured: energy != nil)
+    }
+
+    func testEnergyIsGroupedByProjectThenAppThenProcess() {
         let groups = ProjectEnergyGrouping.groups(from: [
-            ProcessEnergySample(pid: 1, name: "swift-frontend", energyNanojoules: 2_000, workingDirectory: "/tmp/demo", projectRoot: "/tmp/demo", measured: true),
-            ProcessEnergySample(pid: 2, name: "WindowServer", energyNanojoules: nil, workingDirectory: nil, projectRoot: nil, measured: false)
-        ])
-        XCTAssertEqual(groups.first?.project, "demo")
-        XCTAssertEqual(groups.first?.energyNanojoules, 2_000)
-        XCTAssertEqual(groups.last?.unmeasuredCount, 1)
+            sample(1, "swift-frontend", energy: 30_000_000_000, root: "/tmp/demo"),
+            sample(2, "node", energy: 10_000_000_000, root: "/tmp/demo"),
+            sample(3, "Google Chrome Helper", energy: 5_000_000_000, app: "Google Chrome"),
+            sample(4, "mds_stores", energy: nil)
+        ], elapsed: 5)
+        XCTAssertEqual(groups.map(\.project), ["demo", "Google Chrome", "mds_stores"])
+        XCTAssertEqual(groups[0].watts ?? 0, 8, accuracy: 0.001)
+        XCTAssertEqual(groups[0].topProcess, "swift-frontend")
+        XCTAssertEqual(groups[0].processCount, 2)
+        XCTAssertNil(groups[2].watts, "An unreadable process is unknown, not zero")
+        XCTAssertEqual(groups[2].unmeasuredCount, 1)
+        XCTAssertEqual(ProjectEnergyGrouping.heating(groups, limit: 5).map(\.project), ["demo", "Google Chrome"])
+    }
+
+    func testWattsWaitForASecondSample() {
+        let groups = ProjectEnergyGrouping.groups(from: [sample(1, "node", energy: 9_000)], elapsed: nil)
+        XCTAssertNil(groups[0].watts)
+        XCTAssertTrue(ProjectEnergyGrouping.heating(groups, limit: 5).isEmpty)
     }
 
     func testBuildProcessDetectionAndThrottleCopy() {
         XCTAssertTrue(CoderDiagnostics.isBuildProcess("/usr/bin/swift-frontend"))
         XCTAssertTrue(CoderDiagnostics.isBuildProcess("cargo"))
         XCTAssertFalse(CoderDiagnostics.isBuildProcess("Safari"))
+        XCTAssertFalse(CoderDiagnostics.isBuildProcess("node"), "A dev server is not a build")
         XCTAssertEqual(CoderDiagnostics.durationText(160), "2 min 40 s")
         XCTAssertTrue(CoderDiagnostics.throttleSummary(slowedSeconds: 160).contains("2 min 40 s"))
         XCTAssertTrue(CoderDiagnostics.throttleSummary(slowedSeconds: 160).contains("Thermal slowdown"))
     }
 
     func testEnergyUsesTheChangeBetweenSamples() {
-        var previous: [Int32: UInt64] = [:]
-        let first = EnergyDelta.apply(
-            samples: [ProcessEnergySample(pid: 9, name: "swift-frontend", energyNanojoules: 5_000, workingDirectory: nil, projectRoot: "/tmp/demo", measured: true)],
-            previous: &previous
-        )
-        XCTAssertEqual(first.first?.energyNanojoules, 0)
-        let second = EnergyDelta.apply(
-            samples: [ProcessEnergySample(pid: 9, name: "swift-frontend", energyNanojoules: 8_000, workingDirectory: nil, projectRoot: "/tmp/demo", measured: true)],
-            previous: &previous
-        )
-        XCTAssertEqual(second.first?.energyNanojoules, 3_000)
+        var delta = EnergyDelta()
+        let start = Date(timeIntervalSince1970: 1_000)
+        let first = delta.advance([sample(9, "swift-frontend", energy: 5_000)], at: start)
+        XCTAssertEqual(first.samples.first?.energyNanojoules, 0)
+        XCTAssertNil(first.elapsed)
+        let second = delta.advance([
+            sample(9, "swift-frontend", energy: 8_000),
+            sample(10, "clang", start: 1_002, energy: 700),
+            sample(11, "Finder", start: 20, energy: 90_000)
+        ], at: start.addingTimeInterval(5))
+        XCTAssertEqual(second.elapsed, 5)
+        XCTAssertEqual(second.samples[0].energyNanojoules, 3_000)
+        XCTAssertEqual(second.samples[1].energyNanojoules, 700, "A compiler born since the last sample counts whole")
+        XCTAssertEqual(second.samples[2].energyNanojoules, 0, "An old process seen for the first time has no known rate")
     }
 
-    func testListeningPortIdentitySeparatesSocketsOnTheSamePort() {
-        let first = ListeningPort(port: 3000, pid: 12, processName: "node", project: "demo", startTime: 10, ownerUID: 501, socketIndex: 0)
-        let second = ListeningPort(port: 3000, pid: 12, processName: "node", project: "demo", startTime: 10, ownerUID: 501, socketIndex: 1)
-        XCTAssertNotEqual(first.id, second.id)
+    func testRecycledProcessIdentifierDoesNotInheritEnergy() {
+        var delta = EnergyDelta()
+        let start = Date(timeIntervalSince1970: 1_000)
+        _ = delta.advance([sample(9, "node", start: 10, energy: 1_000)], at: start)
+        let next = delta.advance([sample(9, "rustc", start: 1_003, energy: 5_000)], at: start.addingTimeInterval(5))
+        XCTAssertEqual(next.samples[0].energyNanojoules, 5_000)
+    }
+
+    func testSleepIsNotCountedAsWork() {
+        var delta = EnergyDelta()
+        let start = Date(timeIntervalSince1970: 1_000)
+        _ = delta.advance([sample(9, "node", energy: 1_000)], at: start)
+        XCTAssertNil(delta.advance([sample(9, "node", energy: 2_000)], at: start.addingTimeInterval(3_600)).elapsed)
+    }
+
+    func testSystemServicesAndAppNames() {
+        XCTAssertTrue(CoderDiagnostics.isSystemExecutable("/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter"))
+        XCTAssertTrue(CoderDiagnostics.isSystemExecutable("/usr/libexec/rapportd"))
+        XCTAssertFalse(CoderDiagnostics.isSystemExecutable("/opt/homebrew/bin/node"))
+        XCTAssertFalse(CoderDiagnostics.isSystemExecutable("/usr/bin/python3"))
+        XCTAssertEqual(CoderDiagnostics.appName(forExecutable: "/Applications/Google Chrome.app/Contents/Frameworks/X.framework/Helpers/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper"), "Google Chrome")
+        XCTAssertNil(CoderDiagnostics.appName(forExecutable: "/opt/homebrew/bin/node"))
+    }
+
+    func testReportGoesStaleWhenTheAppCloses() {
+        let now = Date(timeIntervalSince1970: 10_000)
+        func report(age: TimeInterval) -> MacFanCLIReport {
+            MacFanCLIReport(
+                schemaVersion: 1, generatedAt: now.addingTimeInterval(-age), cpuCelsius: 91, fanRPM: 5_200, systemWatts: 38,
+                thermalState: .serious, throttledSecondsLast24h: 160,
+                projects: [ProjectEnergyGroup(project: "demo", topProcess: "swift-frontend", watts: 19.8, processCount: 4, unmeasuredCount: 0)],
+                ports: [ListeningPort(port: 3000, pid: 4, processName: "node", project: "demo", startTime: 1, ownerUID: 501)],
+                builds: []
+            )
+        }
+        XCTAssertTrue(report(age: 30).isFresh(now: now))
+        XCTAssertFalse(report(age: 600).isFresh(now: now))
+        XCTAssertFalse(report(age: -600).isFresh(now: now))
+        XCTAssertEqual(MacFanStatusText.short(report(age: 1)), "91°C · 38 W · demo · slowed by macOS")
+        let text = MacFanStatusText.explanation(report(age: 1))
+        XCTAssertTrue(text.contains("demo (swift-frontend) 19.8 W"))
+        XCTAssertTrue(text.contains(":3000 demo"))
+        XCTAssertTrue(text.contains("2 min 40 s"))
     }
 
     func testFirmwareLimitedStillAllowsAnExplicitControlAttempt() {

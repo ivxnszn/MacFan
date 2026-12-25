@@ -6,9 +6,11 @@ struct ThermalStatusIntent: AppIntent {
     static var description = IntentDescription("Reads the local MacFan thermal status. This never changes fan control.")
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        let report = MacFanStatusStore.load()
-        let cpu = report?.cpuCelsius.map { TemperatureUnit.current.degreesWithUnit($0) } ?? LocalizedCopy.text("unavailable")
-        let summary = report?.throttleSummary ?? LocalizedCopy.text("MacFan is not publishing a status yet.")
+        guard let report = MacFanStatusStore.loadFresh() else {
+            return .result(value: LocalizedCopy.text("MacFan is not running, so there is no current reading."))
+        }
+        let cpu = report.cpuCelsius.map { TemperatureUnit.current.degreesWithUnit($0) } ?? LocalizedCopy.text("unavailable")
+        let summary = CoderDiagnostics.throttleSummary(slowedSeconds: report.throttledSecondsLast24h)
         return .result(value: LocalizedCopy.format("CPU %@. %@", cpu, summary))
     }
 }

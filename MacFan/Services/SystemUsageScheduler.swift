@@ -10,7 +10,12 @@ protocol SystemUsageSampling: Sendable {
 extension SystemUsageSampler: SystemUsageSampling {}
 
 actor SystemUsageScheduler: SystemUsageSampling {
-    static let shared = SystemUsageScheduler(sampler: SystemUsageSampler())
+    static let shared = SystemUsageScheduler(sampler: defaultSampler)
+
+    private static var defaultSampler: any SystemUsageSampling {
+        if let scenario = UITestScenario.current { return ScenarioUsageSampler(scenario: scenario) }
+        return SystemUsageSampler()
+    }
 
     private let sampler: any SystemUsageSampling
     private let reuseInterval: TimeInterval
