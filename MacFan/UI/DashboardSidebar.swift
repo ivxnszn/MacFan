@@ -471,17 +471,6 @@ struct DashboardSidebar: View {
         return "\(m)m"
     }
 
-    private func healthLabel(ready: Bool, band: ThermalBand, temp: Double?) -> String {
-        if !ready { return "Read-only" }
-        switch band {
-        case .muted, .cool: return "Cool"
-        case .indigo: return "Balanced"
-        case .violet: return "Warm"
-        case .amber: return "Elevated"
-        case .hot: return "Hot"
-        }
-    }
-
     private var modeExplanation: String {
         switch model.activeMode {
         case .system: LocalizedCopy.text("macOS decides fan speeds for balance and quiet.")

@@ -114,7 +114,7 @@ actor LocalHelperControlBackend: FanControlBackend {
 
         guard status.available else {
             await releaseActiveOverrideIfNeeded(
-                status.message.isEmpty ? LocalizedCopy.text("The helper became unavailable; MacFan released its override.") : status.message
+                status.message.isEmpty ? LocalizedCopy.text("The helper became unavailable; MacFan released its override.") : HelperMessageCopy.localized(status.message)
             )
             return capabilityForUnavailableHelper(message: status.message)
         }
@@ -228,7 +228,7 @@ actor LocalHelperControlBackend: FanControlBackend {
         await markControlLoss(
             response.message.isEmpty
                 ? LocalizedCopy.text("The helper did not confirm System mode. Safety restore will release the fans when the lease expires.")
-                : response.message
+                : HelperMessageCopy.localized(response.message)
         )
         return .unavailable(.helperUnavailable, lastControlLossMessage)
     }
@@ -257,8 +257,11 @@ actor LocalHelperControlBackend: FanControlBackend {
         guard response.0 else {
             _ = await requestRestore()
             finishOverrideLocally()
-            let detail = response.3.isEmpty ? ControlCapability.firmwareLimited.detail : response.3
-            return .unavailable(.firmwareLimited, LocalizedCopy.format("Max mode request rejected by helper: %@", detail))
+            let detail = response.3.isEmpty ? ControlCapability.firmwareLimited.detail : HelperMessageCopy.localized(response.3)
+            let rejection = helperMode == "max"
+                ? LocalizedCopy.format("Max mode request rejected by helper: %@", detail)
+                : LocalizedCopy.format("Manual mode request rejected by helper: %@", detail)
+            return .unavailable(.firmwareLimited, rejection)
         }
 
         // For Max (full blast), accept the helper's "accepted" even if the immediate
@@ -416,7 +419,7 @@ actor LocalHelperControlBackend: FanControlBackend {
                 finish(nil)
                 return
             }
-            proxy.preflight { accepted, message in finish((accepted, message)) }
+            proxy.preflight { accepted, message in finish((accepted, HelperMessageCopy.localized(message))) }
         }) ?? (false, LocalizedCopy.text("The root helper did not answer the hardware check."))
     }
 
@@ -426,7 +429,7 @@ actor LocalHelperControlBackend: FanControlBackend {
                 finish(nil)
                 return
             }
-            proxy.restoreSystem { accepted, message in finish((accepted, message)) }
+            proxy.restoreSystem { accepted, message in finish((accepted, HelperMessageCopy.localized(message))) }
         }) ?? (false, LocalizedCopy.text("The root helper did not answer the System request."))
     }
 

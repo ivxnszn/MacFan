@@ -1425,6 +1425,22 @@
         }
       }
     },
+    "Another authorized MacFan session currently owns the fans.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another authorized MacFan session currently owns the fans."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une autre session MacFan autorisée contrôle actuellement les ventilateurs."
+          }
+        }
+      }
+    },
     "Another fan control app’s helper is installed (e.g. Macs Fan Control). MacFan stays in monitoring mode to avoid conflict.": {
       "localizations": {
         "en": {
@@ -1453,6 +1469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un autre contrôleur de ventilateurs est apparu. MacFan a rendu la main à macOS."
+          }
+        }
+      }
+    },
+    "Another fan controller is installed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another fan controller is installed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre contrôleur de ventilateurs est installé."
           }
         }
       }
@@ -1553,6 +1585,22 @@
         }
       }
     },
+    "Apple firmware rejected %@ (0x%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple firmware rejected %@ (0x%@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le firmware Apple a refusé %@ (0x%@)."
+          }
+        }
+      }
+    },
     "Apple instrument panel": {
       "localizations": {
         "en": {
@@ -1565,6 +1613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tableau de bord Apple"
+          }
+        }
+      }
+    },
+    "Apple thermal control did not yield manual fan mode in time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple thermal control did not yield manual fan mode in time."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contrôle thermique Apple n’a pas cédé le mode manuel à temps."
           }
         }
       }
@@ -4401,6 +4465,22 @@
         }
       }
     },
+    "Experimental control verified.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental control verified."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrôle expérimental vérifié."
+          }
+        }
+      }
+    },
     "Expert": {
       "localizations": {
         "en": {
@@ -4593,6 +4673,22 @@
         }
       }
     },
+    "Fan %d reported unsafe hardware limits.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan %d reported unsafe hardware limits."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le ventilateur %d a communiqué des limites matérielles dangereuses."
+          }
+        }
+      }
+    },
     "Fan bank": {
       "localizations": {
         "en": {
@@ -4781,6 +4877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Graphique de réponse des ventilateurs"
+          }
+        }
+      }
+    },
+    "Fan response verified and returned to macOS Auto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan response verified and returned to macOS Auto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse des ventilateurs vérifiée, retour à Auto macOS."
           }
         }
       }
@@ -5357,6 +5469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "EXPOSITION CHAUDE"
+          }
+        }
+      }
+    },
+    "Hardware control is already verified for this helper session.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware control is already verified for this helper session."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contrôle matériel est déjà vérifié pour cette session du service."
           }
         }
       }
@@ -7169,6 +7297,38 @@
         }
       }
     },
+    "Macs Fan Control's helper is still installed. Run the replacement installer first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macs Fan Control's helper is still installed. Run the replacement installer first."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service de Macs Fan Control est encore installé. Lancez d’abord l’installateur de remplacement."
+          }
+        }
+      }
+    },
+    "Macs Fan Control's helper must be removed before the hardware check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macs Fan Control's helper must be removed before the hardware check."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service de Macs Fan Control doit être retiré avant le contrôle matériel."
+          }
+        }
+      }
+    },
     "Manual": {
       "localizations": {
         "en": {
@@ -7297,6 +7457,38 @@
         }
       }
     },
+    "Manual fan targets are active.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual fan targets are active."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les cibles manuelles des ventilateurs sont actives."
+          }
+        }
+      }
+    },
+    "Manual mode request rejected by helper: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual mode request rejected by helper: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demande du mode manuel refusée par le service : %@"
+          }
+        }
+      }
+    },
     "Manual mode requires one valid target for every discovered fan.": {
       "localizations": {
         "en": {
@@ -7405,6 +7597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refroidissement maximal actif."
+          }
+        }
+      }
+    },
+    "Maximum cooling is active.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum cooling is active."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le refroidissement maximal est actif."
           }
         }
       }
@@ -7953,6 +8161,22 @@
         }
       }
     },
+    "No controllable fans were discovered.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No controllable fans were discovered."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun ventilateur contrôlable n’a été découvert."
+          }
+        }
+      }
+    },
     "No elevated episode": {
       "localizations": {
         "en": {
@@ -8221,6 +8445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun temps au-dessus de \\(unit.degreesWithUnit(hotThresholdCelsius))"
+          }
+        }
+      }
+    },
+    "No trustworthy CPU/GPU temperature telemetry is available.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No trustworthy CPU/GPU temperature telemetry is available."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune télémétrie de température CPU/GPU fiable n’est disponible."
           }
         }
       }
@@ -9409,6 +9649,22 @@
         }
       }
     },
+    "Ready for the one-time hardware check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready for the one-time hardware check."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt pour le contrôle matériel unique."
+          }
+        }
+      }
+    },
     "Recheck": {
       "localizations": {
         "en": {
@@ -9821,6 +10077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volume racine"
+          }
+        }
+      }
+    },
+    "Run the one-time hardware check first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the one-time hardware check first."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lancez d’abord le contrôle matériel unique."
           }
         }
       }
@@ -11361,6 +11633,22 @@
         }
       }
     },
+    "The Apple SMC key %@ is invalid.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Apple SMC key %@ is invalid."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clé Apple SMC %@ est invalide."
+          }
+        }
+      }
+    },
     "The Apple SMC parameter block has an unsupported layout (%d bytes).": {
       "localizations": {
         "en": {
@@ -11373,6 +11661,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le bloc de paramètres Apple SMC a une disposition non prise en charge (%d octets)."
+          }
+        }
+      }
+    },
+    "The Apple SMC service could not be opened.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Apple SMC service could not be opened."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service Apple SMC n’a pas pu être ouvert."
+          }
+        }
+      }
+    },
+    "The Apple SMC value for %@ has an unsupported format.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Apple SMC value for %@ has an unsupported format."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La valeur Apple SMC de %@ a un format non pris en charge."
+          }
+        }
+      }
+    },
+    "The Apple SMC wire structure is %d bytes instead of 80.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Apple SMC wire structure is %d bytes instead of 80."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La structure Apple SMC fait %d octets au lieu de 80."
           }
         }
       }
@@ -11409,6 +11745,22 @@
         }
       }
     },
+    "The Mac is %@. Use Max until it cools below %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac is %@. Use Max until it cools below %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac est à %@. Utilisez Max jusqu’à ce qu’il redescende sous %@."
+          }
+        }
+      }
+    },
     "The MacFan helper (needed for fan control) is not installed or not responding. Install it to tweak fans.": {
       "localizations": {
         "en": {
@@ -11425,6 +11777,22 @@
         }
       }
     },
+    "The MacFan helper must run as root.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The MacFan helper must run as root."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service MacFan doit s’exécuter en root."
+          }
+        }
+      }
+    },
     "The SMC key must contain exactly four ASCII characters.": {
       "localizations": {
         "en": {
@@ -11437,6 +11805,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "La clé SMC doit contenir exactement quatre caractères ASCII."
+          }
+        }
+      }
+    },
+    "The caller does not match the app authorized by the installer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The caller does not match the app authorized by the installer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’appelant ne correspond pas à l’app autorisée par l’installateur."
+          }
+        }
+      }
+    },
+    "The caller executable could not be identified.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The caller executable could not be identified."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’exécutable appelant n’a pas pu être identifié."
+          }
+        }
+      }
+    },
+    "The caller has an invalid code signature.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The caller has an invalid code signature."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’appelant a une signature de code invalide."
+          }
+        }
+      }
+    },
+    "The caller has an unexpected bundle identifier.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The caller has an unexpected bundle identifier."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’appelant a un identifiant de bundle inattendu."
+          }
+        }
+      }
+    },
+    "The caller is not a MacFan application executable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The caller is not a MacFan application executable."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’appelant n’est pas un exécutable de l’application MacFan."
+          }
+        }
+      }
+    },
+    "The caller is not the user who installed MacFan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The caller is not the user who installed MacFan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’appelant n’est pas l’utilisateur qui a installé MacFan."
           }
         }
       }
@@ -11469,6 +11933,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les ventilateurs peuvent s’arrêter quand le Mac est frais."
+          }
+        }
+      }
+    },
+    "The hardware check stays off while the Mac is hot (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hardware check stays off while the Mac is hot (%@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le contrôle matériel reste désactivé tant que le Mac est chaud (%@)."
           }
         }
       }
@@ -11537,6 +12017,22 @@
         }
       }
     },
+    "The helper could not confirm that macOS regained fan control.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper could not confirm that macOS regained fan control."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service n’a pas pu confirmer que macOS a repris le contrôle des ventilateurs."
+          }
+        }
+      }
+    },
     "The helper did not confirm System mode. Safety restore will release the fans when the lease expires.": {
       "localizations": {
         "en": {
@@ -11597,6 +12093,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le service a refusé le contrôle de connexion de MacFan. macOS a repris le contrôle automatique des ventilateurs."
+          }
+        }
+      }
+    },
+    "The helper session ended.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper session ended."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La session du service est terminée."
+          }
+        }
+      }
+    },
+    "The helper session is no longer active.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper session is no longer active."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La session du service n’est plus active."
           }
         }
       }
@@ -11677,6 +12205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "La ligne utilise la température CPU. Sur les longues plages, minimum et maximum conservent les brèves excursions dans chaque agrégat."
+          }
+        }
+      }
+    },
+    "The requested fan response could not be physically confirmed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested fan response could not be physically confirmed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réponse demandée des ventilateurs n’a pas pu être confirmée physiquement."
           }
         }
       }
@@ -11997,6 +12541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "État thermique"
+          }
+        }
+      }
+    },
+    "This Apple SMC revision does not expose a supported fan mode key.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Apple SMC revision does not expose a supported fan mode key."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette révision Apple SMC n’expose pas de clé de mode ventilateur prise en charge."
           }
         }
       }
@@ -12493,6 +13053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retirer la comparaison"
+          }
+        }
+      }
+    },
+    "Unsupported control mode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported control mode."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode de contrôle non pris en charge."
           }
         }
       }
@@ -13469,6 +14045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "direct · aligné sur l’historique thermique"
+          }
+        }
+      }
+    },
+    "macOS Auto control restored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS Auto control restored."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrôle Auto de macOS rétabli."
           }
         }
       }
