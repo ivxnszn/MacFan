@@ -32,6 +32,7 @@ enum IslandImage {
     }
 }
 
+/// The island animates in AppKit so an 8 fps frame does not rebuild the popover.
 struct IslandCanvas: View {
     let state: IslandEngine.State
     var animated: Bool
@@ -42,44 +43,24 @@ struct IslandCanvas: View {
 
     var body: some View {
         let motionOff = reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled || !animated
-        TimelineView(.animation(minimumInterval: motionOff ? 60 : 0.125, paused: motionOff)) { context in
-            let frame = motionOff ? 0 : Int(context.date.timeIntervalSinceReferenceDate * 8)
-            islandImage(frame: frame)
-                .frame(
-                    width: CGFloat(IslandEngine.width * IslandEngine.pixelScale),
-                    height: displayHeight
-                )
-                .clipped()
-                .accessibilityLabel(accessibilityText)
-                .overlay(alignment: .bottom) {
-                    if IslandSecrets.isElevenEleven(context.date) || keyboardNotice {
-                        Text(LocalizedCopy.text("The salamander noticed."))
-                            .macFanCaption()
-                            .foregroundStyle(Color.macFanSecondary)
-                            .padding(.bottom, 4)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .onTapGesture {
-                    mood = IslandSecrets.nextMood(mood)
-                    IslandEncounterJournal.record("salamander")
-                }
-                .onReceive(NotificationCenter.default.publisher(for: .macFanSalamanderNoticed)) { _ in
-                    keyboardNotice = true
-                    mood = 2
-                }
-        }
-    }
-
-    @ViewBuilder
-    private func islandImage(frame: Int) -> some View {
-        if let cgImage = IslandImage.cgImage(from: IslandEngine.render(drawnState, frame: frame)) {
-            Image(decorative: cgImage, scale: 1)
-                .interpolation(.none)
-                .resizable()
-        } else {
-            Color.clear
-        }
+        IslandAnimationRepresentable(
+            state: drawnState,
+            motionOff: motionOff,
+            keyboardNotice: keyboardNotice,
+            onTap: {
+                mood = IslandSecrets.nextMood(mood)
+                IslandEncounterJournal.record("salamander")
+            },
+            onKeyboardNotice: {
+                keyboardNotice = true
+                mood = 2
+            }
+        )
+        .frame(
+            width: CGFloat(IslandEngine.width * IslandEngine.pixelScale),
+            height: displayHeight
+        )
+        .accessibilityLabel(accessibilityText)
     }
 
     private var drawnState: IslandEngine.State {
@@ -95,6 +76,132 @@ struct IslandCanvas: View {
         let temp = Int((state.cpuCelsius ?? 0).rounded())
         let pressure = state.thermalPressure ? LocalizedCopy.text("macOS reports thermal pressure") : LocalizedCopy.text("no thermal pressure reported")
         return LocalizedCopy.format("Volcanic island, CPU %d degrees, %@", temp, pressure)
+    }
+}
+
+private struct IslandAnimationRepresentable: NSViewRepresentable {
+    var state: IslandEngine.State
+    var motionOff: Bool
+    var keyboardNotice: Bool
+    var onTap: () -> Void
+    var onKeyboardNotice: () -> Void
+
+    func makeNSView(context: Context) -> IslandAnimationView {
+        let view = IslandAnimationView()
+        view.onTap = onTap
+        view.onKeyboardNotice = onKeyboardNotice
+        view.apply(state: state, motionOff: motionOff, keyboardNotice: keyboardNotice)
+        return view
+    }
+
+    func updateNSView(_ view: IslandAnimationView, context: Context) {
+        view.onTap = onTap
+        view.onKeyboardNotice = onKeyboardNotice
+        view.apply(state: state, motionOff: motionOff, keyboardNotice: keyboardNotice)
+    }
+}
+
+final class IslandAnimationView: NSView {
+    var onTap: (() -> Void)?
+    var onKeyboardNotice: (() -> Void)?
+
+    private var state = IslandEngine.State.previewMute
+    private var motionOff = true
+    private var keyboardNotice = false
+    private var timer: Timer?
+    private var lastFrame = -1
+    private var lastState: IslandEngine.State?
+    private let caption = NSTextField(labelWithString: "")
+    private var noticeObserver: NSObjectProtocol?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.magnificationFilter = .nearest
+        layer?.minificationFilter = .nearest
+        caption.font = .systemFont(ofSize: 11)
+        caption.textColor = NSColor.secondaryLabelColor
+        caption.alignment = .center
+        caption.isHidden = true
+        caption.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(caption)
+        NSLayoutConstraint.activate([
+            caption.centerXAnchor.constraint(equalTo: centerXAnchor),
+            caption.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4)
+        ])
+        noticeObserver = NotificationCenter.default.addObserver(
+            forName: .macFanSalamanderNoticed,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.onKeyboardNotice?()
+        }
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    deinit {
+        timer?.invalidate()
+        if let noticeObserver {
+            NotificationCenter.default.removeObserver(noticeObserver)
+        }
+    }
+
+    override var isFlipped: Bool { true }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateTimer()
+        drawCurrentFrame(force: true)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onTap?()
+    }
+
+    func apply(state: IslandEngine.State, motionOff: Bool, keyboardNotice: Bool) {
+        let stateChanged = state != self.state
+        let motionChanged = motionOff != self.motionOff
+        self.state = state
+        self.motionOff = motionOff
+        self.keyboardNotice = keyboardNotice
+        if motionChanged { updateTimer() }
+        if stateChanged || motionChanged { drawCurrentFrame(force: true) }
+        updateCaption()
+    }
+
+    private func updateTimer() {
+        timer?.invalidate()
+        timer = nil
+        guard window != nil, !motionOff else { return }
+        let timer = Timer(timeInterval: 1.0 / 8.0, repeats: true) { [weak self] _ in
+            self?.drawCurrentFrame(force: false)
+        }
+        timer.tolerance = 0.02
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private func drawCurrentFrame(force: Bool) {
+        let frame = motionOff ? 0 : Int(Date().timeIntervalSinceReferenceDate * 8)
+        guard force || frame != lastFrame || state != lastState else {
+            updateCaption()
+            return
+        }
+        lastFrame = frame
+        lastState = state
+        layer?.contents = IslandImage.cgImage(from: IslandEngine.render(state, frame: frame))
+        updateCaption()
+    }
+
+    private func updateCaption() {
+        let show = keyboardNotice || IslandSecrets.isElevenEleven(.now)
+        caption.stringValue = show ? LocalizedCopy.text("The salamander noticed.") : ""
+        caption.isHidden = !show
     }
 }
 

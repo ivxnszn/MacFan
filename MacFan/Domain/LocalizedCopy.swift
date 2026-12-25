@@ -20,11 +20,8 @@ enum LocalizedCopy {
         // Catalog lookup follows the process language, so an in-app French
         // choice must read the matching `.lproj` bundle.
         let language = languageCode(for: locale)
-        for bundle in lookupBundles() {
-            if let path = bundle.path(forResource: language, ofType: "lproj"),
-               let localized = Bundle(path: path) {
-                return localized.localizedString(forKey: key, value: key, table: nil)
-            }
+        if let localized = cachedBundle(for: language) {
+            return localized.localizedString(forKey: key, value: key, table: nil)
         }
         return key
         #else
@@ -47,12 +44,31 @@ enum LocalizedCopy {
         return locale.language.languageCode?.identifier ?? "en"
     }
 
-    private static func lookupBundles() -> [Bundle] {
+    private static let bundleLock = NSLock()
+    nonisolated(unsafe) private static var cachedLanguage: String?
+    nonisolated(unsafe) private static var cachedLocalization: Bundle?
+
+    private static func cachedBundle(for language: String) -> Bundle? {
+        bundleLock.lock()
+        defer { bundleLock.unlock() }
+        if cachedLanguage == language, let cachedLocalization {
+            return cachedLocalization
+        }
         var bundles = [Bundle.main]
         if let app = Bundle(identifier: "local.macfan") {
             bundles.append(app)
         }
-        return bundles
+        for bundle in bundles {
+            if let path = bundle.path(forResource: language, ofType: "lproj"),
+               let localized = Bundle(path: path) {
+                cachedLanguage = language
+                cachedLocalization = localized
+                return localized
+            }
+        }
+        cachedLanguage = language
+        cachedLocalization = nil
+        return nil
     }
     #endif
 }
