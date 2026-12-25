@@ -40,7 +40,7 @@ struct InsightsView: View {
                 ContentUnavailableView(
                     "More history needed",
                     systemImage: "waveform.path.ecg",
-                    description: Text("Keep MacFan running locally and this brief will fill with observed peaks, cooling response, and control time.")
+                    description: Text(LocalizedCopy.text("Keep MacFan running locally and this brief will fill with observed peaks, cooling response, and control time."))
                 )
                 .frame(maxWidth: .infinity, minHeight: 190)
                 .macFanCard(padding: 18, radius: 16)
@@ -56,7 +56,7 @@ struct InsightsView: View {
                 }
             }
 
-            Label("Computed locally from recorded telemetry — no cloud or analytics", systemImage: "lock.shield")
+            Label(LocalizedCopy.text("Computed locally from recorded telemetry — no cloud or analytics"), systemImage: "lock.shield")
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -194,21 +194,21 @@ private struct ThermalBriefCard: View {
         VStack(alignment: .leading, spacing: 14) {
             // Premium scannable header — purposeful title + metrics at a glance
             HStack(alignment: .firstTextBaseline, spacing: MacFanMetrics.spacingS) {
-                Label("Thermal recap", systemImage: "sparkles")
+                Label(LocalizedCopy.text("Thermal recap"), systemImage: "sparkles")
                     .accessibilityIdentifier("history-recap-title")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Spacer()
                 HStack(spacing: 6) {
-                    Text("\(findings) insights")
+                    Text(LocalizedCopy.format("%d insights", findings))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted)
                     if coverage > 60 {
-                        Text("· \(Int(coverageFraction * 100))% coverage")
+                        Text(LocalizedCopy.format("· %d%% coverage", Int(coverageFraction * 100)))
                             .macFanChartTick()
                             .foregroundStyle(Color.macFanMuted)
                     }
-                    Text("24h local")
+                    Text(LocalizedCopy.text("24h local"))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted.opacity(0.8))
                 }
@@ -481,7 +481,7 @@ private struct InsightRow: View {
                 }
                 Spacer(minLength: 10)
                 VStack(alignment: .trailing, spacing: 5) {
-                    Text("Evidence")
+                    Text(LocalizedCopy.text("Evidence"))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted)
                     Image(systemName: "chevron.right")
@@ -497,6 +497,6 @@ private struct InsightRow: View {
         .accessibilityIdentifier("insight-row-\(insight.id)")
         .accessibilityLabel(insight.title)
         .accessibilityValue(insight.detail)
-        .accessibilityHint("Shows the evidence behind this finding")
+        .accessibilityHint(LocalizedCopy.text("Shows the evidence behind this finding"))
     }
 }

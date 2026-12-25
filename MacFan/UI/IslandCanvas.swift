@@ -53,7 +53,7 @@ struct IslandCanvas: View {
                 .accessibilityLabel(accessibilityText)
                 .overlay(alignment: .bottom) {
                     if IslandSecrets.isElevenEleven(context.date) || keyboardNotice {
-                        Text("The salamander noticed.")
+                        Text(LocalizedCopy.text("The salamander noticed."))
                             .macFanCaption()
                             .foregroundStyle(Color.macFanSecondary)
                             .padding(.bottom, 4)
@@ -90,11 +90,11 @@ struct IslandCanvas: View {
 
     private var accessibilityText: String {
         if state.stale || state.cpuCelsius == nil {
-            return "Island unavailable, sensor silent or reading stale"
+            return LocalizedCopy.text("Island unavailable, sensor silent or reading stale")
         }
         let temp = Int((state.cpuCelsius ?? 0).rounded())
-        let pressure = state.thermalPressure ? "macOS reports thermal pressure" : "no thermal pressure reported"
-        return "Volcanic island, CPU \(temp) degrees, \(pressure)"
+        let pressure = state.thermalPressure ? LocalizedCopy.text("macOS reports thermal pressure") : LocalizedCopy.text("no thermal pressure reported")
+        return LocalizedCopy.format("Volcanic island, CPU %d degrees, %@", temp, pressure)
     }
 }
 

@@ -17,6 +17,22 @@
         }
       }
     },
+    "%.1f watts %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.1f watts %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.1f watts %@"
+          }
+        }
+      }
+    },
     "%.2f J · %d processes": {
       "localizations": {
         "en": {
@@ -49,6 +65,38 @@
         }
       }
     },
+    "%@  ·  %d RPM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@  ·  %d RPM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@  ·  %d tr/min"
+          }
+        }
+      }
+    },
+    "%@ %d percent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %d percent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %d pour cent"
+          }
+        }
+      }
+    },
     "%@ above %@": {
       "localizations": {
         "en": {
@@ -61,6 +109,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ au-dessus de %@"
+          }
+        }
+      }
+    },
+    "%@ chart style": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ chart style"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "style de graphique %@"
+          }
+        }
+      }
+    },
+    "%@ curve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ curve"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "courbe %@"
+          }
+        }
+      }
+    },
+    "%@ fan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ fan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ventilateur %@"
           }
         }
       }
@@ -97,6 +193,54 @@
         }
       }
     },
+    "%@ session chart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ session chart"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "graphique de session %@"
+          }
+        }
+      }
+    },
+    "%@ trend with thermal context. Scrub to inspect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ trend with thermal context. Scrub to inspect."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tendance %@ avec le contexte thermique. Faites glisser pour inspecter."
+          }
+        }
+      }
+    },
+    "%@ view": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ view"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vue %@"
+          }
+        }
+      }
+    },
     "%@ · %@ · peak %@": {
       "localizations": {
         "en": {
@@ -109,6 +253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · %@ · pic %@"
+          }
+        }
+      }
+    },
+    "%@ · %d%% total": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %d%% total"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %d %% au total"
           }
         }
       }
@@ -145,6 +305,70 @@
         }
       }
     },
+    "%@, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        }
+      }
+    },
+    "%@, %@ mode, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@ mode, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, mode %@, %@"
+          }
+        }
+      }
+    },
+    "%@, %@, battery power unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, battery power unavailable"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, puissance batterie indisponible"
+          }
+        }
+      }
+    },
+    "%@, %@, latest power %@, range %@ to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, latest power %@, range %@ to %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, dernière puissance %@, plage de %@ à %@"
+          }
+        }
+      }
+    },
     "%d MB swap": {
       "localizations": {
         "en": {
@@ -161,6 +385,38 @@
         }
       }
     },
+    "%d RPM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d RPM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d tr/min"
+          }
+        }
+      }
+    },
+    "%d W rating": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d W rating"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d W nominaux"
+          }
+        }
+      }
+    },
     "%d active": {
       "localizations": {
         "en": {
@@ -173,6 +429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d actives"
+          }
+        }
+      }
+    },
+    "%d cores": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d cores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d cœurs"
           }
         }
       }
@@ -209,6 +481,38 @@
         }
       }
     },
+    "%d detected cores": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d detected cores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d cœurs détectés"
+          }
+        }
+      }
+    },
+    "%d fan samples. Peak actual fan speed %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d fan samples. Peak actual fan speed %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d échantillons ventilateur. Vitesse réelle maximale %@."
+          }
+        }
+      }
+    },
     "%d fans": {
       "localizations": {
         "en": {
@@ -221,6 +525,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d ventilateurs"
+          }
+        }
+      }
+    },
+    "%d insights": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d insights"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d analyses"
+          }
+        }
+      }
+    },
+    "%d live sensors, %d fans, %@. Session uptime: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d live sensors, %d fans, %@. Session uptime: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d capteurs actifs, %d ventilateurs, %@. Durée de session : %@"
+          }
+        }
+      }
+    },
+    "%d minutes observed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d minutes observed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d minutes observées"
+          }
+        }
+      }
+    },
+    "%d recorded plot intervals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d recorded plot intervals"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d intervalles enregistrés"
+          }
+        }
+      }
+    },
+    "%d samples. Peak CPU temperature %@. Hover to inspect and click to pin a sample.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d samples. Peak CPU temperature %@. Hover to inspect and click to pin a sample."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d échantillons. Température CPU maximale %@. Survolez pour inspecter et cliquez pour épingler un échantillon."
+          }
+        }
+      }
+    },
+    "%d seconds observed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d seconds observed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d secondes observées"
           }
         }
       }
@@ -241,6 +641,38 @@
         }
       }
     },
+    "%d sensors · %d fans": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d sensors · %d fans"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d capteurs · %d ventilateurs"
+          }
+        }
+      }
+    },
+    "%d timestamped samples": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d timestamped samples"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d échantillons horodatés"
+          }
+        }
+      }
+    },
     "%d%% effort · %d fans": {
       "localizations": {
         "en": {
@@ -257,6 +689,54 @@
         }
       }
     },
+    "%d%% of range": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% of range"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d %% de la plage"
+          }
+        }
+      }
+    },
+    "%d%% of selected range": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% of selected range"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d %% de la plage sélectionnée"
+          }
+        }
+      }
+    },
+    "%d%% recorded · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% recorded · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d %% enregistré · %@"
+          }
+        }
+      }
+    },
     "%d%% used": {
       "localizations": {
         "en": {
@@ -269,6 +749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d %% utilisés"
+          }
+        }
+      }
+    },
+    "%d-core GPU": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d-core GPU"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPU %d cœurs"
           }
         }
       }
@@ -477,6 +973,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "MOY"
+          }
+        }
+      }
+    },
+    "About %@ remaining": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ remaining"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environ %@ restant"
+          }
+        }
+      }
+    },
+    "About %@ until full": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ until full"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environ %@ avant la charge complète"
           }
         }
       }
@@ -849,6 +1377,22 @@
         }
       }
     },
+    "Applying %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applying %@…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Application de %@…"
+          }
+        }
+      }
+    },
     "Applying \\(pending.uiTitle)…": {
       "localizations": {
         "en": {
@@ -1197,6 +1741,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Batterie"
+          }
+        }
+      }
+    },
+    "Battery charge %d percent, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery charge %d percent, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge batterie %d pour cent, %@"
           }
         }
       }
@@ -2401,6 +2961,22 @@
         }
       }
     },
+    "Compare %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparer %@"
+          }
+        }
+      }
+    },
     "Compare \\(sensor.name)": {
       "localizations": {
         "en": {
@@ -2657,6 +3233,22 @@
         }
       }
     },
+    "Cool Burst active, %d minutes %d seconds remaining. Tap to stop.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cool Burst active, %d minutes %d seconds remaining. Tap to stop."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cool Burst actif, %d minutes %d secondes restantes. Touchez pour arrêter."
+          }
+        }
+      }
+    },
     "Cool Burst active, \\(minutes) minutes \\(seconds) seconds remaining. Tap to stop.": {
       "localizations": {
         "en": {
@@ -2769,6 +3361,22 @@
         }
       }
     },
+    "Core %d, %d percent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core %d, %d percent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cœur %d, %d pour cent"
+          }
+        }
+      }
+    },
     "Core \\(index), \\(Int(percent.rounded())) percent": {
       "localizations": {
         "en": {
@@ -2781,6 +3389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cœur \\(index), \\(Int(percent.rounded())) pour cent"
+          }
+        }
+      }
+    },
+    "Cores: %@%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cores: %@%%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cœurs : %@ %%"
           }
         }
       }
@@ -2817,6 +3441,22 @@
         }
       }
     },
+    "Current %d percent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current %d percent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actuel %d pour cent"
+          }
+        }
+      }
+    },
     "Current \\(Int($0.value.rounded())) percent": {
       "localizations": {
         "en": {
@@ -2845,6 +3485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Capacité de contrôle actuelle. Prêt = vous pouvez changer le comportement des ventilateurs. Sinon MacFan est en surveillance seule."
+          }
+        }
+      }
+    },
+    "Current control capability. Ready means fan changes are verified. Not checked yet means Max, Smart, Manual, or Cool Burst can run the hardware check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current control capability. Ready means fan changes are verified. Not checked yet means Max, Smart, Manual, or Cool Burst can run the hardware check."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capacité de contrôle actuelle. Prêt signifie que les changements de ventilateurs sont vérifiés. Pas encore vérifié signifie que Max, Smart, Manuel ou Cool Burst peuvent lancer le contrôle matériel."
           }
         }
       }
@@ -2893,6 +3549,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture actuelle et plage de la session visible"
+          }
+        }
+      }
+    },
+    "Curve fan speed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curve fan speed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse de la courbe"
+          }
+        }
+      }
+    },
+    "Curve temperature": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curve temperature"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Température de la courbe"
           }
         }
       }
@@ -4801,6 +5489,22 @@
         }
       }
     },
+    "Inspect %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspecter %@"
+          }
+        }
+      }
+    },
     "Inspect CPU temperature details": {
       "localizations": {
         "en": {
@@ -4861,6 +5565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inspecter la courbe de chaleur"
+          }
+        }
+      }
+    },
+    "Inspect peak temperature %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect peak temperature %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspecter la température maximale %@"
           }
         }
       }
@@ -4989,6 +5709,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conserver l’historique"
+          }
+        }
+      }
+    },
+    "Keep lap cool (ramps at %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep lap cool (ramps at %@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder les genoux au frais (monte à %@)"
           }
         }
       }
@@ -5949,6 +6685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "MacFan affichera cet espace dès que macOS communiquera la télémétrie de batterie interne."
+          }
+        }
+      }
+    },
+    "MacFan · %@ · %@ · %@ (%@) · Option-click for Cool Burst (needs control)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan · %@ · %@ · %@ (%@) · Option-click for Cool Burst (needs control)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan · %@ · %@ · %@ (%@) · Option-clic pour Cool Burst (contrôle requis)"
           }
         }
       }
@@ -7281,6 +8033,22 @@
         }
       }
     },
+    "Open %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir %@"
+          }
+        }
+      }
+    },
     "Open Battery workspace, \\(flowText)": {
       "localizations": {
         "en": {
@@ -7361,6 +8129,22 @@
         }
       }
     },
+    "Open port %d in the browser": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open port %d in the browser"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir le port %d dans le navigateur"
+          }
+        }
+      }
+    },
     "Open port \\(port.port) in the browser": {
       "localizations": {
         "en": {
@@ -7405,6 +8189,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir l’espace"
+          }
+        }
+      }
+    },
+    "Opens Terminal with the local installer script. It builds and installs the narrow root helper that allows fan speed changes. Requires admin password once.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Terminal with the local installer script. It builds and installs the narrow root helper that allows fan speed changes. Requires admin password once."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre Terminal avec le script d’installation local. Il compile et installe l’assistant root restreint qui autorise les changements de vitesse. Mot de passe administrateur demandé une fois."
           }
         }
       }
@@ -7665,6 +8465,22 @@
         }
       }
     },
+    "Pressure · %d%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressure · %d%%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pression · %d %%"
+          }
+        }
+      }
+    },
     "Pressure · \\(currentUsage.map { Int($0.memoryPercent) } ?? 0)%": {
       "localizations": {
         "en": {
@@ -7901,6 +8717,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monte les ventilateurs à 80 °C, maintient 5 min. Reste actif après un redémarrage."
+          }
+        }
+      }
+    },
+    "Range %@–%@  ·  Average %@  ·  %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range %@–%@  ·  Average %@  ·  %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plage %@–%@  ·  Moyenne %@  ·  %@"
+          }
+        }
+      }
+    },
+    "Range %d–%d RPM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range %d–%d RPM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plage %d–%d tr/min"
           }
         }
       }
@@ -8177,6 +9025,22 @@
         }
       }
     },
+    "Remove %@ comparison": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@ comparison"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer la comparaison %@"
+          }
+        }
+      }
+    },
     "Remove \\(sensor.name) comparison": {
       "localizations": {
         "en": {
@@ -8241,6 +9105,22 @@
         }
       }
     },
+    "Reported range %d–%d RPM · SMC target %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reported range %d–%d RPM · SMC target %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plage communiquée %d–%d tr/min · cible SMC %@"
+          }
+        }
+      }
+    },
     "Reported range \\(Int(fan.minimumRPM))–\\(Int(fan.maximumRPM)) RPM · SMC target \\(fan.displayFirmwareTarget)": {
       "localizations": {
         "en": {
@@ -8269,6 +9149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réinitialiser le tableau de bord"
+          }
+        }
+      }
+    },
+    "Response %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Response %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réponse %@"
           }
         }
       }
@@ -8477,6 +9373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alimenté par la batterie interne"
+          }
+        }
+      }
+    },
+    "SMC %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC %@"
           }
         }
       }
@@ -8749,6 +9661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comparaison de température des capteurs"
+          }
+        }
+      }
+    },
+    "Sensors · %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensors · %d"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capteurs · %d"
           }
         }
       }
@@ -9105,6 +10033,22 @@
         }
       }
     },
+    "Smart %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart %@"
+          }
+        }
+      }
+    },
     "Smart Boost": {
       "localizations": {
         "en": {
@@ -9313,6 +10257,22 @@
         }
       }
     },
+    "Status explains the control state: whether fan control is verified, what is still limited, and the exact next step.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status explains the control state: whether fan control is verified, what is still limited, and the exact next step."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’état explique le contrôle : si le contrôle des ventilateurs est vérifié, ce qui reste limité, et l’étape suivante exacte."
+          }
+        }
+      }
+    },
     "Status explains the control state: why you are (or are not) limited to monitoring, what that restricts, and the exact fix.": {
       "localizations": {
         "en": {
@@ -9373,6 +10333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arrêter"
+          }
+        }
+      }
+    },
+    "Stop %@ on port %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop %@ on port %d"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter %@ sur le port %d"
           }
         }
       }
@@ -9681,6 +10657,22 @@
         }
       }
     },
+    "Temp %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temp %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temp. %@"
+          }
+        }
+      }
+    },
     "Temp \\(temp)": {
       "localizations": {
         "en": {
@@ -9821,6 +10813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Températures, graphiques et historique fonctionnent normalement. Vous ne pouvez pas régler les vitesses, Smart Boost, Max, la rafale ou les courbes manuelles."
+          }
+        }
+      }
+    },
+    "The %@ point is always pinned to the reported maximum RPM.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %@ point is always pinned to the reported maximum RPM."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le point %@ est toujours fixé au régime maximal communiqué."
           }
         }
       }
@@ -10173,6 +11181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pression thermique"
+          }
+        }
+      }
+    },
+    "Thermal pressure %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermal pressure %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pression thermique %@"
           }
         }
       }
@@ -10945,6 +11969,22 @@
         }
       }
     },
+    "Volcanic island, CPU %d degrees, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volcanic island, CPU %d degrees, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Île volcanique, CPU %d degrés, %@"
+          }
+        }
+      }
+    },
     "Volcanic island, CPU \\(temp) degrees, \\(pressure)": {
       "localizations": {
         "en": {
@@ -11329,6 +12369,22 @@
         }
       }
     },
+    "actual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "actual"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "réel"
+          }
+        }
+      }
+    },
     "below Smart threshold · %@": {
       "localizations": {
         "en": {
@@ -11373,6 +12429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "capacité indisponible"
+          }
+        }
+      }
+    },
+    "collecting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collecting"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collecte"
           }
         }
       }
@@ -11905,6 +12977,22 @@
         }
       }
     },
+    "of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sur %@"
+          }
+        }
+      }
+    },
     "of range": {
       "localizations": {
         "en": {
@@ -11933,6 +13021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "hors de la batterie"
+          }
+        }
+      }
+    },
+    "peak %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "peak %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pic %@"
           }
         }
       }
@@ -12065,6 +13169,22 @@
         }
       }
     },
+    "unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unavailable"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "indisponible"
+          }
+        }
+      }
+    },
     "vitals coming online": {
       "localizations": {
         "en": {
@@ -12141,6 +13261,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "°F"
+          }
+        }
+      }
+    },
+    "· %d%% coverage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d%% coverage"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d %% de couverture"
+          }
+        }
+      }
+    },
+    "· %d%% health": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d%% health"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %d %% de santé"
           }
         }
       }

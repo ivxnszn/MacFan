@@ -38,7 +38,7 @@ struct DashboardSidebar: View {
                 LazyVStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
 
                 VStack(alignment: .leading, spacing: MacFanMetrics.spacingXS) {
-                    Text("Cooling mode").macFanSectionLabel()
+                    Text(LocalizedCopy.text("Cooling mode")).macFanSectionLabel()
                     ForEach([FanMode.system, .smartBoost, .max, .expert]) { mode in
                         SidebarModeButton(
                             mode: mode,
@@ -86,9 +86,9 @@ struct DashboardSidebar: View {
                 .tint(Color.macFanSecondary)
 
                 VStack(alignment: .leading, spacing: MacFanMetrics.spacingXS) {
-                    Text("Fan bank").macFanSectionLabel()
+                    Text(LocalizedCopy.text("Fan bank")).macFanSectionLabel()
                     if model.snapshot.fans.isEmpty {
-                        Text("No live fan reading yet.")
+                        Text(LocalizedCopy.text("No live fan reading yet."))
                             .macFanCallout()
                             .foregroundStyle(Color.macFanSecondary)
                     } else {
@@ -108,7 +108,7 @@ struct DashboardSidebar: View {
                                     .stroke(selectedFanID == fan.id ? Color.macFanAmber.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1)
                             }
                             .accessibilityIdentifier("fan-select-\(fan.id)")
-                            .accessibilityHint("Select this fan for manual tuning")
+                            .accessibilityHint(LocalizedCopy.text("Select this fan for manual tuning"))
                         }
                     }
                 }
@@ -126,12 +126,12 @@ struct DashboardSidebar: View {
                 .tint(Color.macFanSecondary)
 
                 HStack(spacing: 6) {
-                    Button("Clear history", role: .destructive) { showClearHistoryConfirmation = true }
+                    Button(LocalizedCopy.text("Clear history"), role: .destructive) { showClearHistoryConfirmation = true }
                         .buttonStyle(MacFanPressableStyle(pressedScale: 0.95))
                         .macFanCaption()
                         .foregroundStyle(Color.macFanMuted)
                     Spacer()
-                    Text("Local")
+                    Text(LocalizedCopy.text("Local"))
                         .macFanCaption()
                         .foregroundStyle(Color.macFanMuted)
                 }
@@ -143,7 +143,7 @@ struct DashboardSidebar: View {
 
     private var navigation: some View {
         VStack(alignment: .leading, spacing: MacFanMetrics.spacingXS) {
-            Text("Dashboard")
+            Text(LocalizedCopy.text("Dashboard"))
                 .macFanSectionLabel()
                 .padding(.horizontal, 4)
 
@@ -225,7 +225,7 @@ struct DashboardSidebar: View {
                 Text("MacFan")
                     .macFanTitle2()
                     .foregroundStyle(Color.macFanPrimary)
-                Text("Thermal control")
+                Text(LocalizedCopy.text("Thermal control"))
                     .macFanCallout()
                     .foregroundStyle(Color.macFanSecondary)
             }
@@ -234,7 +234,7 @@ struct DashboardSidebar: View {
                 Text(model.snapshot.displayTemperature.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—")
                     .macFanNumber(20, weight: .semibold)
                     .foregroundStyle(Color.macFanPrimary)
-                Text("CPU")
+                Text(LocalizedCopy.text("CPU"))
                     .macFanCaption()
                     .kerning(1)
                     .foregroundStyle(Color.macFanMuted)
@@ -257,13 +257,16 @@ struct DashboardSidebar: View {
                 Text(ready ? LocalizedCopy.text("Control ready") : cap.shortReason)
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                     .accessibilityIdentifier("control-status-title")
                 if !cap.monitorLabel.isEmpty {
                     Text(cap.monitorLabel)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
                         .background(Color.white.opacity(0.04), in: Capsule())
@@ -273,7 +276,7 @@ struct DashboardSidebar: View {
                     Image(systemName: "info.circle")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Color.macFanMuted)
-                        .help("Quitting MacFan or losing its connection immediately returns every fan to Auto.")
+                        .help(LocalizedCopy.text("Quitting MacFan or losing its connection immediately returns every fan to Auto."))
                 }
             }
 
@@ -307,11 +310,11 @@ struct DashboardSidebar: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 2)
                 HStack(spacing: 6) {
-                    Button("Recheck") { model.forceCapabilityRefresh() }
+                    Button(LocalizedCopy.text("Recheck")) { model.forceCapabilityRefresh() }
                         .buttonStyle(MacFanPressableStyle(pressedScale: 0.94))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
-                    Button("Open Settings") {
+                    Button(LocalizedCopy.text("Open Settings")) {
                         SettingsOpener.show()
                     }
                         .buttonStyle(MacFanPressableStyle(pressedScale: 0.94))
@@ -366,9 +369,10 @@ struct DashboardSidebar: View {
         }
         .macFanCaption()
         .foregroundStyle(Color.macFanSecondary)
-        .lineLimit(1)
+        .lineLimit(2)
+        .minimumScaleFactor(0.85)
         .padding(.horizontal, 10)
-        .frame(height: 34)
+        .frame(minHeight: 34)
         .background(
             Color.macFanSurfaceHigh.opacity(0.6),
             in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
@@ -381,7 +385,7 @@ struct DashboardSidebar: View {
             RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
                 .stroke(Color.macFanStroke.opacity(0.32), lineWidth: 0.5)
         }
-        .help("\(sensorCount) live sensors, \(fanCount) fans, \(fanActivity). Session uptime: \(uptimeText(ProcessInfo.processInfo.systemUptime))")
+        .help(LocalizedCopy.format("%d live sensors, %d fans, %@. Session uptime: %@", sensorCount, fanCount, fanActivity, uptimeText(ProcessInfo.processInfo.systemUptime)))
     }
 
     private var statusDivider: some View {
@@ -423,7 +427,7 @@ struct DashboardSidebar: View {
                     MacFanHaptics.tick()
                 }
             )
-            .help(coolOn ? "Disable keep-cool" : "Keep lap cool (ramps at 80°C)")
+            .help(coolOn ? LocalizedCopy.text("Disable keep-cool") : LocalizedCopy.format("Keep lap cool (ramps at %@)", settings.temperatureUnit.degreesWithUnit(80)))
             .accessibilityIdentifier("sidebar-keep-cool")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -505,7 +509,7 @@ struct DashboardSidebar: View {
                     .background((on ? tint : Color.white).opacity(on ? 0.18 : 0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .macFanEngagePulse(isActive: on, accent: tint, cornerRadius: 10, maxScale: 1.6)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Keep my lap cool")
+                    Text(LocalizedCopy.text("Keep my lap cool"))
                         .macFanSubhead()
                         .foregroundStyle(Color.macFanPrimary)
                     Text(comfortSubtitle)
@@ -525,8 +529,8 @@ struct DashboardSidebar: View {
         }
         .buttonStyle(MacFanPressableStyle(pressedScale: 0.985))
         .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.80), value: on)
-        .accessibilityLabel(on ? "Keep my lap cool, on" : "Keep my lap cool, off")
-        .accessibilityHint("Automatically ramps the fans at 80 degrees and holds them for five minutes")
+        .accessibilityLabel(on ? LocalizedCopy.text("Keep my lap cool, on") : LocalizedCopy.text("Keep my lap cool, off"))
+        .accessibilityHint(LocalizedCopy.text("Automatically ramps the fans at 80 degrees and holds them for five minutes"))
     }
 
     private var comfortSubtitle: String {
@@ -541,7 +545,7 @@ struct DashboardSidebar: View {
     private var smartBoostCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Smart Boost").macFanSectionLabel()
+                Text(LocalizedCopy.text("Smart Boost")).macFanSectionLabel()
                 Spacer()
                 Text(model.smartBoostStatus == .inactive
                      ? "\(Int(model.smartBoostPolicy.triggerCelsius))°C"
@@ -591,12 +595,12 @@ struct DashboardSidebar: View {
     @ViewBuilder
     private var manualTuningSection: some View {
         if !model.capability.canAttemptControl {
-            Text("Per-fan controls stay unavailable while the helper is missing or another controller is active.")
+            Text(LocalizedCopy.text("Per-fan controls stay unavailable while the helper is missing or another controller is active."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
         } else if model.isExpertUnlocked {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Manual tuning").macFanSectionLabel()
+                Text(LocalizedCopy.text("Manual tuning")).macFanSectionLabel()
                 fanSelectionStrip
                 expertControls
             }
@@ -608,7 +612,7 @@ struct DashboardSidebar: View {
                 HStack(spacing: 9) {
                     Image(systemName: "lock.open")
                         .macFanHeadline()
-                    Text("Unlock manual control")
+                    Text(LocalizedCopy.text("Unlock manual control"))
                         .macFanHeadline()
                 }
                 .foregroundStyle(Color.macFanAmberLight)
@@ -626,23 +630,23 @@ struct DashboardSidebar: View {
     @ViewBuilder
     private var expertControls: some View {
         if model.snapshot.fans.isEmpty {
-            Text("Fan telemetry is required before targets can be edited.")
+            Text(LocalizedCopy.text("Fan telemetry is required before targets can be edited."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanSecondary)
         } else {
             let fan = model.snapshot.fans.first(where: { $0.id == selectedFanID }) ?? model.snapshot.fans[0]
             fanControlCard(for: fan)
-            Text("Apply keeps every other fan at its current safe target.")
+            Text(LocalizedCopy.text("Apply keeps every other fan at its current safe target."))
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
-            Toggle("Use temperature curve", isOn: $model.expertUsesCurve)
+            Toggle(LocalizedCopy.text("Use temperature curve"), isOn: $model.expertUsesCurve)
                 .macFanLabel(tracking: 0.6)
                 .tint(.macFanAmber)
             if model.expertUsesCurve { expertCurveSummary }
             Button { model.activate(.expert) } label: {
                 HStack {
                     Image(systemName: model.expertUsesCurve ? "point.topleft.down.to.point.bottomright.curvepath" : "fanblades.fill")
-                    Text(model.expertUsesCurve ? "Apply temperature curve" : "Apply manual speeds")
+                    Text(model.expertUsesCurve ? LocalizedCopy.text("Apply temperature curve") : LocalizedCopy.text("Apply manual speeds"))
                     Spacer()
                     Image(systemName: "arrow.right")
                 }
@@ -659,7 +663,7 @@ struct DashboardSidebar: View {
 
     private var fanSelectionStrip: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Tune one fan")
+            Text(LocalizedCopy.text("Tune one fan"))
                 .macFanCaption()
                 .foregroundStyle(Color.macFanSecondary)
             HStack(spacing: 5) {
@@ -738,11 +742,11 @@ struct DashboardSidebar: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(model.snapshot.fans) { fan in
                 if let curve = model.expertCurves[fan.id] {
-                    DisclosureGroup("\(fan.name) curve") {
+                    DisclosureGroup(LocalizedCopy.format("%@ curve", fan.name)) {
                         VStack(alignment: .leading, spacing: 7) {
                             ForEach(Array(curve.points.enumerated()), id: \.offset) { index, point in
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text("\(Int(point.temperature.rounded()))°C  ·  \(Int(point.rpm.rounded())) RPM")
+                                    Text(LocalizedCopy.format("%@  ·  %d RPM", settings.temperatureUnit.degreesWithUnit(point.temperature), Int(point.rpm.rounded())))
                                         .macFanNumber(11, weight: .regular)
                                         .foregroundStyle(Color.macFanSecondary)
                                     Slider(
@@ -751,12 +755,16 @@ struct DashboardSidebar: View {
                                         step: 1
                                     )
                                     .tint(.macFanViolet)
+                                    .accessibilityLabel(LocalizedCopy.text("Curve temperature"))
+                                    .accessibilityValue(settings.temperatureUnit.degreesWithUnit(point.temperature))
                                     Slider(
                                         value: curveBinding(fan: fan, index: index, keyPath: \.rpm),
                                         in: fan.minimumRPM...max(fan.minimumRPM + 1, fan.maximumRPM),
                                         step: 25
                                     )
                                     .tint(.macFanAmber)
+                                    .accessibilityLabel(LocalizedCopy.text("Curve fan speed"))
+                                    .accessibilityValue(LocalizedCopy.format("%d RPM", Int(point.rpm.rounded())))
                                 }
                             }
                         }
@@ -766,7 +774,7 @@ struct DashboardSidebar: View {
                     .tint(.macFanSecondary)
                 }
             }
-            Text("The 95°C point is always pinned to the reported maximum RPM.")
+            Text(LocalizedCopy.format("The %@ point is always pinned to the reported maximum RPM.", settings.temperatureUnit.degreesWithUnit(95)))
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
         }

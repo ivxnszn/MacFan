@@ -519,12 +519,12 @@ struct FanMeter: View {
                 }
                 Spacer()
                 HStack(spacing: 4) {
-                    Text(fan.actualRPM < 1 ? "Stopped" : fan.displayActual)
+                    Text(fan.actualRPM < 1 ? LocalizedCopy.text("Stopped") : fan.displayActual)
                         .macFanLabel(tracking: 0.6)
                         .foregroundStyle(Color.macFanSecondary)
                         .macFanLiveNumberTransition()
                     if fan.actualRPM >= 1 {
-                        Text("RPM")
+                        Text(LocalizedCopy.text("RPM"))
                             .macFanCaption()
                             .foregroundStyle(Color.macFanMuted)
                     }
@@ -549,16 +549,16 @@ struct FanMeter: View {
             .frame(height: 6)
             HStack {
                 let targetHigh = fan.firmwareTargetRPM.map { $0 > fan.maximumRPM * 0.9 } ?? false
-                Text(fan.actualRPM < 1 ? (targetHigh ? "Target max (ramping...)" : "Stopped / ramping") : "\(coolingPercent)% of range")
+                Text(fan.actualRPM < 1 ? (targetHigh ? LocalizedCopy.text("Target max (ramping...)") : LocalizedCopy.text("Stopped / ramping")) : LocalizedCopy.format("%d%% of range", coolingPercent))
                     .macFanNumber(11, weight: .medium)
                     .foregroundStyle(Color.macFanSecondary)
                 Spacer()
-                Text(fan.firmwareTargetRPM == nil ? "SMC auto" : "SMC \(fan.displayFirmwareTarget)")
+                Text(fan.firmwareTargetRPM == nil ? LocalizedCopy.text("SMC auto") : LocalizedCopy.format("SMC %@", fan.displayFirmwareTarget))
                     .macFanNumber(11, weight: .regular)
                     .foregroundStyle(Color.macFanMuted)
             }
             if fan.hasObservedOverspeed {
-                Label("Observed above reported maximum", systemImage: "exclamationmark.triangle.fill")
+                Label(LocalizedCopy.text("Observed above reported maximum"), systemImage: "exclamationmark.triangle.fill")
                     .macFanLabel(tracking: 0.5)
                     .foregroundStyle(Color.macFanAmberLight)
             }
@@ -570,7 +570,7 @@ struct FanMeter: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(fan.name) fan")
+        .accessibilityLabel(LocalizedCopy.format("%@ fan", fan.name))
         .accessibilityValue(fan.actualRPM < 1
             ? "stopped or ramping (full blast requested if in Max mode), reported maximum \(Int(fan.maximumRPM)) RPM"
             : "actual \(fan.displayActual) RPM, reported maximum \(Int(fan.maximumRPM)) RPM\(fan.firmwareTargetRPM.map { ", firmware target \(Int($0.rounded())) RPM" } ?? ", firmware automatic")")

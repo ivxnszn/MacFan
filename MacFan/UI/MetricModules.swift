@@ -58,7 +58,7 @@ struct OverviewModules: View {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .macFanSubhead()
                     .foregroundStyle(Color.macFanSecondary)
-                Text("Live metrics")
+                Text(LocalizedCopy.text("Live metrics"))
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Text(LocalizedCopy.format("%d active", Self.overviewModules.count))
@@ -69,7 +69,7 @@ struct OverviewModules: View {
                     .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 1) }
                 if onSelectModule != nil {
-                    Text("tap for depth")
+                    Text(LocalizedCopy.text("tap for depth"))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanVioletLight.opacity(0.8))
                         .padding(.horizontal, 6)
@@ -245,7 +245,8 @@ struct MetricModuleCard<Viz: View>: View {
                     Text(sub)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 7)
                     Text(badge)
                         .macFanChartValue()
@@ -256,7 +257,8 @@ struct MetricModuleCard<Viz: View>: View {
                         .background(badgeTone.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(badgeTone.color.opacity(0.18), lineWidth: 1) }
                         .padding(.top, 11)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 visualization()
@@ -279,7 +281,7 @@ struct MetricModuleCard<Viz: View>: View {
                 }
                 .buttonStyle(MacFanPressableStyle())
                 .macFanHoverSpecial()
-                .help("Tap for detailed view and charts")
+                .help(LocalizedCopy.text("Tap for detailed view and charts"))
             )
         } else {
             return AnyView(cardContent)

@@ -41,8 +41,8 @@ final class StatusItemController: NSObject {
         button.imagePosition = .imageLeft
         button.target = self
         button.action = #selector(togglePopover(_:))
-        button.toolTip = "MacFan — Option-click for a 10-minute Cool Burst after verified experimental control is enabled"
-        button.setAccessibilityLabel("MacFan thermal status")
+        button.toolTip = LocalizedCopy.text("MacFan — Option-click for a 10-minute Cool Burst after verified experimental control is enabled")
+        button.setAccessibilityLabel(LocalizedCopy.text("MacFan thermal status"))
     }
 
     private func configurePopover() {
@@ -106,8 +106,11 @@ final class StatusItemController: NSObject {
             let rpm = fans.isEmpty ? "—" : "\(Int((fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)).rounded()))"
             title = " \(temperature) · \(rpm)"
         }
-        let tooltip = "MacFan · \(temperature) · \(mode.uiTitle) · \(capability.title) (\(capability.shortReason)) · Option-click for Cool Burst (needs control)"
-        let accessibility = "\(temperature), \(mode.uiTitle) mode, \(capability.title)"
+        let tooltip = LocalizedCopy.format(
+            "MacFan · %@ · %@ · %@ (%@) · Option-click for Cool Burst (needs control)",
+            temperature, mode.uiTitle, capability.title, capability.shortReason
+        )
+        let accessibility = LocalizedCopy.format("%@, %@ mode, %@", temperature, mode.uiTitle, capability.title)
         // Icon-only mode still has to refresh the tooltip and VoiceOver value
         // when the temperature or capability changes.
         if title != lastStatusTitle || capability != lastCapability {
@@ -117,6 +120,7 @@ final class StatusItemController: NSObject {
         }
         button.image = Self.menuBarImage(snapshot: snapshot, listeningPortCount: model.listeningPorts.count)
         button.toolTip = tooltip
+        button.setAccessibilityLabel(LocalizedCopy.text("MacFan thermal status"))
         button.setAccessibilityValue(accessibility)
     }
 

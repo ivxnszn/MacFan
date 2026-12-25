@@ -14,9 +14,9 @@ struct CoderDiagnosticsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
             HStack {
-                Text("Coder diagnostics").macFanTitle2().foregroundStyle(Color.macFanPrimary)
+                Text(LocalizedCopy.text("Coder diagnostics")).macFanTitle2().foregroundStyle(Color.macFanPrimary)
                 Spacer()
-                Button("Export Mac profile", action: onExportProfile)
+                Button(LocalizedCopy.text("Export Mac profile"), action: onExportProfile)
                     .accessibilityIdentifier("coder-export-profile")
             }
             Text(journal.summary)
@@ -31,9 +31,9 @@ struct CoderDiagnosticsView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Who is heating").macFanSectionLabel()
+                Text(LocalizedCopy.text("Who is heating")).macFanSectionLabel()
                 if groups.isEmpty {
-                    Text("No process energy samples yet.").macFanCallout().foregroundStyle(Color.macFanSecondary)
+                    Text(LocalizedCopy.text("No process energy samples yet.")).macFanCallout().foregroundStyle(Color.macFanSecondary)
                 } else {
                     ForEach(groups.prefix(8)) { group in
                         HStack {
@@ -50,9 +50,9 @@ struct CoderDiagnosticsView: View {
             .macFanCard(padding: 14, radius: 14)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Open ports").macFanSectionLabel()
+                Text(LocalizedCopy.text("Open ports")).macFanSectionLabel()
                 if ports.isEmpty {
-                    Text("No listening ports reported for visible processes.")
+                    Text(LocalizedCopy.text("No listening ports reported for visible processes."))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 } else {
@@ -64,12 +64,12 @@ struct CoderDiagnosticsView: View {
                                 Text(project).macFanCaption().foregroundStyle(Color.macFanMuted)
                             }
                             Spacer()
-                            Button("Open") { open(port) }
+                            Button(LocalizedCopy.text("Open")) { open(port) }
                                 .accessibilityIdentifier("coder-port-open-\(port.port)")
-                                .accessibilityLabel("Open port \(port.port) in the browser")
-                            Button("Stop") { pendingPort = port }
+                                .accessibilityLabel(LocalizedCopy.format("Open port %d in the browser", port.port))
+                            Button(LocalizedCopy.text("Stop")) { pendingPort = port }
                                 .accessibilityIdentifier("coder-port-stop-\(port.port)")
-                                .accessibilityLabel("Stop \(port.processName) on port \(port.port)")
+                                .accessibilityLabel(LocalizedCopy.format("Stop %@ on port %d", port.processName, port.port))
                         }
                     }
                 }
@@ -77,9 +77,9 @@ struct CoderDiagnosticsView: View {
             .macFanCard(padding: 14, radius: 14)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Build replay").macFanSectionLabel()
+                Text(LocalizedCopy.text("Build replay")).macFanSectionLabel()
                 if builds.visibleBuilds.isEmpty {
-                    Text("No build has been observed in this session.")
+                    Text(LocalizedCopy.text("No build has been observed in this session."))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 } else {
@@ -97,13 +97,13 @@ struct CoderDiagnosticsView: View {
             isPresented: Binding(get: { pendingPort != nil }, set: { if !$0 { pendingPort = nil } }),
             titleVisibility: .visible
         ) {
-            Button("Send stop signal", role: .destructive) {
+            Button(LocalizedCopy.text("Send stop signal"), role: .destructive) {
                 if let pendingPort { onTerminate(pendingPort) }
                 pendingPort = nil
             }
-            Button("Keep running", role: .cancel) { pendingPort = nil }
+            Button(LocalizedCopy.text("Keep running"), role: .cancel) { pendingPort = nil }
         } message: {
-            Text("MacFan sends SIGTERM only to a process you own, and only if its start time still matches.")
+            Text(LocalizedCopy.text("MacFan sends SIGTERM only to a process you own, and only if its start time still matches."))
         }
     }
 
