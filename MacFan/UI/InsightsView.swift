@@ -233,7 +233,7 @@ private struct ThermalBriefCard: View {
                             .foregroundStyle(currentBand.color)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
-                            .background(currentBand.color.opacity(0.13), in: Capsule())
+                            .background(currentBand.color.opacity(0.13), in: PixelRect(4))
                     }
                 }
 
@@ -275,13 +275,13 @@ private struct ThermalBriefCard: View {
                 if !recentValues.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(LocalizedCopy.text("TREND")).macFanSectionLabel()
-                        Sparkline(values: recentValues, color: currentBand.color, lineWidth: 1.7, minimumSpan: 4)
+                        Sparkline(values: recentValues, color: currentBand.color, minimumSpan: 4)
                             .frame(width: 86, height: 24)
-                            .background(Color.white.opacity(0.018), in: Capsule())
+                            .background(Color.white.opacity(0.018), in: PixelRect(4))
                         if !recentFanEffort.isEmpty {
-                            Sparkline(values: recentFanEffort, color: .macFanCyan, lineWidth: 1.3, minimumSpan: 0.15)
+                            Sparkline(values: recentFanEffort, color: .macFanCyan, minimumSpan: 0.15)
                                 .frame(width: 86, height: 16)
-                                .background(Color.white.opacity(0.012), in: Capsule())
+                                .background(Color.white.opacity(0.012), in: PixelRect(4))
                             Text(LocalizedCopy.text("fan effort"))
                                 .macFanChartTick()
                                 .foregroundStyle(Color.macFanMuted.opacity(0.75))
@@ -363,65 +363,32 @@ private struct ThermalBriefCard: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(rec.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
+                .background(rec.tint.opacity(0.08), in: PixelRect(MacFanMetrics.radiusS))
                 .overlay(
-                    RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
-                        .stroke(rec.tint.opacity(0.18), lineWidth: 0.5)
+                    PixelRect(MacFanMetrics.radiusS)
+                        .strokeBorder(rec.tint.opacity(0.18), lineWidth: 1)
                 )
             }
         }
         .padding(MacFanMetrics.cardPaddingL)
-        .macFanCard(padding: 0, radius: MacFanMetrics.radiusL, flatten: true)
-        .overlay(alignment: .topLeading) {
-            // Premium grain using the canonical GrainOverlay (consistent across app)
-            GrainOverlay(opacity: 0.007, density: 110, dotSize: 0.38)
-                .clipShape(RoundedRectangle(cornerRadius: MacFanMetrics.radiusL, style: .continuous))
-                .allowsHitTesting(false)
-        }
+        .macFanCard(padding: 0, radius: MacFanMetrics.radiusL)
     }
 }
 
-/// Mini Canvas for beautiful, lightweight thermal band distribution.
-/// Uses exact fractions from engine. Renders as crisp segmented capsule. Used with MiniPercentGauge for richer recap viz.
+/// Share of the range spent in each temperature band.
 private struct MiniBandDistributionCanvas: View {
     let bandFracs: [ThermalBand: Double]
 
-    private let orderedBands: [ThermalBand] = [.cool, .indigo, .violet, .amber, .hot]
-
     var body: some View {
         Canvas { context, size in
-            guard size.width > 4, size.height > 2 else { return }
-            let total = bandFracs.values.reduce(0, +)
-            guard total > 0.0001 else {
-                // Fallback empty state bar
-                let r = CGRect(x: 0, y: 0, width: size.width, height: size.height)
-                context.fill(Path(roundedRect: r, cornerSize: CGSize(width: size.height/2, height: size.height/2)), with: .color(Color.white.opacity(0.06)))
-                return
-            }
-
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.white.opacity(0.06)))
             var x: CGFloat = 0
-            let h = size.height
-            let r = h / 2
-
-            for band in orderedBands {
-                let frac = bandFracs[band] ?? 0
-                guard frac > 0.001 else { continue }
-                let w = max(1.5, size.width * CGFloat(frac))
-                let rect = CGRect(x: x, y: 0, width: w, height: h)
-                let path = Path(roundedRect: rect, cornerSize: CGSize(width: r, height: r))
-                context.fill(path, with: .color(band.color.opacity(0.88)))
-
-                // Delicate inner highlight for premium depth (lightweight)
-                if w > 6 {
-                    let inner = rect.insetBy(dx: 0.5, dy: 0.5)
-                    context.stroke(Path(roundedRect: inner, cornerSize: CGSize(width: r*0.7, height: r*0.7)), with: .color(.white.opacity(0.12)), lineWidth: 0.6)
-                }
-                x += w
+            for band in [ThermalBand.cool, .indigo, .violet, .amber, .hot] {
+                let width = size.width * CGFloat(bandFracs[band] ?? 0)
+                guard width > 0 else { continue }
+                context.fill(Path(CGRect(x: x, y: 0, width: max(2, width), height: size.height)), with: .color(band.color))
+                x += width
             }
-
-            // Subtle outer stroke for definition
-            let outer = Path(roundedRect: CGRect(x: 0, y: 0, width: size.width, height: h), cornerSize: CGSize(width: r, height: r))
-            context.stroke(outer, with: .color(Color.white.opacity(0.15)), lineWidth: 0.5)
         }
         .accessibilityHidden(true)
     }
@@ -473,7 +440,7 @@ private struct InsightRow: View {
                     .macFanHeadline()
                     .foregroundStyle(tint)
                     .frame(width: 34, height: 34)
-                    .background(tint.opacity(0.11), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(tint.opacity(0.11), in: PixelRect(10))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(insight.title)
                         .macFanHeadline()

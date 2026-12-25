@@ -11,10 +11,9 @@ final class IslandSecretsTests: XCTestCase {
         XCTAssertTrue(IslandSecrets.isElevenEleven(components.date!, calendar: calendar))
     }
 
-    func testKeyboardCodeAndMoodCycle() {
+    func testKeyboardCodeFiresOncePerTyping() {
         XCTAssertTrue(IslandSecrets.matchesKeyboardCode("xxVolcano"))
         XCTAssertFalse(IslandSecrets.matchesKeyboardCode("volcan"))
-        XCTAssertEqual(IslandSecrets.nextMood(2), 0)
         var buffer = "xxVolcano"
         XCTAssertTrue(IslandSecrets.consumeKeyboardCode(&buffer))
         XCTAssertEqual(buffer, "")

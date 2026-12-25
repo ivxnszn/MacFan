@@ -70,8 +70,8 @@ struct OverviewModules: View {
                     .foregroundStyle(Color.macFanMuted)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 1) }
+                    .background(Color.white.opacity(0.035), in: PixelRect(6))
+                    .overlay { PixelRect(6).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
                 if onSelectModule != nil {
                     Text(LocalizedCopy.text("tap for depth"))
                         .macFanChartTick()
@@ -139,7 +139,7 @@ struct OverviewModules: View {
             badge: swap > 0 ? LocalizedCopy.format("%d MB swap", Int(Double(swap) / 1_048_576)) : LocalizedCopy.text("No swap"),
             badgeTone: swap > 0 ? .warn : .ok,
             visualization: {
-                ArcGauge(fraction: (usage?.memoryPercent ?? 0) / 100, from: .macFanBlue, to: .macFanCyan)
+                BlockGauge(fraction: (usage?.memoryPercent ?? 0) / 100, tint: .macFanCyan)
             },
             action: onSelectAction(for: .memory)
         )
@@ -177,7 +177,7 @@ struct OverviewModules: View {
             badge: FileManager.default.displayName(atPath: "/"),
             badgeTone: .neutral,
             visualization: {
-                ArcGauge(fraction: (usage?.diskPercent ?? 0) / 100, from: .macFanViolet, to: .macFanVioletLight)
+                BlockGauge(fraction: (usage?.diskPercent ?? 0) / 100, tint: .macFanVioletLight)
             },
             action: onSelectAction(for: .disk)
         )
@@ -258,8 +258,8 @@ struct MetricModuleCard<Viz: View>: View {
                         .foregroundStyle(badgeTone.color)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
-                        .background(badgeTone.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(badgeTone.color.opacity(0.18), lineWidth: 1) }
+                        .background(badgeTone.color.opacity(0.10), in: PixelRect(6))
+                        .overlay { PixelRect(6).strokeBorder(badgeTone.color.opacity(0.18), lineWidth: 1) }
                         .padding(.top, 11)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -271,8 +271,8 @@ struct MetricModuleCard<Viz: View>: View {
         }
         .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
         .padding(EdgeInsets(top: 15, leading: 16, bottom: 15, trailing: 16))
-        .background(Color.white.opacity(0.032), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusL, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radiusL, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1) }
+        .background(Color.white.opacity(0.032), in: PixelRect(MacFanMetrics.radiusL))
+        .overlay { PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
         .accessibilityValue("\(value)\(unit), \(sub), \(badge)")
@@ -301,57 +301,36 @@ struct MiniBars: View {
     var body: some View {
         Canvas { context, size in
             guard !values.isEmpty else { return }
-            let gap: CGFloat = 2.4
-            let barWidth = (size.width - CGFloat(values.count - 1) * gap) / CGFloat(values.count)
+            let slot = size.width / CGFloat(values.count)
             for (index, raw) in values.enumerated() {
-                let value = min(max(raw, 0), 1)
-                let height = max(2.5, CGFloat(value) * size.height)
-                let rect = CGRect(x: CGFloat(index) * (barWidth + gap), y: size.height - height, width: barWidth, height: height)
-                context.opacity = 0.5 + value * 0.5
+                let height = max(2, (min(max(raw, 0), 1) * size.height / 2).rounded() * 2)
+                let x = (CGFloat(index) * slot / 2).rounded() * 2
+                let next = (CGFloat(index + 1) * slot / 2).rounded() * 2
                 context.fill(
-                    Path(roundedRect: rect, cornerRadius: 1.5),
-                    with: .linearGradient(
-                        Gradient(colors: [.macFanBlue, .macFanCyan]),
-                        startPoint: CGPoint(x: rect.midX, y: size.height),
-                        endPoint: CGPoint(x: rect.midX, y: 0)
-                    )
+                    Path(CGRect(x: x, y: size.height - height, width: max(2, next - x - 2), height: height)),
+                    with: .color(.macFanCyan.opacity(0.55 + min(max(raw, 0), 1) * 0.45))
                 )
             }
-            context.opacity = 1
         }
         .frame(width: 76, height: 42)
         .accessibilityHidden(true)
     }
 }
 
-/// 280° arc gauge with a centered percentage, as in the design's memory/disk
-/// modules.
-struct ArcGauge: View {
+/// A level as a stack of blocks filled from the bottom. The card already prints
+/// the number, so the gauge does not repeat it.
+struct BlockGauge: View {
     let fraction: Double
-    let from: Color
-    let to: Color
-    var size: CGFloat = 58
-
-    private var clamped: Double { min(max(fraction, 0), 1) }
+    let tint: Color
+    private static let blocks = 8
 
     var body: some View {
-        ZStack {
-            Circle()
-                .trim(from: 0, to: 0.78)
-                .stroke(Color.white.opacity(0.08), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                .rotationEffect(.degrees(126))
-            Circle()
-                .trim(from: 0, to: 0.78 * clamped)
-                .stroke(
-                    LinearGradient(colors: [from, to], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    style: StrokeStyle(lineWidth: 6, lineCap: .round)
-                )
-                .rotationEffect(.degrees(126))
-            Text("\(Int((clamped * 100).rounded()))%")
-                .macFanNumber(12.5, weight: .semibold)
-                .foregroundStyle(Color.macFanPrimary)
+        VStack(spacing: 2) {
+            ForEach(0..<Self.blocks, id: \.self) { row in
+                let level = Double(Self.blocks - 1 - row) / Double(Self.blocks)
+                (fraction > level ? tint : Color.white.opacity(0.08)).frame(width: 40, height: 4)
+            }
         }
-        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 }
@@ -384,8 +363,8 @@ struct MirrorBars: View {
                 let upHeight: CGFloat = max(1.5, upFraction * (mid - 1))
                 let downRect = CGRect(x: x, y: mid - downHeight, width: barWidth, height: downHeight)
                 let upRect = CGRect(x: x, y: mid + 1, width: barWidth, height: upHeight)
-                context.fill(Path(roundedRect: downRect, cornerRadius: 1), with: .color(Color.macFanCyan.opacity(0.85)))
-                context.fill(Path(roundedRect: upRect, cornerRadius: 1), with: .color(Color.macFanBlue.opacity(0.6)))
+                context.fill(Path(downRect), with: .color(Color.macFanCyan))
+                context.fill(Path(upRect), with: .color(Color.macFanBlue))
             }
         }
         .frame(width: 76, height: 44)

@@ -33,11 +33,10 @@ struct SettingsView: View {
                 // Prominent, scannable status with clear state, why, meaning, and fix.
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
-                        Image(systemName: control.capability.statusIcon)
-                            .font(.system(size: 16, weight: .semibold))
+                        PixelGlyph(control.capability.pixelIcon, pixel: 1.5)
                             .foregroundStyle(control.capability.canControl ? Color.macFanMint : Color.macFanAmberLight)
                             .frame(width: 24, height: 24)
-                            .background((control.capability.canControl ? Color.macFanMint : Color.macFanAmberLight).opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .background((control.capability.canControl ? Color.macFanMint : Color.macFanAmberLight).opacity(0.12), in: PixelRect(6))
 
                         VStack(alignment: .leading, spacing: 1) {
                             HStack(spacing: 6) {
@@ -50,7 +49,7 @@ struct SettingsView: View {
                                         .foregroundStyle(Color.macFanAmberLight)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 1)
-                                        .background(Color.macFanAmberLight.opacity(0.15), in: Capsule())
+                                        .background(Color.macFanAmberLight.opacity(0.15), in: PixelRect(4))
                                 }
                             }
                             Text(control.capability.shortReason)
@@ -70,8 +69,8 @@ struct SettingsView: View {
                                 .foregroundStyle(Color.macFanAmberLight)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 2)
-                                .background(Color.macFanAmberLight.opacity(0.12), in: Capsule())
-                                .overlay(Capsule().stroke(Color.macFanAmberLight.opacity(0.3), lineWidth: 0.5))
+                                .background(Color.macFanAmberLight.opacity(0.12), in: PixelRect(4))
+                                .overlay(PixelRect(4).strokeBorder(Color.macFanAmberLight.opacity(0.3), lineWidth: 1))
                         }
                     }
                     .help(LocalizedCopy.text("Current control capability. Ready means fan changes are verified. Not checked yet means Max, Smart, Manual, or Cool Burst can run the hardware check."))
@@ -176,7 +175,7 @@ struct SettingsView: View {
         .alert(LocalizedCopy.text("MacFan installer not found"), isPresented: $showMissingInstallerAlert) {
             Button(LocalizedCopy.text("OK"), role: .cancel) { }
         } message: {
-            Text(LocalizedCopy.text("Keep the MacFan source folder in ~/Documents/MacFan, then open Settings again. The expected installer is Scripts/install-local.sh."))
+            Text(LocalizedCopy.text("MacFan’s source folder has moved since this app was built. Open Terminal in that folder and run: zsh Scripts/install-local.sh"))
         }
     }
 
@@ -247,7 +246,9 @@ enum ControlSetupLauncher {
         if let override = ProcessInfo.processInfo.environment["MACFAN_SOURCE_ROOT"], !override.isEmpty {
             roots.append(URL(fileURLWithPath: override, isDirectory: true))
         }
-        roots.append(URL(fileURLWithPath: fileManager.currentDirectoryPath, isDirectory: true))
+        if let built = Bundle.main.object(forInfoDictionaryKey: "MacFanSourceRoot") as? String, !built.isEmpty {
+            roots.append(URL(fileURLWithPath: built, isDirectory: true))
+        }
         roots.append(fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Documents/MacFan", isDirectory: true))
         return roots
             .map { $0.appendingPathComponent("Scripts/install-local.sh", isDirectory: false) }

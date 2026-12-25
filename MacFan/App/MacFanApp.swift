@@ -66,24 +66,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         observeSleepWake()
         observeDashboardVisibility()
-        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] != "1" {
+        if !UITestScenario.isActive {
             observeSecretKeyboardCode()
         }
         MacFanIntentBridge.attach(model)
         // UI fixtures must be deterministic even when a developer's normal
         // preferences have the optional popover modules hidden.
-        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1" {
+        if UITestScenario.isActive {
             settings.showPopoverFanBank = true
-            settings.showPopoverTimeline = true
+            settings.showPopoverTimeline = false
         }
-        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] != "1" {
+        if !UITestScenario.isActive {
             alertCoordinator = AlertCoordinator(model: model, settings: settings)
             feedbackCoordinator = FeedbackCoordinator(model: model)
         }
         model.start()
-        if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1" {
+        if UITestScenario.isActive {
             if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_POPOVER"] == "1" {
                 showPopoverFixture()
+            } else if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_SETTINGS"] == "1" {
+                settingsController?.show()
             } else {
                 dashboardController?.show()
             }
@@ -122,7 +124,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.secretTyped.removeFirst(self.secretTyped.count - 16)
             }
             if IslandSecrets.consumeKeyboardCode(&self.secretTyped) {
-                IslandEncounterJournal.record("keyboard")
                 NotificationCenter.default.post(name: .macFanSalamanderNoticed, object: nil)
             }
             return event
@@ -219,7 +220,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// isolated UI-test fixture process; production still uses `NSPopover`.
     private func showPopoverFixture() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 388, height: 560),
+            contentRect: NSRect(origin: .zero, size: PopoverView.size),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false

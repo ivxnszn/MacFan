@@ -140,7 +140,7 @@ private struct ThermalSummaryCard: View {
                             .foregroundStyle(band.color)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(band.color.opacity(0.11), in: Capsule())
+                            .background(band.color.opacity(0.11), in: PixelRect(4))
                     }
                     HStack(spacing: 6) {
                         Text(sensorName ?? LocalizedCopy.text("Waiting for sensor")).macFanCallout()
@@ -155,7 +155,7 @@ private struct ThermalSummaryCard: View {
                 }
                 Spacer(minLength: 8)
                 if values.count > 1 {
-                    Sparkline(values: Array(values.suffix(60)), color: band.color, lineWidth: 1.7, minimumSpan: 5)
+                    Sparkline(values: Array(values.suffix(60)), color: band.color, minimumSpan: 5)
                         .frame(minWidth: 150, idealWidth: 220, maxWidth: 260, minHeight: 52, maxHeight: 52)
                 } else {
                     Text(LocalizedCopy.text("Collecting trend"))
@@ -164,7 +164,7 @@ private struct ThermalSummaryCard: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
-            .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL, flatten: true)
+            .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
         }
         .buttonStyle(MacFanPressableStyle())
@@ -200,7 +200,7 @@ private struct CoolingSummaryCard: View {
                         .foregroundStyle(mode.uiAccent)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(mode.uiAccent.opacity(0.11), in: Capsule())
+                        .background(mode.uiAccent.opacity(0.11), in: PixelRect(4))
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 5) {
                     Text((averageRPM ?? 0) < 1 ? LocalizedCopy.text("Idle") : "\(Int((averageRPM ?? 0).rounded()))")
@@ -224,7 +224,7 @@ private struct CoolingSummaryCard: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
-            .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL, flatten: true)
+            .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
         }
         .buttonStyle(MacFanPressableStyle())
@@ -289,7 +289,7 @@ private struct ThermalLoadCard: View {
                 .foregroundStyle(Color.macFanVioletLight)
             }
             .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
-            .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL, flatten: true)
+            .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.22), value: secondsAbove)
         }
@@ -423,7 +423,7 @@ private struct OverviewInsightChip: View {
                     .macFanSubhead()
                     .foregroundStyle(tint)
                     .frame(width: 30, height: 30)
-                    .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .background(tint.opacity(0.12), in: PixelRect(9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).macFanHeadline().foregroundStyle(Color.macFanPrimary)
                     Text(detail).macFanCallout().foregroundStyle(Color.macFanSecondary)
@@ -435,8 +435,8 @@ private struct OverviewInsightChip: View {
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous).stroke(Color.white.opacity(0.065), lineWidth: 0.5) }
+            .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radius))
+            .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.065), lineWidth: 1) }
         }
         .buttonStyle(MacFanPressableStyle())
         .help(LocalizedCopy.text("Show this point on the chart"))
@@ -526,7 +526,7 @@ private struct BandDistributionView: View {
                         }
                     }
                 }
-                .clipShape(Capsule())
+                .clipShape(PixelRect(4))
             }
             .frame(height: 6)
             HStack(spacing: 8) {
@@ -534,7 +534,7 @@ private struct BandDistributionView: View {
                     let fraction = total > 0 ? (durations[band] ?? 0) / total : 0
                     if fraction >= 0.01 {
                         HStack(spacing: 4) {
-                            Circle().fill(band.color).frame(width: 5, height: 5)
+                            band.color.frame(width: 6, height: 6)
                             Text("\(band.label) \(Int((fraction * 100).rounded()))%")
                                 .macFanChartTick()
                                 .foregroundStyle(Color.macFanSecondary)
@@ -570,7 +570,7 @@ private struct ModeBreakdownView: View {
                         }
                     }
                 }
-                .clipShape(Capsule())
+                .clipShape(PixelRect(4))
             }
             .frame(height: 6)
             HStack(spacing: 10) {
@@ -648,7 +648,7 @@ struct OverviewContextStrip: View, Equatable {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Color.macFanSurface, in: Capsule())
+                .background(Color.macFanSurface, in: PixelRect(4))
 
                 // Clean statlets (beautiful arrangement). Uses P/E + GPU cores when available.
                 // GHz formatting fixed; max freq omitted when unavailable (Apple silicon).
@@ -680,7 +680,7 @@ struct OverviewContextStrip: View, Equatable {
                         case .serious: return Color.macFanCoral
                         }
                     }()
-                    Circle().fill(pColor).frame(width: 7, height: 7)
+                    pColor.frame(width: 6, height: 6)
                     Text(LocalizedCopy.format("%d sensors · %d fans", snapshot.sensors.count, snapshot.fans.count))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanSecondary)
@@ -692,7 +692,7 @@ struct OverviewContextStrip: View, Equatable {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Color.white.opacity(0.025), in: Capsule())
+                .background(Color.white.opacity(0.025), in: PixelRect(4))
         }
         .padding(.horizontal, 2)
     }
@@ -729,6 +729,6 @@ private struct Statlet: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 3)
-        .background(Color.white.opacity(0.02), in: RoundedRectangle(cornerRadius: 5))
+        .background(Color.white.opacity(0.02), in: PixelRect(5))
     }
 }

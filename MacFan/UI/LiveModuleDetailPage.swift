@@ -100,7 +100,7 @@ struct LiveModuleDetailPage: View, Equatable {
                 .foregroundStyle(Color.macFanVioletLight)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Color.white.opacity(0.04), in: Capsule())
+                .background(Color.white.opacity(0.04), in: PixelRect(4))
             }
             .buttonStyle(.plain)
             .macFanHoverLift(scale: 1.02)
@@ -109,7 +109,7 @@ struct LiveModuleDetailPage: View, Equatable {
                 .macFanHeadline()
                 .foregroundStyle(Color.macFanSecondary)
                 .frame(width: 28, height: 28)
-                .background(Color.macFanViolet.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                .background(Color.macFanViolet.opacity(0.12), in: PixelRect(8))
 
             Text(module.title)
                 .macFanTitle2()
@@ -160,12 +160,12 @@ struct LiveModuleDetailPage: View, Equatable {
         }
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: MacFanMetrics.radiusL, style: .continuous)
+            PixelRect(MacFanMetrics.radiusL)
                 .fill(Color.macFanSurfaceHigh.opacity(0.9))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: MacFanMetrics.radiusL, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+            PixelRect(MacFanMetrics.radiusL)
+                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
         )
     }
 
@@ -208,8 +208,8 @@ struct LiveModuleDetailPage: View, Equatable {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background(Color.white.opacity(0.028), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: MacFanMetrics.radius).stroke(Color.white.opacity(0.05), lineWidth: 0.5))
+                    .background(Color.white.opacity(0.028), in: PixelRect(MacFanMetrics.radius))
+                    .overlay(PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.05), lineWidth: 1))
                 }
                 .buttonStyle(MacFanPressableStyle(pressedScale: 0.985))
                 .macFanHoverSpecial()
@@ -287,7 +287,7 @@ struct LiveModuleDetailPage: View, Equatable {
                 inspectedDate: $inspectedDate
             )
             .frame(height: 168)
-            .macFanCard(padding: 12, radius: MacFanMetrics.radiusL, flatten: true)
+            .macFanCard(padding: 12, radius: MacFanMetrics.radiusL)
 
             if let inspectedDate {
                 concurrentContextPill(for: inspectedDate)
@@ -326,8 +326,8 @@ struct LiveModuleDetailPage: View, Equatable {
         .foregroundStyle(Color.macFanSecondary)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(Color.macFanStroke.opacity(0.4), lineWidth: 0.5))
+        .background(Color.macFanRaised, in: PixelRect(4))
+        .overlay(PixelRect(4).strokeBorder(Color.macFanStroke.opacity(0.4), lineWidth: 1))
     }
 
     // MARK: - Extra per-module depth
@@ -368,7 +368,7 @@ struct LiveModuleDetailPage: View, Equatable {
                 }
             }
             .padding(14)
-            .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
+            .background(Color.white.opacity(0.025), in: PixelRect(MacFanMetrics.radius))
         }
     }
 
@@ -479,54 +479,14 @@ struct ModuleTrendCanvas: View, Equatable {
                 plotWidth: Double(plot.width)
             )
 
-            // Draw thermal base (faint ribbon for context on every module)
-            var tLine = Path()
-            for (i, v) in tempValues.enumerated() {
-                let x = CGFloat(xPositions[i])
-                let y = plot.maxY - CGFloat((v - minV) / span) * plot.height
-                if i == 0 { tLine.move(to: CGPoint(x: x, y: y)) } else { tLine.addLine(to: CGPoint(x: x, y: y)) }
+            let points = zip(tempValues, xPositions).map { value, x in
+                CGPoint(x: CGFloat(x), y: plot.maxY - CGFloat((value - minV) / span) * plot.height)
             }
-            context.stroke(tLine, with: .color(Color.macFanSky.opacity(0.35)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
-
-            // Primary series when real (temp)
-            if isRealSeries && !primaryValues.isEmpty {
-                var pLine = Path()
-                var pArea = Path()
-                for (i, v) in primaryValues.enumerated() {
-                    let x = CGFloat(xPositions[min(i, xPositions.count - 1)])
-                    let y = plot.maxY - CGFloat((v - minV) / span) * plot.height
-                    if i == 0 {
-                        pLine.move(to: CGPoint(x: x, y: y))
-                        pArea.move(to: CGPoint(x: x, y: plot.maxY))
-                        pArea.addLine(to: CGPoint(x: x, y: y))
-                    } else {
-                        pLine.addLine(to: CGPoint(x: x, y: y))
-                        pArea.addLine(to: CGPoint(x: x, y: y))
-                    }
-                }
-                pArea.addLine(to: CGPoint(x: plot.maxX, y: plot.maxY))
-                pArea.closeSubpath()
-                context.fill(pArea, with: .color(primaryColor.opacity(0.10)))
-                context.stroke(pLine, with: .color(primaryColor), style: StrokeStyle(lineWidth: 1.9, lineCap: .round))
-
-                // Grain dots inside primary
-                context.opacity = 0.28
-                for (i, v) in primaryValues.enumerated() where i % 3 == 0 {
-                    let x = CGFloat(xPositions[min(i, xPositions.count - 1)])
-                    let y = plot.maxY - CGFloat((v - minV) / span) * plot.height
-                    context.fill(Path(ellipseIn: CGRect(x: x-0.85, y: y-0.85, width: 1.7, height: 1.7)), with: .color(.white))
-                }
-                context.opacity = 1.0
-            }
-
-            // Current thermal marker at the right edge.
-            if let lastTemp = tempValues.last {
-                let x = plot.maxX
-                let y = plot.maxY - CGFloat((lastTemp - minV) / span) * plot.height
-                context.fill(Path(ellipseIn: CGRect(x: x-2.5, y: y-2.5, width: 5, height: 5)), with: .color(.macFanVioletLight))
-            }
-
-            // Live marker emphasis already drawn above for temp; for other modules the hero + scrub HUD provide the value.
+            if isRealSeries { context.fill(.pixelArea(points, to: plot.maxY), with: .color(primaryColor.opacity(0.10))) }
+            // Temperature stays visible on every module, quieter when it is
+            // only context.
+            context.fill(.pixelLine(points), with: .color(isRealSeries ? primaryColor : Color.macFanSky.opacity(0.5)))
+            if let last = points.last { context.fill(.pixelDot(at: last), with: .color(.macFanVioletLight)) }
 
             // Simple y labels (left side, lightweight)
             let labelFont = Font.macFanChartTick

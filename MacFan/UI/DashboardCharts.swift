@@ -54,11 +54,11 @@ struct DashboardHistoryCharts: View, Equatable {
             // Inspector bar retired for thermal chart — floating macFanScrubHUD inside the canvas (pure geo + plotRect) is the single truth
             lightweightTemperatureChart
                 .frame(minHeight: 255)
-                .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL, flatten: false)
+                .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             if showsRPMChart {
                 lightweightRPMChart
                     .frame(minHeight: 185)
-                    .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL, flatten: false)
+                    .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             }
         }
         .onAppear {
@@ -147,7 +147,7 @@ struct DashboardHistoryCharts: View, Equatable {
                         .frame(width: 26, height: 22)
                         .background {
                             if thermalChartStyle == style {
-                                RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
+                                PixelRect(MacFanMetrics.radiusS)
                                     .fill(Color.white.opacity(0.10))
                                     .matchedGeometryEffect(id: "thermal-style-pill", in: styleNamespace)
                             }
@@ -160,8 +160,8 @@ struct DashboardHistoryCharts: View, Equatable {
             }
         }
         .padding(2)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1) }
+        .background(Color.white.opacity(0.04), in: PixelRect(MacFanMetrics.radiusS))
+        .overlay { PixelRect(MacFanMetrics.radiusS).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
         .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: thermalChartStyle)
     }
 
@@ -246,7 +246,7 @@ struct DashboardHistoryCharts: View, Equatable {
                             .frame(width: max(1, proxy.size.width * bin.fraction))
                     }
                 }
-                .clipShape(Capsule())
+                .clipShape(PixelRect(4))
             }
             .frame(width: 72, height: 5)
             .help(data.distributionSummary)
@@ -701,8 +701,7 @@ struct LightweightThermalCanvas: View {
         drawThresholds(&context, plot: plot)
         if data.hasTemperatureBand { drawBand(&context, point: point) }
 
-        // Segments buffer their points so each run can be emitted as one
-        // monotone curve; the clamped interpolation never overshoots samples.
+        // Segments buffer their points so each run is one connected trace.
         var segmentPoints: [CGPoint] = []
         var currentSegment: Int?
         let showSparseMarkers = samples.count <= 80
@@ -710,36 +709,21 @@ struct LightweightThermalCanvas: View {
         func finishSegment() {
             defer { segmentPoints.removeAll(keepingCapacity: true) }
             guard segmentPoints.count > 1 else { return }
-            var path = Path()
-            if segmentPoints.count >= 3 && segmentPoints.count <= 200 {
-                addMonotoneCurve(segmentPoints, to: &path)
-            } else {
-                path.move(to: segmentPoints[0])
-                for p in segmentPoints.dropFirst() { path.addLine(to: p) }
-            }
+            let path = Path.pixelLine(segmentPoints)
             switch style {
             case .line:
-                // Just the smoothed spectrum line; sparse dots below add texture.
-                context.stroke(path, with: thermalStroke(in: plot), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                context.fill(path, with: thermalStroke(in: plot))
             case .area:
-                var area = path
-                area.addLine(to: CGPoint(x: segmentPoints[segmentPoints.count - 1].x, y: plot.maxY))
-                area.addLine(to: CGPoint(x: segmentPoints[0].x, y: plot.maxY))
-                area.closeSubpath()
-                context.fill(area, with: thermalAreaShading(in: plot))
-                context.stroke(path, with: thermalStroke(in: plot), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                context.fill(.pixelArea(segmentPoints, to: plot.maxY), with: thermalAreaShading(in: plot))
+                context.fill(path, with: thermalStroke(in: plot))
             case .ribbon:
-                // A bold heat ribbon: the full spectrum fills the column under
-                // the curve, with a quiet bright center line reading the value.
-                var area = path
-                area.addLine(to: CGPoint(x: segmentPoints[segmentPoints.count - 1].x, y: plot.maxY))
-                area.addLine(to: CGPoint(x: segmentPoints[0].x, y: plot.maxY))
-                area.closeSubpath()
+                // The full spectrum fills the column under the curve, with a
+                // quiet bright edge reading the value.
                 context.drawLayer { layer in
                     layer.opacity = 0.5
-                    layer.fill(area, with: thermalStroke(in: plot))
+                    layer.fill(.pixelArea(segmentPoints, to: plot.maxY), with: thermalStroke(in: plot))
                 }
-                context.stroke(path, with: .color(Color.macFanPrimary.opacity(0.34)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round))
+                context.fill(path, with: .color(Color.macFanPrimary.opacity(0.6)))
             }
         }
 
@@ -752,7 +736,7 @@ struct LightweightThermalCanvas: View {
             segmentPoints.append(p)
             if showSparseMarkers {
                 context.fill(
-                    Path(ellipseIn: CGRect(x: p.x - 2, y: p.y - 2, width: 4, height: 4)),
+                    .pixelDot(at: p, size: 4),
                     with: .color(ThermalPalette.band(for: temperature).color.opacity(0.92))
                 )
             }
@@ -764,19 +748,15 @@ struct LightweightThermalCanvas: View {
         for marker in data.eventMarkers {
             let mx = plot.minX + CGFloat(marker.timestamp.timeIntervalSince(data.domainStart) / span) * plot.width
             guard mx >= plot.minX, mx <= plot.maxX else { continue }
-            var tick = Path()
-            tick.move(to: CGPoint(x: mx, y: plot.maxY))
-            tick.addLine(to: CGPoint(x: mx, y: plot.maxY - 6))
-            context.stroke(tick, with: .color(Color.macFanCyan.opacity(0.72)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            context.fill(Path(CGRect(x: mx.rounded() - 1, y: plot.maxY - 6, width: 2, height: 6)), with: .color(Color.macFanCyan))
         }
 
         // A precise dot and value label mark the recorded CPU maximum.
         if let peak = data.peakSample, let temperature = peak.displayMaximumTemperatureCelsius {
             let p = point(SegmentedHistorySample(sample: peak, segment: 0), temperature)
             let band = ThermalPalette.band(for: temperature).color
-            let dot = Path(ellipseIn: CGRect(x: p.x - 3.5, y: p.y - 3.5, width: 7, height: 7))
-            context.fill(dot, with: .color(band))
-            context.stroke(dot, with: .color(Color.macFanCanvas), lineWidth: 1.5)
+            context.fill(.pixelDot(at: p, size: 10), with: .color(Color.macFanCanvas))
+            context.fill(.pixelDot(at: p), with: .color(band))
             if samples.count >= 2 {
                 let thresholdY = plot.maxY - CGFloat((smartBoostThresholdCelsius - data.temperatureFloor) / max(domain, 1)) * plot.height
                 let above = max(p.y - 13, plot.minY + 7)
@@ -790,16 +770,15 @@ struct LightweightThermalCanvas: View {
             }
         }
 
-        // Live edge marker: white-rimmed dot on the most recent sample.
+        // Live edge marker on the most recent sample.
         if let last = samples.last {
             let p = point(last.0, last.1)
-            context.fill(Path(ellipseIn: CGRect(x: p.x - 5.5, y: p.y - 5.5, width: 11, height: 11)), with: .color(Color.macFanPrimary.opacity(0.16)))
-            context.fill(Path(ellipseIn: CGRect(x: p.x - 2, y: p.y - 2, width: 4, height: 4)), with: .color(Color.macFanPrimary.opacity(0.9)))
+            context.fill(.pixelDot(at: p), with: .color(Color.macFanPrimary))
         }
     }
 
     /// Apple Health-style lollipop: the callout floats at the plot top,
-    /// clamped to the edges, with the rule running down to a rimmed dot on the
+    /// clamped to the edges, with the rule running down to a marker on the
     /// line. Pinned samples (no live hover) render a solid rule so the state
     /// is readable at a glance; Escape clears the pin.
     private func drawInspection(_ context: inout GraphicsContext, size: CGSize, sample: TelemetrySample) {
@@ -869,18 +848,16 @@ struct LightweightThermalCanvas: View {
             context.stroke(rule, with: .color(Color.macFanPrimary.opacity(0.4)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
         }
 
-        let boxPath = Path(roundedRect: box, cornerRadius: 8, style: .continuous)
-        context.fill(boxPath, with: .color(Color.macFanRaised.opacity(0.97)))
-        context.stroke(boxPath, with: .color(Color.white.opacity(isPinnedOnly ? 0.16 : 0.10)), lineWidth: 0.5)
+        context.fill(PixelRect(4).path(in: box.insetBy(dx: -2, dy: -2)), with: .color(isPinnedOnly ? Color.macFanSecondary : Color.macFanStroke))
+        context.fill(PixelRect(4).path(in: box), with: .color(Color.macFanRaised))
         context.draw(timeText, at: CGPoint(x: box.midX, y: box.minY + 11), anchor: .center)
         context.draw(valueText, at: CGPoint(x: box.midX, y: box.minY + 26), anchor: .center)
         if let detailText {
             context.draw(detailText, at: CGPoint(x: box.midX, y: box.minY + 41), anchor: .center)
         }
 
-        let dot = Path(ellipseIn: CGRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10))
-        context.fill(dot, with: .color(band))
-        context.stroke(dot, with: .color(Color.white.opacity(0.92)), lineWidth: 1.5)
+        context.fill(.pixelDot(at: point, size: 10), with: .color(Color.macFanPrimary))
+        context.fill(.pixelDot(at: point), with: .color(band))
     }
 
     private func plotRect(_ size: CGSize) -> CGRect {
@@ -958,17 +935,16 @@ struct LightweightThermalCanvas: View {
 
     /// Area fill that inherits the thermal story: the fill under a hot spike
     /// warms exactly where the line does, fading to nothing at the baseline.
-    /// One designed coolors ramp (hot → cool) shared by the temperature stroke,
-    /// its area fill and the RPM energy line, so both charts read as a single
-    /// instrument. The 78° orchid bridge removes the muddy violet→amber jump.
+    /// The island tones, hot to cool. The temperature line and its fill share
+    /// them, so the chart and the scene above it say the same thing.
     static let thermalSpectrum: [(celsius: Double, color: Color)] = [
-        (96, Color(red: 1.000, green: 0.231, blue: 0.278)),  // critical red  #FF3B47
-        (90, Color(red: 1.000, green: 0.361, blue: 0.341)),  // coral         #FF5C57
-        (84, Color(red: 0.961, green: 0.651, blue: 0.137)),  // amber         #F5A623
-        (78, Color(red: 0.663, green: 0.392, blue: 0.863)),  // orchid bridge #A964DC
-        (70, Color(red: 0.431, green: 0.475, blue: 0.961)),  // indigo        #6E79F5
-        (58, Color(red: 0.200, green: 0.710, blue: 0.945)),  // sky           #33B5F1
-        (44, Color(red: 0.122, green: 0.769, blue: 0.831))   // teal          #1FC4D4
+        (97, .macFanCoral),
+        (90, .macFanAmber),
+        (82, .macFanAmberLight),
+        (74, .macFanVioletLight),
+        (66, .macFanPurple),
+        (58, .macFanIndigo),
+        (44, .macFanCyan)
     ]
     private static let thermalAreaOpacity: [Double] = [0.18, 0.16, 0.13, 0.11, 0.09, 0.06, 0.0]
 
@@ -1118,25 +1094,12 @@ struct LightweightRPMCanvas: View {
             min(max(plot.maxY - CGFloat(rpm / max(data.rpmCeiling, 1)) * plot.height, plot.minY), plot.maxY)
         }
 
-        // The actual line carries the fan-energy identity: it is the cool→violet
-        // subrange of the shared thermal spectrum (violet #7466F1 at high effort
-        // → indigo → cyan #1EC1DF at idle), so a glance reads both charts as one
-        // instrument. High RPM borrows the "warm" hue; idle stays cool.
-        let energyShading = GraphicsContext.Shading.linearGradient(
-            Gradient(colors: [
-                Color(red: 0.455, green: 0.400, blue: 0.945),
-                Color(red: 0.431, green: 0.475, blue: 0.961),
-                Color(red: 0.118, green: 0.755, blue: 0.875)
-            ]),
-            startPoint: CGPoint(x: plot.midX, y: plot.minY),
-            endPoint: CGPoint(x: plot.midX, y: plot.maxY)
-        )
-        drawSeries(&context, entries: entries, keyPath: \.sample.averageActualRPM, color: .macFanViolet, width: 2.0, x: x, y: y, fillArea: true, shading: energyShading, smoothed: true)
+        drawSeries(&context, entries: entries, keyPath: \.sample.averageActualRPM, color: .macFanViolet, x: x, y: y, fillArea: true)
         if data.hasMacFanTargets {
-            drawSeries(&context, entries: entries, keyPath: \.sample.averageMacFanTargetRPM, color: .macFanCyan.opacity(0.75), width: 1.5, x: x, y: y)
+            drawSeries(&context, entries: entries, keyPath: \.sample.averageMacFanTargetRPM, color: .macFanCyan, x: x, y: y)
         }
         if data.hasFirmwareTargets {
-            drawSeries(&context, entries: entries, keyPath: \.sample.averageFirmwareTargetRPM, color: .macFanMuted, width: 1.0, x: x, y: y, dashed: true)
+            drawSeries(&context, entries: entries, keyPath: \.sample.averageFirmwareTargetRPM, color: .macFanMuted, x: x, y: y, dashed: true)
         }
     }
 
@@ -1150,9 +1113,8 @@ struct LightweightRPMCanvas: View {
         rule.move(to: CGPoint(x: x, y: plot.minY))
         rule.addLine(to: CGPoint(x: x, y: plot.maxY))
         context.stroke(rule, with: .color(Color.macFanPrimary.opacity(0.32)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-        let dot = Path(ellipseIn: CGRect(x: x - 5, y: y - 5, width: 10, height: 10))
-        context.fill(dot, with: .color(Color.macFanViolet))
-        context.stroke(dot, with: .color(Color.white.opacity(0.92)), lineWidth: 1.5)
+        context.fill(.pixelDot(at: CGPoint(x: x, y: y), size: 10), with: .color(Color.macFanPrimary))
+        context.fill(.pixelDot(at: CGPoint(x: x, y: y)), with: .color(Color.macFanViolet))
 
         // Compact value tag beside the dot — the RPM chart's half of the
         // synchronized crosshair, flipping sides near the trailing edge.
@@ -1169,9 +1131,8 @@ struct LightweightRPMCanvas: View {
         let boxX = flip ? x - 9 - boxWidth : x + 9
         let boxY = min(max(y - boxHeight / 2, plot.minY + 2), plot.maxY - boxHeight - 2)
         let box = CGRect(x: boxX, y: boxY, width: boxWidth, height: boxHeight)
-        let boxPath = Path(roundedRect: box, cornerRadius: 5, style: .continuous)
-        context.fill(boxPath, with: .color(Color.macFanRaised.opacity(0.95)))
-        context.stroke(boxPath, with: .color(Color.white.opacity(0.08)), lineWidth: 0.5)
+        context.fill(PixelRect(4).path(in: box.insetBy(dx: -2, dy: -2)), with: .color(Color.macFanStroke))
+        context.fill(PixelRect(4).path(in: box), with: .color(Color.macFanRaised))
         context.draw(tag, at: CGPoint(x: box.midX, y: box.midY), anchor: .center)
     }
 
@@ -1180,43 +1141,20 @@ struct LightweightRPMCanvas: View {
         entries: [SegmentedHistorySample],
         keyPath: KeyPath<SegmentedHistorySample, Double?>,
         color: Color,
-        width: CGFloat,
         x: (Date) -> CGFloat,
         y: (Double) -> CGFloat,
         fillArea: Bool = false,
-        dashed: Bool = false,
-        shading: GraphicsContext.Shading? = nil,
-        smoothed: Bool = false
+        dashed: Bool = false
     ) {
         var segmentPoints: [CGPoint] = []
 
         func flush() {
             defer { segmentPoints.removeAll(keepingCapacity: true) }
             guard segmentPoints.count > 1 else { return }
-            var path = Path()
-            if smoothed && segmentPoints.count >= 3 && segmentPoints.count <= 200 {
-                addMonotoneCurve(segmentPoints, to: &path)
-            } else {
-                path.move(to: segmentPoints[0])
-                for p in segmentPoints.dropFirst() { path.addLine(to: p) }
-            }
             if fillArea {
-                var area = path
-                area.addLine(to: CGPoint(x: segmentPoints[segmentPoints.count - 1].x, y: y(0)))
-                area.addLine(to: CGPoint(x: segmentPoints[0].x, y: y(0)))
-                area.closeSubpath()
-                let bounds = area.boundingRect
-                context.fill(area, with: .linearGradient(
-                    Gradient(colors: [color.opacity(0.11), color.opacity(0)]),
-                    startPoint: CGPoint(x: bounds.midX, y: bounds.minY),
-                    endPoint: CGPoint(x: bounds.midX, y: bounds.maxY)
-                ))
+                context.fill(.pixelArea(segmentPoints, to: y(0)), with: .color(color.opacity(0.1)))
             }
-            context.stroke(
-                path,
-                with: shading ?? .color(color.opacity(0.88)),
-                style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round, dash: dashed ? [3, 4] : [])
-            )
+            context.fill(.pixelLine(segmentPoints, dash: dashed ? .init(on: 2, off: 2) : nil), with: .color(color))
         }
 
         var segment: Int?
@@ -1288,7 +1226,7 @@ private func drawChartPlaceholder(
         let y = plot.midY + 14 + CGFloat(sin(fraction * .pi * 2.5)) * plot.height * 0.10
         if index == 0 { wave.move(to: CGPoint(x: x, y: y)) } else { wave.addLine(to: CGPoint(x: x, y: y)) }
     }
-    context.stroke(wave, with: .color(waveColor), style: StrokeStyle(lineWidth: 1.5, dash: [2, 5]))
+    context.stroke(wave, with: .color(waveColor), style: StrokeStyle(lineWidth: 2, dash: [2, 6]))
     context.draw(
         Text(title).font(.macFanChartAxis).foregroundStyle(Color.macFanSecondary),
         at: CGPoint(x: plot.midX, y: plot.midY - 18),
@@ -1333,7 +1271,7 @@ struct LegendDot: View {
     let text: String
     var body: some View {
         HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
+            color.frame(width: 6, height: 6)
             Text(text)
                 .macFanCaption()
                 .foregroundStyle(Color.macFanSecondary)

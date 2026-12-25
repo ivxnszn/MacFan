@@ -11,7 +11,8 @@ final class StatusItemController: NSObject {
     private let popover = NSPopover()
     private var subscriptions = Set<AnyCancellable>()
     private var lastStatusTitle = ""
-    private var lastCapability: ControlCapability?
+    private var fanFrame = 0
+    private static let fanImages = IslandSprites.fan.indices.map(IslandImage.menuBarFan(frame:))
 
     init(model: AppModel, settings: AppSettings, onShowDashboard: @escaping (DashboardTab?) -> Void) {
         self.model = model
@@ -37,7 +38,7 @@ final class StatusItemController: NSObject {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        button.image = Self.menuBarImage(snapshot: .unavailable, listeningPortCount: 0)
+        button.image = Self.fanImages[0]
         button.imagePosition = .imageLeft
         button.target = self
         button.action = #selector(togglePopover(_:))
@@ -48,8 +49,8 @@ final class StatusItemController: NSObject {
     private func configurePopover() {
         popover.behavior = .transient
         popover.animates = true
-        // Sized for glanceability while keeping the primary actions above the fold.
-        popover.contentSize = NSSize(width: 388, height: 560)
+        popover.appearance = NSAppearance(named: .darkAqua)
+        popover.contentSize = PopoverView.size
         popover.delegate = self
     }
 
@@ -86,9 +87,11 @@ final class StatusItemController: NSObject {
                 self?.refreshPopoverLocaleIfShown()
             }
             .store(in: &subscriptions)
-        model.coder.$listeningPorts
+        // One position per reading, only while the fans turn. The menu bar
+        // shows life without owning a timer.
+        model.thermal.$measurementSerial
             .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.renderStatusItem() }
+            .sink { [weak self] _ in self?.turnFan() }
             .store(in: &subscriptions)
     }
 
@@ -116,30 +119,19 @@ final class StatusItemController: NSObject {
             temperature, mode.uiTitle, capability.title, capability.shortReason
         )
         let accessibility = LocalizedCopy.format("%@, %@ mode, %@", temperature, mode.uiTitle, capability.title)
-        // Icon-only mode still has to refresh the tooltip and VoiceOver value
-        // when the temperature or capability changes.
-        if title != lastStatusTitle || capability != lastCapability {
+        if title != lastStatusTitle {
             lastStatusTitle = title
-            lastCapability = capability
             button.title = title
         }
-        button.image = Self.menuBarImage(snapshot: snapshot, listeningPortCount: model.listeningPorts.count)
         button.toolTip = tooltip
         button.setAccessibilityLabel(LocalizedCopy.text("MacFan thermal status"))
         button.setAccessibilityValue(accessibility)
     }
 
-    private static func menuBarImage(snapshot: ThermalSnapshot, listeningPortCount: Int) -> NSImage {
-        let state = IslandEngine.State.live(
-            snapshot: snapshot,
-            memoryPressure: nil,
-            thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue,
-            listeningPortCount: listeningPortCount
-        )
-        let image = IslandImage.nsImage(from: IslandEngine.render(state, frame: 0), pointScale: 1)
-        image.size = NSSize(width: 28, height: 16)
-        image.isTemplate = false
-        return image
+    private func turnFan() {
+        guard (model.snapshot.averageActualRPM ?? 0) >= 1 else { return }
+        fanFrame = (fanFrame + 1) % Self.fanImages.count
+        statusItem.button?.image = Self.fanImages[fanFrame]
     }
 
     private func refreshPopoverLocaleIfShown() {

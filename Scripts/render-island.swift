@@ -2,63 +2,46 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-// Renders deterministic island previews for visual review. Not part of the app.
+// Renders one PNG per mood for documentation and review. Not part of the app.
+//   swiftc -parse-as-library -o /tmp/render-island Scripts/render-island.swift \
+//     MacFan/Domain/{IslandEngine,IslandSprites,PixelPalette}.swift
+//   /tmp/render-island docs/screenshots
 
 @main
 enum RenderIsland {
     static func main() throws {
-        let output = CommandLine.arguments.dropFirst().first ?? "docs/island-preview"
-        try FileManager.default.createDirectory(atPath: output, withIntermediateDirectories: true)
-        let frames: [(String, IslandEngine.State)] = [
-            ("cool", .previewCool),
-            ("warm", .previewWarm),
-            ("hot-pressure", .previewHot),
-            ("mute", .previewMute)
+        let output = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "docs/screenshots", isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let moods: [(String, IslandEngine.State)] = [
+            ("cool", .previewCool), ("working", .previewWarm), ("hot", .previewHot),
+            ("throttled", .previewThrottled), ("silent", .previewMute)
         ]
-        for (name, state) in frames {
-            let bitmap = IslandEngine.render(state, frame: 2)
-            let url = URL(fileURLWithPath: output).appendingPathComponent("island-\(name).png")
-            try writePNG(bitmap, scale: IslandEngine.pixelScale, to: url)
+        for (name, state) in moods {
+            let url = output.appendingPathComponent("island-\(name).png")
+            try write(IslandEngine.render(state), to: url)
             print(url.path)
         }
     }
 
-    static func writePNG(_ bitmap: IslandEngine.Bitmap, scale: Int, to url: URL) throws {
-        let width = bitmap.width * scale
-        let height = bitmap.height * scale
-        var scaled = [UInt8](repeating: 255, count: width * height * 4)
-        for y in 0..<height {
-            for x in 0..<width {
-                let source = ((y / scale) * bitmap.width + (x / scale)) * 4
-                let dest = (y * width + x) * 4
-                scaled[dest] = bitmap.pixels[source]
-                scaled[dest + 1] = bitmap.pixels[source + 1]
-                scaled[dest + 2] = bitmap.pixels[source + 2]
-                scaled[dest + 3] = 255
-            }
-        }
-        let data = Data(scaled)
-        guard let provider = CGDataProvider(data: data as CFData),
+    private static func write(_ bitmap: IslandEngine.Bitmap, to url: URL) throws {
+        let scale = 4, width = bitmap.width * scale, height = bitmap.height * scale
+        guard let source = CGDataProvider(data: Data(bitmap.pixels) as CFData),
               let image = CGImage(
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bitsPerPixel: 32,
-                bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                provider: provider,
-                decode: nil,
-                shouldInterpolate: false,
-                intent: .defaultIntent
+                  width: bitmap.width, height: bitmap.height, bitsPerComponent: 8, bitsPerPixel: 32,
+                  bytesPerRow: bitmap.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                  provider: source, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+              ),
+              let context = CGContext(
+                  data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
               ),
               let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
-        else {
-            throw NSError(domain: "IslandRender", code: 1)
-        }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else {
-            throw NSError(domain: "IslandRender", code: 2)
-        }
+        else { throw CocoaError(.fileWriteUnknown) }
+        context.interpolationQuality = .none
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let scaled = context.makeImage() else { throw CocoaError(.fileWriteUnknown) }
+        CGImageDestinationAddImage(destination, scaled, nil)
+        guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
     }
 }

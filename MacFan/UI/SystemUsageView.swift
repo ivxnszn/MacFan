@@ -222,7 +222,7 @@ struct SystemUsageView: View {
                 .macFanHeadline()
                 .foregroundStyle(thermalColor)
                 .frame(width: 36, height: 36)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color.white.opacity(0.04), in: PixelRect(10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: usage?.thermalStateRaw))
                     .macFanHeadline()
@@ -240,8 +240,8 @@ struct SystemUsageView: View {
             }
         }
         .padding(13)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
     }
 
     private var primaryMetrics: some View {
@@ -307,7 +307,7 @@ struct SystemUsageView: View {
             SystemSessionChart(points: viewModel.history, metric: chartMetric)
                 .frame(height: 150)
         }
-        .macFanCard(padding: 15, radius: 14, flatten: false)
+        .macFanCard(padding: 15, radius: 14)
     }
 
     private var secondaryMetrics: some View {
@@ -382,8 +382,8 @@ struct SystemUsageView: View {
             }
         }
         .padding(14)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
     }
 
     private func technicalMetric(_ title: String, _ value: String) -> some View {
@@ -477,21 +477,21 @@ private struct SystemMetricCard: View {
                 Sparkline(values: sparkValues, color: color).frame(height: 28).padding(.top, 9)
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.055))
+                        PixelRect(4).fill(Color.white.opacity(0.055))
                         if fraction > 0 {
-                            Capsule().fill(color.opacity(0.85)).frame(width: proxy.size.width * min(max(fraction, 0), 1))
+                            PixelRect(4).fill(color.opacity(0.85)).frame(width: proxy.size.width * min(max(fraction, 0), 1))
                         }
                     }
                 }
                 .frame(height: 4)
                 .padding(.top, 8)
             }
-            .macFanCard(padding: 14, radius: 13, flatten: false)
+            .macFanCard(padding: 14, radius: 13)
             .overlay {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .stroke(isSelected ? color.opacity(0.45) : .clear, lineWidth: 1)
+                PixelRect(13)
+                    .strokeBorder(isSelected ? color.opacity(0.45) : .clear, lineWidth: 1)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .contentShape(PixelRect(13))
         }
         .buttonStyle(MacFanPressableStyle())
         .accessibilityLabel("\(title), \(value)\(unit), \(detail)")
@@ -518,11 +518,11 @@ private struct ThermalPressureCard: View {
             Spacer(minLength: 15)
             HStack(spacing: 5) {
                 ForEach(0..<4, id: \.self) { index in
-                    Capsule().fill(index <= state ? color : Color.white.opacity(0.055)).frame(height: 4)
+                    PixelRect(4).fill(index <= state ? color : Color.white.opacity(0.055)).frame(height: 4)
                 }
             }
         }
-        .macFanCard(padding: 14, radius: 13, flatten: false)
+        .macFanCard(padding: 14, radius: 13)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(LocalizedCopy.format("Thermal pressure %@", title))
     }
@@ -541,7 +541,7 @@ private struct SecondarySystemCard: View {
                 .macFanSubhead()
                 .foregroundStyle(color)
                 .frame(width: 30, height: 30)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Color.white.opacity(0.04), in: PixelRect(8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
                 Text(primary).macFanNumber(15, weight: .semibold).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
@@ -551,8 +551,8 @@ private struct SecondarySystemCard: View {
             Spacer()
         }
         .padding(13)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
         .accessibilityElement(children: .combine)
     }
 }
@@ -599,7 +599,7 @@ private struct SystemBatteryLink: View {
             Image(systemName: batterySymbol)
                 .macFanTitle2().foregroundStyle(tint)
                 .frame(width: 38, height: 38)
-                .background(tint.opacity(0.11), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(tint.opacity(0.11), in: PixelRect(11))
             VStack(alignment: .leading, spacing: 5) {
                 Text(LocalizedCopy.text("Battery")).macFanSubhead().foregroundStyle(Color.macFanSecondary)
                 HStack(alignment: .lastTextBaseline, spacing: 5) {
@@ -618,8 +618,8 @@ private struct SystemBatteryLink: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
-        .background(Color.white.opacity(0.028), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.028), in: PixelRect(13))
+        .overlay { PixelRect(13).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(LocalizedCopy.format("Battery, %@", flowText))
     }
@@ -640,9 +640,9 @@ private struct PerCoreLoadView: View {
                     VStack(spacing: 4) {
                         GeometryReader { proxy in
                             ZStack(alignment: .bottom) {
-                                RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.055))
+                                PixelRect(3).fill(Color.white.opacity(0.055))
                                 if percent > 0 {
-                                    RoundedRectangle(cornerRadius: 3).fill(Color.macFanBlue.opacity(0.9)).frame(height: proxy.size.height * min(percent / 100, 1))
+                                    PixelRect(3).fill(Color.macFanBlue.opacity(0.9)).frame(height: proxy.size.height * min(percent / 100, 1))
                                 }
                             }
                         }
@@ -728,8 +728,8 @@ private struct SystemSessionChart: View {
                 }
             }
         }
-        .background(Color.black.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.black.opacity(0.07), in: PixelRect(10))
+        .clipShape(PixelRect(10))
         .animation(MacFanMetrics.springFast, value: inspectedDate != nil)
         .focusable()
         .focusEffectDisabled()
@@ -804,26 +804,8 @@ private struct SystemSessionLines: View, Equatable {
             if !current.isEmpty { segments.append(current) }
 
             for segment in segments {
-                guard let first = segment.first, let last = segment.last else { continue }
-                if segment.count > 1 {
-                    var area = Path()
-                    area.move(to: CGPoint(x: first.x, y: plot.maxY))
-                    for point in segment { area.addLine(to: point) }
-                    area.addLine(to: CGPoint(x: last.x, y: plot.maxY))
-                    area.closeSubpath()
-                    context.fill(
-                        area,
-                        with: .linearGradient(
-                            Gradient(colors: [color.opacity(0.13), color.opacity(0.01)]),
-                            startPoint: CGPoint(x: plot.midX, y: plot.minY),
-                            endPoint: CGPoint(x: plot.midX, y: plot.maxY)
-                        )
-                    )
-                }
-                var path = Path()
-                path.move(to: first)
-                for point in segment.dropFirst() { path.addLine(to: point) }
-                context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                context.fill(.pixelArea(segment, to: plot.maxY), with: .color(color.opacity(0.1)))
+                context.fill(.pixelLine(segment), with: .color(color))
             }
 
             context.draw(Text(data.start.formatted(date: .omitted, time: .shortened)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX, y: plot.maxY + 16), anchor: .leading)
@@ -849,7 +831,7 @@ private struct SystemSessionCrosshair: View {
             rule.move(to: CGPoint(x: x, y: plot.minY))
             rule.addLine(to: CGPoint(x: x, y: plot.maxY))
             context.stroke(rule, with: .color(Color.macFanPrimary.opacity(0.3)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
-            context.fill(Path(ellipseIn: CGRect(x: x - 3.5, y: y - 3.5, width: 7, height: 7)), with: .color(color))
+            context.fill(.pixelDot(at: CGPoint(x: x, y: y), size: 8), with: .color(color))
         }
         .allowsHitTesting(false)
     }
@@ -988,7 +970,7 @@ struct CPUCoresGrid: View, Equatable {
                                 Color.macFanBlue.frame(height: 24 * (pct / 100))
                             }
                             .frame(height: 24)
-                            .clipShape(RoundedRectangle(cornerRadius: 3))
+                            .clipShape(PixelRect(3))
                             Text("\(Int(pct))%")
                                 .macFanCaption()
                                 .foregroundStyle(pct > 80 ? Color.macFanCoral : Color.macFanPrimary)

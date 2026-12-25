@@ -237,8 +237,8 @@ struct SensorsView: View {
         }
         .padding(.horizontal, 10)
         .frame(width: width, height: 30)
-        .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.065), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.04), in: PixelRect(8))
+        .overlay { PixelRect(8).strokeBorder(Color.white.opacity(0.065), lineWidth: 1) }
     }
 
     private func categoryPicker(id: String) -> some View {
@@ -258,7 +258,7 @@ struct SensorsView: View {
                 .frame(height: 26)
                 .background {
                     if category == item {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        PixelRect(6)
                             .fill(Color.white.opacity(0.08))
                             .matchedGeometryEffect(id: "sensor-category-\(id)", in: categorySelection)
                     }
@@ -267,8 +267,8 @@ struct SensorsView: View {
         }
         .padding(2)
         .fixedSize(horizontal: true, vertical: false)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.025), in: PixelRect(8))
+        .overlay { PixelRect(8).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
     }
 
     private var sortMenu: some View {
@@ -315,8 +315,8 @@ struct SensorsView: View {
             SensorSummaryMetric(title: LocalizedCopy.text("Live sensors"), value: "\(sensors.count)", detail: LocalizedCopy.format("Updated %@", relativeFreshness))
         }
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
     }
 
     private var sensorGrid: some View {
@@ -474,10 +474,10 @@ private struct SensorTile: View {
                 }
             }
             .padding(12)
-            .background(isSelected ? Color.white.opacity(0.06) : Color.white.opacity(0.026), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(isSelected ? Color.white.opacity(0.06) : Color.white.opacity(0.026), in: PixelRect(12))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(isSelected ? tint.opacity(0.55) : Color.white.opacity(0.055), lineWidth: isSelected ? 1 : 0.5)
+                PixelRect(12)
+                    .strokeBorder(isSelected ? tint.opacity(0.55) : Color.white.opacity(0.055), lineWidth: isSelected ? 1 : 0.5)
             }
             .contentShape(Rectangle())
         }
@@ -605,7 +605,7 @@ private struct SensorFocusCard: View {
                 .transition(.opacity)
             }
         }
-        .macFanCard(padding: 15, radius: 14, flatten: false)
+        .macFanCard(padding: 15, radius: 14)
     }
 
     private func detailMetric(_ title: String, _ value: String) -> some View {
@@ -634,7 +634,7 @@ private struct SensorChartSeries: Identifiable, Equatable {
     let key: String
     let name: String
     let color: Color
-    let dash: [CGFloat]
+    let dash: PixelTrace.Dash?
     let isPrimary: Bool
     let points: [SensorTrailPoint]
     var id: String { key }
@@ -642,28 +642,26 @@ private struct SensorChartSeries: Identifiable, Equatable {
 
 private struct SensorSeriesSwatch: View {
     let color: Color
-    let dash: [CGFloat]
+    let dash: PixelTrace.Dash?
 
     var body: some View {
         Canvas { context, size in
-            var path = Path()
-            path.move(to: CGPoint(x: 0, y: size.height / 2))
-            path.addLine(to: CGPoint(x: size.width, y: size.height / 2))
-            context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: 1.7, lineCap: .round, dash: dash))
+            let ends = [CGPoint(x: 0, y: size.height / 2), CGPoint(x: size.width - 1, y: size.height / 2)]
+            context.fill(.pixelLine(ends, dash: dash), with: .color(color))
         }
         .frame(width: 14, height: 6)
         .accessibilityHidden(true)
     }
 }
 
-private func sensorSeriesStyle(for key: String, isPrimary: Bool) -> (color: Color, dash: [CGFloat]) {
+private func sensorSeriesStyle(for key: String, isPrimary: Bool) -> (color: Color, dash: PixelTrace.Dash?) {
     // FNV-1a is deterministic across launches (unlike Swift's randomized
     // Hashable seed), so a physical sensor keeps the same chart color.
     let hash = key.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
     let palette: [Color] = [.macFanBlue, .macFanVioletLight, .macFanCyan, .macFanIndigo, .macFanSky]
     let color = palette[Int(hash % UInt32(palette.count))]
-    guard !isPrimary else { return (color, []) }
-    let dashes: [[CGFloat]] = [[6, 4], [2, 3], [9, 3, 2, 3]]
+    guard !isPrimary else { return (color, nil) }
+    let dashes: [PixelTrace.Dash] = [.init(on: 3, off: 2), .init(on: 1, off: 1), .init(on: 5, off: 2)]
     return (color, dashes[Int((hash / UInt32(palette.count)) % UInt32(dashes.count))])
 }
 
@@ -744,8 +742,8 @@ private struct SensorComparisonChart: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Color.black.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.black.opacity(0.08), in: PixelRect(10))
+        .clipShape(PixelRect(10))
         .animation(MacFanMetrics.springFast, value: inspectedDate != nil)
         .focusable()
         .focusEffectDisabled()
@@ -821,30 +819,22 @@ private struct SensorLinesCanvas: View, Equatable {
             context.draw(Text(LocalizedCopy.text("Now")).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.maxX, y: plot.maxY + 17), anchor: .trailing)
 
             for item in data.series {
-                var path = Path()
+                var runs: [[CGPoint]] = []
                 var previous: SensorTrailPoint?
                 for point in item.points {
-                    let coordinate = CGPoint(x: x(point.timestamp), y: y(point.celsius))
                     if let previous, point.timestamp.timeIntervalSince(previous.timestamp) <= data.gapThreshold {
-                        path.addLine(to: coordinate)
+                        runs[runs.count - 1].append(CGPoint(x: x(point.timestamp), y: y(point.celsius)))
                     } else {
-                        path.move(to: coordinate)
+                        runs.append([CGPoint(x: x(point.timestamp), y: y(point.celsius))])
                     }
                     previous = point
                 }
-                context.stroke(
-                    path,
-                    with: .color(item.color.opacity(item.isPrimary ? 0.98 : 0.82)),
-                    style: StrokeStyle(
-                        lineWidth: item.isPrimary ? 2 : 1.4,
-                        lineCap: .round,
-                        lineJoin: .round,
-                        dash: item.dash
-                    )
-                )
+                for run in runs {
+                    context.fill(.pixelLine(run, dash: item.dash), with: .color(item.color.opacity(item.isPrimary ? 1 : 0.82)))
+                }
                 if let last = item.points.last {
                     let p = CGPoint(x: x(last.timestamp), y: y(last.celsius))
-                    context.fill(Path(ellipseIn: CGRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)), with: .color(item.color))
+                    context.fill(.pixelDot(at: p), with: .color(item.color))
                 }
             }
         }
@@ -868,7 +858,7 @@ private struct SensorCrosshairOverlay: View {
             for item in data.series {
                 guard let point = nearestPoint(to: date, in: item.points, tolerance: data.hoverTolerance) else { continue }
                 let yy = plot.maxY - CGFloat((point.celsius - data.minimumCelsius) / domain) * plot.height
-                context.fill(Path(ellipseIn: CGRect(x: xx - 3.5, y: yy - 3.5, width: 7, height: 7)), with: .color(item.color))
+                context.fill(.pixelDot(at: CGPoint(x: xx, y: yy), size: 8), with: .color(item.color))
             }
         }
         .allowsHitTesting(false)

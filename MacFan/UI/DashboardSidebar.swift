@@ -103,13 +103,13 @@ struct DashboardSidebar: View {
                             } label: {
                                 FanMeter(fan: fan, isSelected: selectedFanID == fan.id)
                                     .padding(MacFanMetrics.cardPaddingS)
-                                    .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
+                                    .background(Color.white.opacity(0.025), in: PixelRect(MacFanMetrics.radius))
                             }
                             .buttonStyle(.plain)
                             .contentShape(Rectangle())
                             .overlay {
-                                RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous)
-                                    .stroke(selectedFanID == fan.id ? Color.macFanAmber.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1)
+                                PixelRect(MacFanMetrics.radius)
+                                    .strokeBorder(selectedFanID == fan.id ? Color.macFanAmber.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1)
                             }
                             .accessibilityIdentifier("fan-select-\(fan.id)")
                             .accessibilityHint(LocalizedCopy.text("Select this fan for manual tuning"))
@@ -167,21 +167,19 @@ struct DashboardSidebar: View {
                             .foregroundStyle(selectedTab == tab ? Color.macFanPrimary : Color.macFanSecondary)
                         Spacer()
                         if selectedTab == tab {
-                            Circle()
-                                .fill(Color.macFanVioletLight)
-                                .frame(width: 5, height: 5)
+                            LiveDot(color: .macFanVioletLight)
                         }
                     }
                     .padding(.horizontal, 9)
                     .frame(height: 32)
                     .background {
                         if selectedTab == tab {
-                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            PixelRect(11)
                                 .fill(Color.macFanViolet.opacity(0.14))
                                 .matchedGeometryEffect(id: "sidebar-navigation-selection", in: navigationSelection)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                        .stroke(Color.macFanViolet.opacity(0.24), lineWidth: 0.75)
+                                    PixelRect(11)
+                                        .strokeBorder(Color.macFanViolet.opacity(0.24), lineWidth: 1)
                                 }
                         }
                     }
@@ -218,11 +216,10 @@ struct DashboardSidebar: View {
     private var identityRow: some View {
         HStack(spacing: 13) {
             ZStack {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(Color.macFanViolet)
-                Image(systemName: "fanblades.fill")
-                    .font(.system(size: 19, weight: .semibold, design: .default))  // SF Symbol exception - tuned size for icon
-                    .foregroundStyle(.white)
+                PixelRect(13)
+                    .fill(Color.macFanRaised)
+                PixelGlyph(rows: IslandSprites.salamander)
+                    .foregroundStyle(Color.macFanCoral)
             }
             .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 1) {
@@ -245,7 +242,6 @@ struct DashboardSidebar: View {
             }
         }
         .padding(.bottom, 2)
-        .background(GrainOverlay(opacity: 0.006, density: 140, dotSize: 0.38).clipShape(RoundedRectangle(cornerRadius: 8)), alignment: .topLeading)
     }
 
     private var statusCard: some View {
@@ -273,7 +269,7 @@ struct DashboardSidebar: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(Color.white.opacity(0.04), in: Capsule())
+                        .background(Color.white.opacity(0.04), in: PixelRect(4))
                 }
                 Spacer(minLength: 0)
                 if ready {
@@ -330,12 +326,10 @@ struct DashboardSidebar: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MacFanMetrics.cardPaddingS)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
+        .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radius))
         .overlay {
-            RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous)
-                .stroke(Color.white.opacity(0.065), lineWidth: 0.5)
-            GrainOverlay(opacity: MacFanMetrics.grainOpacity * 0.5, density: 110, dotSize: 0.42)
-                .clipShape(RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
+            PixelRect(MacFanMetrics.radius)
+                .strokeBorder(Color.white.opacity(0.065), lineWidth: 1)
         }
         .help([cap.whatItMeans, cap.whyMessage, cap.howToFix]
             .filter { !$0.isEmpty }
@@ -379,23 +373,17 @@ struct DashboardSidebar: View {
         .frame(minHeight: 34)
         .background(
             Color.macFanSurfaceHigh.opacity(0.6),
-            in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
+            in: PixelRect(MacFanMetrics.radiusS)
         )
         .overlay {
-            GrainOverlay(opacity: MacFanMetrics.grainOpacity * 0.55, density: 128, dotSize: 0.4)
-                .clipShape(RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
-                .stroke(Color.macFanStroke.opacity(0.32), lineWidth: 0.5)
+            PixelRect(MacFanMetrics.radiusS)
+                .strokeBorder(Color.macFanStroke.opacity(0.32), lineWidth: 1)
         }
         .help(LocalizedCopy.format("%d live sensors, %d fans, %@. Session uptime: %@", sensorCount, fanCount, fanActivity, uptimeText(ProcessInfo.processInfo.systemUptime)))
     }
 
     private var statusDivider: some View {
-        Circle()
-            .fill(Color.macFanMuted.opacity(0.55))
-            .frame(width: 2.5, height: 2.5)
+        Color.macFanMuted.frame(width: 2, height: 2)
     }
 
     /// Ultra-compact quick actions using micros. Icon-forward, high-signal, premium feel.
@@ -452,11 +440,11 @@ struct DashboardSidebar: View {
             .padding(.vertical, 3)
             .background(
                 isActive ? accent.opacity(0.18) : Color.white.opacity(disabled ? 0.02 : 0.045),
-                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                in: PixelRect(6)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .stroke(isActive ? accent.opacity(0.35) : Color.white.opacity(0.08), lineWidth: 0.5)
+                PixelRect(6)
+                    .strokeBorder(isActive ? accent.opacity(0.35) : Color.white.opacity(0.08), lineWidth: 1)
             }
             .frame(maxWidth: .infinity, minHeight: 28)
         }
@@ -499,7 +487,7 @@ struct DashboardSidebar: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(on ? tint : Color.macFanSecondary)
                     .frame(width: 34, height: 34)
-                    .background((on ? tint : Color.white).opacity(on ? 0.18 : 0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background((on ? tint : Color.white).opacity(on ? 0.18 : 0.05), in: PixelRect(10))
                     .macFanEngagePulse(isActive: on, accent: tint, cornerRadius: 10, maxScale: 1.6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LocalizedCopy.text("Keep my lap cool"))
@@ -512,13 +500,13 @@ struct DashboardSidebar: View {
                 }
                 Spacer(minLength: 8)
                 ZStack {
-                    Capsule().fill(on ? tint.opacity(0.9) : Color.white.opacity(0.12)).frame(width: 38, height: 22)
-                    Circle().fill(.white).frame(width: 17, height: 17).offset(x: on ? 8 : -8)
+                    PixelRect(4).fill(on ? tint : Color.white.opacity(0.12)).frame(width: 38, height: 22)
+                    PixelRect(4).fill(on ? Color.macFanCanvas : Color.macFanSecondary).frame(width: 14, height: 14).offset(x: on ? 8 : -8)
                 }
             }
             .padding(10)
-            .background(on ? tint.opacity(0.08) : Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? tint.opacity(0.30) : Color.white.opacity(0.06), lineWidth: on ? 1 : 0.5) }
+            .background(on ? tint.opacity(0.08) : Color.white.opacity(0.025), in: PixelRect(12))
+            .overlay { PixelRect(12).strokeBorder(on ? tint.opacity(0.30) : Color.white.opacity(0.06), lineWidth: on ? 1 : 0.5) }
         }
         .buttonStyle(MacFanPressableStyle(pressedScale: 0.985))
         .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.80), value: on)
@@ -527,6 +515,9 @@ struct DashboardSidebar: View {
     }
 
     private var comfortSubtitle: String {
+        if control.keepCoolWaitsForHeat {
+            return LocalizedCopy.format("Keep cool steps in at %@", settings.temperatureUnit.degreesWithUnit(SmartBoostPolicy.comfort.triggerCelsius))
+        }
         if control.keepCoolAtLaunch {
             return control.capability.canAttemptControl
                 ? LocalizedCopy.format("On · fans ramp at %@, hold 5 min", settings.temperatureUnit.degreesWithUnit(80))
@@ -547,8 +538,8 @@ struct DashboardSidebar: View {
                     .foregroundStyle(Color.macFanVioletLight)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(Color.macFanViolet.opacity(0.14), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Color.macFanViolet.opacity(0.26), lineWidth: 1) }
+                    .background(Color.macFanViolet.opacity(0.14), in: PixelRect(7))
+                    .overlay { PixelRect(7).strokeBorder(Color.macFanViolet.opacity(0.26), lineWidth: 1) }
             }
             HStack(spacing: 6) {
                 ForEach([SmartBoostPolicy.comfort, .balanced, .quiet], id: \.triggerCelsius) { preset in
@@ -561,8 +552,8 @@ struct DashboardSidebar: View {
                     .foregroundStyle(selected ? Color.macFanPrimary : Color.macFanSecondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 26)
-                    .background(selected ? Color.macFanBlue.opacity(0.18) : Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(selected ? Color.macFanBlue.opacity(0.32) : Color.white.opacity(0.06), lineWidth: selected ? 1 : 0.5) }
+                    .background(selected ? Color.macFanBlue.opacity(0.18) : Color.white.opacity(0.04), in: PixelRect(7))
+                    .overlay { PixelRect(7).strokeBorder(selected ? Color.macFanBlue.opacity(0.32) : Color.white.opacity(0.06), lineWidth: selected ? 1 : 0.5) }
                 }
             }
             .disabled(!control.capability.canAttemptControl)
@@ -581,8 +572,8 @@ struct DashboardSidebar: View {
         }
         .opacity(control.capability.canAttemptControl ? 1 : 0.55)
         .padding(MacFanMetrics.cardPaddingS)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 0.5) }
+        .background(Color.white.opacity(0.025), in: PixelRect(MacFanMetrics.radius))
+        .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
     }
 
     @ViewBuilder
@@ -598,8 +589,8 @@ struct DashboardSidebar: View {
                 expertControls
             }
             .padding(MacFanMetrics.cardPaddingS)
-            .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous).stroke(Color.macFanAmber.opacity(0.18), lineWidth: 0.75) }
+            .background(Color.white.opacity(0.025), in: PixelRect(MacFanMetrics.radius))
+            .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.macFanAmber.opacity(0.18), lineWidth: 1) }
         } else {
             Button { showExpertConfirmation = true } label: {
                 HStack(spacing: 9) {
@@ -611,10 +602,10 @@ struct DashboardSidebar: View {
                 .foregroundStyle(Color.macFanAmberLight)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(
-                    LinearGradient(colors: [.macFanAmber.opacity(0.115), .macFanAmber.opacity(0.035)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous)
+                    Color.macFanAmber.opacity(0.07),
+                    in: PixelRect(MacFanMetrics.radius)
                 )
-                .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous).stroke(Color.macFanAmber.opacity(0.26), lineWidth: 1) }
+                .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.macFanAmber.opacity(0.26), lineWidth: 1) }
             }
             .buttonStyle(MacFanPressableStyle())
         }
@@ -649,7 +640,7 @@ struct DashboardSidebar: View {
             }
             .buttonStyle(MacFanPressableStyle(pressedScale: 0.98))
             .foregroundStyle(Color.macFanCanvas)
-            .background(Color.macFanAmber, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(Color.macFanAmber, in: PixelRect(9))
             .accessibilityIdentifier("apply-manual-speeds")
         }
     }
@@ -675,8 +666,8 @@ struct DashboardSidebar: View {
                         .macFanCaption()
                         .foregroundStyle(selected ? Color.macFanPrimary : Color.macFanSecondary)
                         .frame(maxWidth: .infinity, minHeight: 28)
-                        .background(selected ? Color.macFanAmber.opacity(0.16) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                        .overlay { RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(selected ? Color.macFanAmber.opacity(0.42) : Color.white.opacity(0.07), lineWidth: selected ? 1 : 0.5) }
+                        .background(selected ? Color.macFanAmber.opacity(0.16) : Color.white.opacity(0.035), in: PixelRect(7))
+                        .overlay { PixelRect(7).strokeBorder(selected ? Color.macFanAmber.opacity(0.42) : Color.white.opacity(0.07), lineWidth: selected ? 1 : 0.5) }
                     }
                     .buttonStyle(MacFanPressableStyle(pressedScale: 0.96))
                     .accessibilityIdentifier("manual-fan-\(fan.id)")
@@ -722,7 +713,7 @@ struct DashboardSidebar: View {
             }
         }
         .padding(MacFanMetrics.cardPaddingS)
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
+        .background(Color.white.opacity(0.03), in: PixelRect(MacFanMetrics.radiusS))
     }
 
     private func setExpertTarget(fan: FanReading, fraction: Double) {
@@ -772,7 +763,7 @@ struct DashboardSidebar: View {
                 .foregroundStyle(Color.macFanMuted)
         }
         .padding(MacFanMetrics.spacingS)
-        .background(Color.white.opacity(0.03), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
+        .background(Color.white.opacity(0.03), in: PixelRect(MacFanMetrics.radiusS))
     }
 
     private func curveBinding(fan: FanReading, index: Int, keyPath: WritableKeyPath<FanCurvePoint, Double>) -> Binding<Double> {
@@ -808,14 +799,12 @@ struct SidebarModeButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: mode.uiIcon)
-                    .symbolEffect(.bounce, options: .nonRepeating, value: isActive && !reduceMotion)
-                    .font(.system(size: 14, weight: .semibold))  // SF Symbol exception - tuned size for icon
+                PixelGlyph(mode.pixelIcon)
                     .foregroundStyle(isActive ? accent : Color.macFanSecondary)
                     .frame(width: 34, height: 34)
                     .background(
                         isActive ? accent.opacity(0.20) : Color.white.opacity(0.05),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        in: PixelRect(10)
                     )
                     .macFanEngagePulse(isActive: isActive, accent: accent, cornerRadius: 10, maxScale: 1.12)
                 VStack(alignment: .leading, spacing: 1) {
@@ -833,18 +822,16 @@ struct SidebarModeButton: View {
                         .tint(accent)
                         .transition(.opacity)
                 } else if isActive {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 17, weight: .semibold))  // SF Symbol exception - tuned size for icon
+                    PixelGlyph(.check)
                         .foregroundStyle(accent)
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.35).combined(with: .opacity))
                 } else if !isEnabled {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 10, weight: .semibold))  // SF Symbol exception - tuned size for icon
+                    PixelGlyph(.lock, pixel: 1.5)
                         .foregroundStyle(Color.macFanMuted)
                         .frame(width: 18, height: 18)
                 } else {
-                    Circle()
-                        .stroke(Color.white.opacity(0.14), lineWidth: 1.5)
+                    PixelRect(4)
+                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 2)
                         .frame(width: 18, height: 18)
                         .transition(.opacity)
                 }
@@ -856,10 +843,10 @@ struct SidebarModeButton: View {
             .animation(reduceMotion ? nil : MacFanMetrics.springFast, value: isPending)
             .padding(.horizontal, 11)
             .padding(.vertical, 9)
-            .background(isActive ? Color.white.opacity(0.07) : Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(isActive ? Color.white.opacity(0.07) : Color.white.opacity(0.025), in: PixelRect(12))
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(isActive ? accent.opacity(0.28) : Color.white.opacity(0.055), lineWidth: isActive ? 1 : 0.5)
+                PixelRect(12)
+                    .strokeBorder(isActive ? accent.opacity(0.28) : Color.white.opacity(0.055), lineWidth: isActive ? 1 : 0.5)
             }
         }
         .buttonStyle(MacFanPressableStyle(pressedScale: 0.98))
@@ -883,7 +870,7 @@ struct ManualPresetButton: View {
             .foregroundStyle(Color.macFanAmberLight)
             .padding(.horizontal, 7)
             .padding(.vertical, 4)
-            .background(Color.macFanAmber.opacity(0.10), in: Capsule())
-            .overlay { Capsule().stroke(Color.macFanAmber.opacity(0.24), lineWidth: 1) }
+            .background(Color.macFanAmber.opacity(0.10), in: PixelRect(4))
+            .overlay { PixelRect(4).strokeBorder(Color.macFanAmber.opacity(0.24), lineWidth: 1) }
     }
 }

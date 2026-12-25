@@ -187,8 +187,8 @@ struct DashboardView: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .overlay { Capsule().stroke(Color.macFanStroke, lineWidth: 1) }
+                        .background(Color.macFanRaised, in: PixelRect(4))
+                        .overlay { PixelRect(4).strokeBorder(Color.macFanStroke, lineWidth: 1) }
                         .padding(.bottom, 18)
                         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
@@ -283,16 +283,16 @@ struct DashboardView: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // .drawingGroup removed temporarily to diagnose black screen; can be re-added for perf once stable.
+        .accessibilityIdentifier("dashboard-page")
     }
 
     @ViewBuilder
     private var activePage: some View {
         switch selectedTab {
         case .now:
-            // GLANCE ZONE — always visible, read top to bottom:
-            // health headline → live power → what changed → heat over time.
-            // NEW: Premium context strip for "hack the data" — specs + health + sensors count at a glance.
+            // Read top to bottom: the verdict, the live readings, what
+            // changed, then heat over time.
+            DashboardScene(usage: systemSession)
             OverviewContextStrip(
                 snapshot: thermal.snapshot,
                 usage: systemSession.usage,
@@ -334,8 +334,8 @@ struct DashboardView: View {
                         )
                     }
                     .padding(12)
-                    .background(Color.macFanSurface.opacity(0.6), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusL, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: MacFanMetrics.radiusL).stroke(Color.white.opacity(0.06), lineWidth: 0.5))
+                    .background(Color.macFanSurface.opacity(0.6), in: PixelRect(MacFanMetrics.radiusL))
+                    .overlay(PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
                     .transition(reduceMotion ? .identity : .opacity)
                 } else {
                     OverviewModules(isActive: thermal.isDashboardVisible, onSelectModule: { module in
@@ -427,8 +427,8 @@ struct DashboardView: View {
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanSecondary)
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
-                    .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous).stroke(Color.white.opacity(0.07), lineWidth: 1) }
+                    .background(Color.white.opacity(0.05), in: PixelRect(MacFanMetrics.radiusS))
+                    .overlay { PixelRect(MacFanMetrics.radiusS).strokeBorder(Color.white.opacity(0.07), lineWidth: 1) }
             }
             .buttonStyle(.plain)
             .macFanHoverLift(scale: 1.08)
@@ -473,7 +473,7 @@ struct DashboardView: View {
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                         .frame(width: 30, height: 30)
-                        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
+                        .background(Color.white.opacity(0.05), in: PixelRect(MacFanMetrics.radiusS))
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
@@ -497,7 +497,7 @@ struct DashboardView: View {
                             .padding(.vertical, 7)
                             .background {
                                 if thermal.selectedRange == range {
-                                    RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
+                                    PixelRect(MacFanMetrics.radiusS)
                                         .fill(Color.white.opacity(0.10))
                                         .matchedGeometryEffect(id: "range-pill", in: pillNamespace)
                                 }
@@ -506,8 +506,8 @@ struct DashboardView: View {
                     }
                 }
                 .padding(3)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: MacFanMetrics.radius, style: .continuous).stroke(Color.white.opacity(0.06), lineWidth: 1) }
+                .background(Color.white.opacity(0.04), in: PixelRect(MacFanMetrics.radius))
+                .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
                 // Scoped to this segmented control only: the pill glides on a
                 // spring while the chart trees still swap instantly outside
                 // this animation's subtree.
@@ -540,7 +540,7 @@ struct DashboardView: View {
                     .frame(height: 30)
                     .background {
                         if selectedTab == tab {
-                            RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
+                            PixelRect(MacFanMetrics.radiusS)
                                 .fill(Color.white.opacity(0.095))
                                 .matchedGeometryEffect(id: "dashboard-tab-\(showsTitles)", in: tabNamespace)
                         }
@@ -556,10 +556,10 @@ struct DashboardView: View {
             }
         }
         .padding(3)
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous))
+        .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radiusS))
         .overlay {
-            RoundedRectangle(cornerRadius: MacFanMetrics.radiusS, style: .continuous)
-                .stroke(Color.white.opacity(0.06), lineWidth: 0.5)
+            PixelRect(MacFanMetrics.radiusS)
+                .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
         }
         .animation(reduceMotion ? nil : MacFanMetrics.springSelection, value: selectedTab)
     }
@@ -638,7 +638,7 @@ private struct DashboardInspector: View {
                 .macFanHeadline()
                 .foregroundStyle(headerTint)
                 .frame(width: 34, height: 34)
-                .background(headerTint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(headerTint.opacity(0.12), in: PixelRect(10))
             VStack(alignment: .leading, spacing: 3) {
                 Text(headerTitle).macFanTitle2().foregroundStyle(Color.macFanPrimary)
                 Text(headerSubtitle).macFanCallout().foregroundStyle(Color.macFanSecondary)
@@ -649,7 +649,7 @@ private struct DashboardInspector: View {
                     .macFanCaption()
                     .foregroundStyle(Color.macFanSecondary)
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(Color.white.opacity(0.05), in: PixelRect(8))
             }
             .buttonStyle(MacFanPressableStyle(pressedScale: 0.97))
             .keyboardShortcut(.cancelAction)
@@ -666,10 +666,10 @@ private struct DashboardInspector: View {
                 InspectorMetric(label: LocalizedCopy.text("Maximum"), value: maximumTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: maximumTemperature.map { ThermalPalette.band(for: $0).color } ?? .macFanMuted)
             }
             if temperatures.count > 1 {
-                Sparkline(values: temperatures, color: ThermalPalette.band(for: temperatures.last).color, lineWidth: 1.8, minimumSpan: 5)
+                Sparkline(values: temperatures, color: ThermalPalette.band(for: temperatures.last).color, minimumSpan: 5)
                     .frame(height: 62)
                     .padding(12)
-                    .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.white.opacity(0.025), in: PixelRect(12))
             }
             Text(LocalizedCopy.text("The line uses CPU temperature. Long-range minimum and maximum preserve brief CPU excursions inside each rollup bucket."))
                 .macFanCallout()
@@ -768,8 +768,8 @@ private struct DashboardInspector: View {
             .foregroundStyle(Color.macFanPrimary)
             .padding(.horizontal, 13)
             .frame(height: 42)
-            .background(Color.macFanViolet.opacity(0.15), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Color.macFanViolet.opacity(0.32), lineWidth: 0.5) }
+            .background(Color.macFanViolet.opacity(0.15), in: PixelRect(11))
+            .overlay { PixelRect(11).strokeBorder(Color.macFanViolet.opacity(0.32), lineWidth: 1) }
         }
         .buttonStyle(MacFanPressableStyle())
     }
@@ -799,7 +799,7 @@ private struct DashboardInspector: View {
         case .cpu: "thermometer.medium"
         case .peak: "chart.line.uptrend.xyaxis"
         case .fans: "fanblades.fill"
-        case .mode: mode.uiIcon
+        case .mode: "fanblades"
         case .insight: insight?.icon ?? "sparkles"
         }
     }
@@ -818,6 +818,22 @@ private struct DashboardInspector: View {
             case .warning: return Color.macFanCoral
             }
         }
+    }
+}
+
+/// Its own view, so a new memory reading redraws the scene and not the page.
+private struct DashboardScene: View {
+    @ObservedObject var usage: SystemUsageViewModel
+    @EnvironmentObject private var thermal: ThermalLiveState
+
+    var body: some View {
+        IslandScene(memoryPercent: usage.usage?.memoryPercent, identifier: "dashboard", croppedSky: 44)
+            .clipShape(PixelRect(MacFanMetrics.radiusL))
+            .overlay {
+                PixelRect(MacFanMetrics.radiusL)
+                    .strokeBorder(PixelTheme(mood: thermal.mood).low, lineWidth: 2)
+                    .allowsHitTesting(false)
+            }
     }
 }
 
@@ -857,7 +873,7 @@ private struct InspectorMetric: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.white.opacity(0.025), in: PixelRect(10))
         .animation(.easeOut(duration: 0.18), value: value)
     }
 }
@@ -1027,7 +1043,7 @@ private struct BatteryWorkspace: View, Equatable {
                     .foregroundStyle(accent)
                     .padding(.horizontal, 8)
                     .frame(height: 23)
-                    .background(accent.opacity(0.12), in: Capsule())
+                    .background(accent.opacity(0.12), in: PixelRect(4))
                 Spacer()
                 LiveDot(color: accent)
                 Text(LocalizedCopy.text("Live · 5 sec")).macFanCaption().foregroundStyle(Color.macFanSecondary)
@@ -1047,23 +1063,11 @@ private struct BatteryWorkspace: View, Equatable {
             }
         }
         .padding(18)
-        .macFanCard(padding: 0, radius: 18, flatten: true)
-        .overlay(alignment: .top) {
-            LinearGradient(colors: [accent.opacity(0.11), .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: 84)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .allowsHitTesting(false)
-        }
+        .macFanCard(padding: 0, radius: 18)
     }
 
     private var batteryGraphic: some View {
-        BatteryLevelGraphic(
-            percent: battery.percent,
-            tint: accent,
-            isCharging: isCharging,
-            isActive: isActive,
-            reduceMotion: reduceMotion
-        )
+        BatteryLevelGraphic(percent: battery.percent, tint: accent)
         .frame(minWidth: 220, idealWidth: 290, maxWidth: 330, minHeight: 116, idealHeight: 130, maxHeight: 132)
         .accessibilityLabel(LocalizedCopy.format("Battery charge %d percent, %@", displayPercent, battery.flowState.title))
     }
@@ -1110,10 +1114,10 @@ private struct BatteryWorkspace: View, Equatable {
             }
             .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .padding(11)
-            .background(Color.white.opacity(detail == kind ? 0.055 : 0.025), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .background(Color.white.opacity(detail == kind ? 0.055 : 0.025), in: PixelRect(11))
             .overlay {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .stroke(detail == kind ? tint.opacity(0.35) : Color.white.opacity(0.05), lineWidth: 0.75)
+                PixelRect(11)
+                    .strokeBorder(detail == kind ? tint.opacity(0.35) : Color.white.opacity(0.05), lineWidth: 1)
             }
             .contentShape(Rectangle())
         }
@@ -1129,7 +1133,7 @@ private struct BatteryWorkspace: View, Equatable {
                 Image(systemName: selected.icon)
                     .macFanHeadline().foregroundStyle(accent)
                     .frame(width: 32, height: 32)
-                    .background(accent.opacity(0.11), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .background(accent.opacity(0.11), in: PixelRect(9))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(selected.title).macFanHeadline().foregroundStyle(Color.macFanPrimary)
                     Text(detailSubtitle(selected)).macFanCallout().foregroundStyle(Color.macFanSecondary)
@@ -1139,14 +1143,14 @@ private struct BatteryWorkspace: View, Equatable {
                     .buttonStyle(MacFanPressableStyle(pressedScale: 0.97))
                     .macFanSubhead().foregroundStyle(Color.macFanBlue)
                     .padding(.horizontal, 11).frame(height: 28)
-                    .background(Color.macFanBlue.opacity(0.10), in: Capsule())
+                    .background(Color.macFanBlue.opacity(0.10), in: PixelRect(4))
                     .keyboardShortcut(.cancelAction)
             }
             Divider().overlay(Color.white.opacity(0.06))
             detailContent(selected)
         }
         .padding(16)
-        .macFanCard(padding: 0, radius: 15, flatten: true)
+        .macFanCard(padding: 0, radius: 15)
         .accessibilityIdentifier("battery-detail-\(selected.rawValue)")
         .accessibilityFocused($accessibilityFocus, equals: .detail(selected))
     }
@@ -1292,70 +1296,20 @@ private struct BatteryWorkspace: View, Equatable {
 private struct BatteryLevelGraphic: View {
     let percent: Double
     let tint: Color
-    let isCharging: Bool
-    let isActive: Bool
-    let reduceMotion: Bool
-    @State private var displayedPercent: Double = 0
 
     var body: some View {
         HStack(spacing: 6) {
             GeometryReader { proxy in
-                let fraction = min(max(displayedPercent / 100, 0), 1)
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(Color.black.opacity(0.28))
-                    if fraction > 0 {
-                        RoundedRectangle(cornerRadius: 17, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: isCharging ? [.macFanCyan, .macFanMint] : [tint, .macFanVioletLight],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: max(8, (proxy.size.width - 8) * fraction), height: proxy.size.height - 8)
-                            .padding(4)
-                            .overlay {
-                                if isCharging && isActive && !reduceMotion {
-                                    BatteryChargingRibbon()
-                                        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-                                        .frame(width: max(8, (proxy.size.width - 8) * fraction), height: proxy.size.height - 8)
-                                        .padding(4)
-                                }
-                            }
-                    }
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(Color.white.opacity(0.20), lineWidth: 1)
-                }
+                PixelBar(fraction: percent / 100, tint: tint, height: proxy.size.height - 16)
+                    .padding(8)
+                    .background(Color.black.opacity(0.28), in: PixelRect(14))
+                    .overlay { PixelRect(14).strokeBorder(Color.macFanStroke, lineWidth: 2) }
             }
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
+            PixelRect(3)
                 .fill(Color.white.opacity(0.34))
                 .frame(width: 8, height: 36)
         }
         .padding(.vertical, 7)
-        .onAppear { displayedPercent = percent }
-        .onChange(of: percent) { _, next in
-            if reduceMotion { displayedPercent = next }
-            else { withAnimation(.easeOut(duration: 0.34)) { displayedPercent = next } }
-        }
-    }
-}
-
-private struct BatteryChargingRibbon: View {
-    @State private var travels = false
-
-    var body: some View {
-        GeometryReader { proxy in
-            LinearGradient(colors: [.clear, .white.opacity(0.34), .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: 52)
-                .offset(x: travels ? proxy.size.width + 20 : -72)
-                .onAppear {
-                    travels = false
-                    withAnimation(.linear(duration: 2.2).repeatForever(autoreverses: false)) { travels = true }
-                }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -1369,13 +1323,13 @@ private struct BatteryLevelTrail: View {
             let low = max(0, (values.min() ?? 0) - 1)
             let high = min(100, (values.max() ?? 100) + 1)
             let span = max(2, high - low)
-            var path = Path()
-            for (index, value) in values.enumerated() {
-                let x = size.width * CGFloat(index) / CGFloat(max(values.count - 1, 1))
-                let y = size.height * CGFloat(1 - (value - low) / span)
-                index == 0 ? path.move(to: CGPoint(x: x, y: y)) : path.addLine(to: CGPoint(x: x, y: y))
+            let points = values.enumerated().map { index, value in
+                CGPoint(
+                    x: (size.width - 2) * CGFloat(index) / CGFloat(values.count - 1),
+                    y: (size.height - 2) * CGFloat(1 - (value - low) / span)
+                )
             }
-            context.stroke(path, with: .color(tint), style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            context.fill(.pixelLine(points), with: .color(tint))
         }
         .accessibilityHidden(true)
     }
@@ -1425,13 +1379,13 @@ private struct BatterySessionChart: View {
             let high = min(100, maximumPercent + 1)
             let span = max(2, high - low)
             let chargeHeight = size.height * 0.68
-            var line = Path()
-            for (index, point) in points.enumerated() {
-                let x = size.width * CGFloat(point.timestamp.timeIntervalSince(first.timestamp) / elapsed)
-                let y = chargeHeight * CGFloat(1 - (point.percent - low) / span)
-                index == 0 ? line.move(to: CGPoint(x: x, y: y)) : line.addLine(to: CGPoint(x: x, y: y))
+            let line = points.map { point in
+                CGPoint(
+                    x: size.width * CGFloat(point.timestamp.timeIntervalSince(first.timestamp) / elapsed),
+                    y: chargeHeight * CGFloat(1 - (point.percent - low) / span)
+                )
             }
-            context.stroke(line, with: .color(tint), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            context.fill(.pixelLine(line), with: .color(tint))
             let baseline = size.height * 0.84
             var axis = Path(); axis.move(to: CGPoint(x: 0, y: baseline)); axis.addLine(to: CGPoint(x: size.width, y: baseline))
             context.stroke(axis, with: .color(.white.opacity(0.09)), lineWidth: 0.5)
@@ -1441,7 +1395,7 @@ private struct BatterySessionChart: View {
                 let x = size.width * CGFloat(point.timestamp.timeIntervalSince(first.timestamp) / elapsed)
                 let height = CGFloat(min(abs(watts) / maxPower, 1)) * size.height * 0.13
                 let rect = CGRect(x: x - 1, y: watts >= 0 ? baseline - height : baseline, width: 2, height: height)
-                context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(watts >= 0 ? .macFanMint : .macFanVioletLight))
+                context.fill(Path(rect), with: .color(watts >= 0 ? .macFanMint : .macFanVioletLight))
             }
         }
         .overlay(alignment: .topLeading) {

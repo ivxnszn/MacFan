@@ -36,12 +36,17 @@ struct CoderDiagnosticsView: View {
                     Text(LocalizedCopy.text("No process energy samples yet.")).macFanCallout().foregroundStyle(Color.macFanSecondary)
                 } else {
                     ForEach(groups.prefix(8)) { group in
-                        HStack {
-                            Text(group.project).macFanSubhead().foregroundStyle(Color.macFanPrimary)
-                            Spacer()
-                            Text(energyText(group))
-                                .macFanCaption()
-                                .foregroundStyle(Color.macFanSecondary)
+                        HStack(spacing: 10) {
+                            Text(group.project).macFanSubhead().foregroundStyle(Color.macFanPrimary).lineLimit(1)
+                            Text(processText(group)).macFanCaption().foregroundStyle(Color.macFanMuted).lineLimit(1)
+                            Spacer(minLength: 8)
+                            PixelBar(fraction: (group.watts ?? 0) / max(groups.compactMap(\.watts).max() ?? 1, 0.1), tint: .macFanCyan)
+                                .frame(width: 120)
+                            Text(group.watts.map { LocalizedCopy.format("%.1f W", $0) } ?? "—")
+                                .macFanSubhead()
+                                .monospacedDigit()
+                                .foregroundStyle(Color.macFanPrimary)
+                                .frame(width: 58, alignment: .trailing)
                         }
                         .accessibilityIdentifier("coder-project-\(group.project)")
                     }
@@ -58,18 +63,20 @@ struct CoderDiagnosticsView: View {
                 } else {
                     ForEach(ports.prefix(12)) { port in
                         HStack {
-                            Text("\(port.port)").macFanNumber(13, weight: .semibold).foregroundStyle(Color.macFanPrimary)
+                            Text(verbatim: "\(port.port)").macFanNumber(13, weight: .semibold).foregroundStyle(Color.macFanPrimary)
                             Text(port.processName).macFanCallout().foregroundStyle(Color.macFanSecondary)
                             if let project = port.project {
                                 Text(project).macFanCaption().foregroundStyle(Color.macFanMuted)
                             }
                             Spacer()
-                            Button(LocalizedCopy.text("Open")) { open(port) }
-                                .accessibilityIdentifier("coder-port-open-\(port.port)")
-                                .accessibilityLabel(LocalizedCopy.format("Open port %d in the browser", port.port))
+                            if port.opensInBrowser {
+                                Button(LocalizedCopy.text("Open")) { open(port) }
+                                    .accessibilityIdentifier("coder-port-open-\(port.port)")
+                                    .accessibilityLabel(LocalizedCopy.format("Open port %@ in the browser", String(port.port)))
+                            }
                             Button(LocalizedCopy.text("Stop")) { pendingPort = port }
                                 .accessibilityIdentifier("coder-port-stop-\(port.port)")
-                                .accessibilityLabel(LocalizedCopy.format("Stop %@ on port %d", port.processName, port.port))
+                                .accessibilityLabel(LocalizedCopy.format("Stop %@ on port %@", port.processName, String(port.port)))
                         }
                     }
                 }
@@ -116,12 +123,10 @@ struct CoderDiagnosticsView: View {
         .macFanCard(padding: 12, radius: 12)
     }
 
-    private func energyText(_ group: ProjectEnergyGroup) -> String {
-        let joules = Double(group.energyNanojoules) / 1_000_000_000
-        if group.unmeasuredCount > 0 {
-            return LocalizedCopy.format("%.2f J · %d unmeasured", joules, group.unmeasuredCount)
-        }
-        return LocalizedCopy.format("%.2f J · %d processes", joules, group.processCount)
+    private func processText(_ group: ProjectEnergyGroup) -> String {
+        var parts = [LocalizedCopy.format("%@ · %d processes", group.topProcess, group.processCount)]
+        if group.unmeasuredCount > 0 { parts.append(LocalizedCopy.format("%d not measured", group.unmeasuredCount)) }
+        return parts.joined(separator: " · ")
     }
 
     private func buildLine(_ build: BuildReplay) -> String {
@@ -131,7 +136,7 @@ struct CoderDiagnosticsView: View {
     }
 
     private func open(_ port: ListeningPort) {
-        guard let url = URL(string: "http://127.0.0.1:\(port.port)") else { return }
+        guard let url = URL(string: "http://localhost:\(port.port)") else { return }
         NSWorkspace.shared.open(url)
     }
 }
