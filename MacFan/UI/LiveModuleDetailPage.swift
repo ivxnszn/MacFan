@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// Premium dedicated "page" experience for a live sensor/module.
-/// Opened from OverviewModules grid (new page, not sidebar/inspector).
-/// Features perfect UI/UX, novel Canvas charts, extra depth, micro-interactions.
-/// Lightweight, Equatable where possible, reuses DesignSystem + existing patterns.
+/// One metric in depth: its live value, its statistics and its trend against
+/// temperature.
 struct LiveModuleDetailPage: View, Equatable {
     let module: SensorModule
     let snapshot: ThermalSnapshot
@@ -58,22 +56,16 @@ struct LiveModuleDetailPage: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
-            // Premium page header — feels like entering dedicated instrument page
             detailHeader
 
-            // Hero + context (glance that sings)
             heroStrip
 
-            // Session + context stats (tappable for reveal)
             statsGrid
 
-            // Main novel chart experience
             primaryChartSection
 
-            // Module-specific extra depth
             extraContextSection
 
-            // Action footer
             actionFooter
         }
         .padding(.vertical, 4)
@@ -413,7 +405,7 @@ private struct SessionStat: Equatable {
     var timestamp: Date? = nil
 }
 
-// MARK: - Novel lightweight Canvas trend for detail pages (grain + context)
+// MARK: - Trend
 
 struct ModuleTrendCanvas: View, Equatable {
     let module: SensorModule
@@ -428,7 +420,6 @@ struct ModuleTrendCanvas: View, Equatable {
             let margin: CGFloat = 14
             let plot = CGRect(x: margin, y: margin + 8, width: size.width - margin * 2, height: size.height - margin * 2 - 26)
 
-            // Light non-glow grid
             let gridColor = Color.white.opacity(0.055)
             for i in 0...4 {
                 let y = plot.minY + plot.height * CGFloat(i) / 4.0
@@ -488,7 +479,6 @@ struct ModuleTrendCanvas: View, Equatable {
             context.fill(.pixelLine(points), with: .color(isRealSeries ? primaryColor : Color.macFanSky.opacity(0.5)))
             if let last = points.last { context.fill(.pixelDot(at: last), with: .color(.macFanVioletLight)) }
 
-            // Simple y labels (left side, lightweight)
             let labelFont = Font.macFanChartTick
             let labels = [minV, (minV + maxV)/2, maxV]
             for lv in labels {

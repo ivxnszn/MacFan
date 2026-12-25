@@ -281,7 +281,7 @@ enum InsightsEngine {
         return min(max(next.timeIntervalSince(sample.timestamp), 0), dwellCap)
     }
 
-    // MARK: - Data hacking helpers for premium recaps (past agent ideas: band durations, response lag, coverage-weighted stats)
+    // MARK: - Recap figures
     /// Coverage-weighted average temperature from recorded samples. Uses display CPU temp.
     static func averageTemperature(history: [TelemetrySample]) -> Double? {
         var weightedSum: Double = 0
@@ -320,7 +320,7 @@ enum InsightsEngine {
     }
 
     /// Simple response correlation score derived from observed fan matches vs heat episodes.
-    /// Returns label + severity hint for UI to map to color. Reuses existing fanResponseMatch logic (data hacking for recap).
+    /// A label and a severity the interface maps to a colour.
     static func responseCorrelationLabel(history: [TelemetrySample], hardwareMaximumRPM: Double?) -> (label: String, severity: Insight.Severity, detail: String) {
         guard let maxRPM = hardwareMaximumRPM, maxRPM > 0 else {
             return (LocalizedCopy.text("No fan data"), .info, LocalizedCopy.text("Fan telemetry unavailable for correlation"))
@@ -347,7 +347,6 @@ enum InsightsEngine {
         return label == LocalizedCopy.text("Delayed response") || label == LocalizedCopy.text("Limited response")
     }
 
-    // MARK: - Additional lightweight helpers for richer premium recaps (swing, stability, actionable context)
 
     /// Observed temperature swing (max - min display CPU) across the history window. Uses extrema when present.
     static func temperatureSwing(history: [TelemetrySample]) -> Double? {

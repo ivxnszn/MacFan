@@ -34,7 +34,6 @@ enum MacFanMetrics {
     static let hoverScale: CGFloat = 1.003
     static let hoverBrightness: Double = 0.012
 
-    // Consistent inner paddings for premium cards (Apple-like generous but precise)
     static let cardPadding: CGFloat = 16
     static let cardPaddingS: CGFloat = 12
     static let cardPaddingL: CGFloat = 20
@@ -102,8 +101,6 @@ extension Font {
     static let macFanInspection = Font.system(size: 11, weight: .medium, design: .default)
 }
 
-// Typography view modifiers for consistency — all dashboard text should use these
-// for a uniform premium SF Pro (system) feel with proper weights, tracking, and digit handling.
 extension View {
     func macFanLargeTitle() -> some View { font(.macFanLargeTitle) }
     func macFanTitle1() -> some View { font(.macFanTitle1) }
@@ -137,7 +134,7 @@ extension View {
         macFanNumber(size, weight: weight)
     }
 
-    /// Applies the lightweight, 144Hz-friendly numeric digit morph for smooth live value changes.
+    /// Rolls the digits of a live value when it changes.
     /// Use on any Text showing updating temperatures, RPMs, %, loads, battery, etc.
     /// Pair with .animation(.easeOut(duration: 0.22), value: rawValue) on an ancestor for best results.
     /// Avoid on static or Canvas-drawn numbers.
@@ -159,7 +156,7 @@ extension View {
             .kerning(-0.05)
     }
 
-    /// Premium inspection / HUD pill used on chart scrubs. Feels special when it appears.
+    /// The value that follows the pointer on a chart.
     func macFanInspectionPill() -> some View {
         self
             .font(.macFanChartValue)
@@ -510,12 +507,9 @@ struct Sparkline: View {
     }
 }
 
-// MARK: - Premium recap components (for ThermalBriefCard, Overview summaries, and consistent glance UIs)
-// Reusable, scannable, use DesignSystem typography/metrics/colors. Lightweight. Actionable context.
+// MARK: - Recap components
 
-/// Compact, premium metric tile for key stats in recap headers and glance rows.
-/// Compact metric used by recap and overview statlets. Icon optional for visual weight.
-/// Always monospaced digits on value. Supports sublabel for context (e.g. "of range").
+/// A figure with its label, and an optional line of context below it.
 struct RecapMetric: View {
     let label: String
     let value: String
@@ -549,8 +543,7 @@ struct RecapMetric: View {
     }
 }
 
-/// Lightweight Canvas mini-gauge for % based glance values (e.g. cool ratio, effort, coverage).
-/// Rounded pill fill, premium subtle gradient + inner stroke. 144Hz friendly, no heavy views.
+/// A percentage as a pixel bar, with an optional label above it.
 struct MiniPercentGauge: View {
     let fraction: Double   // 0...1
     let tint: Color

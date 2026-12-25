@@ -1,11 +1,7 @@
 import SwiftUI
 
-/// Revamped premium recap-focused Insights (ThermalBriefCard + supporting summaries).
-/// Purposeful: key stats (exposure, episodes, swing, cool ratio), dual mini-viz (temp+fan effort),
-/// actionable recommendations, beautiful Canvas + DesignSystem components (RecapMetric, MiniPercentGauge).
-/// Uses full MacFanMetrics, macFanCard, grain, consistent glance hierarchy. Aligns with premium
-/// requirements (lightweight, 144Hz Canvas, data-hacked from InsightsEngine, not clunky).
-/// Complements revamped Overview recaps (ThermalSummaryCard etc).
+/// What the last 24 recorded hours say: a recap, then the findings with the
+/// sample that supports each one.
 struct InsightsView: View {
     @EnvironmentObject private var session: AppSession
     @EnvironmentObject private var thermal: ThermalLiveState
@@ -137,7 +133,6 @@ private struct ThermalBriefCard: View {
     let unit: TemperatureUnit
     let hardwareMaximumRPM: Double?
 
-    // Derived metrics (lightweight; recomputed on 30s refresh cycle). Richer set for purposeful recap value.
     private var peak: Double? { history.compactMap(\.displayMaximumTemperatureCelsius).max() }
     private var minTemp: Double? { history.compactMap(\.displayMinimumTemperatureCelsius).min() }
     private var currentBand: ThermalBand { ThermalPalette.band(for: currentTemperature) }
@@ -196,7 +191,6 @@ private struct ThermalBriefCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // Premium scannable header — purposeful title + metrics at a glance
             HStack(alignment: .firstTextBaseline, spacing: MacFanMetrics.spacingS) {
                 Label(LocalizedCopy.text("Thermal recap"), systemImage: "sparkles")
                     .accessibilityIdentifier("history-recap-title")
@@ -218,9 +212,7 @@ private struct ThermalBriefCard: View {
                 }
             }
 
-            // Hero glance: NOW (hero), PEAK, AVG + swing, inline dual mini trend viz
             HStack(alignment: .top, spacing: MacFanMetrics.spacingL) {
-                // Current — largest, purposeful
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LocalizedCopy.text("NOW")).macFanSectionLabel()
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
@@ -237,7 +229,6 @@ private struct ThermalBriefCard: View {
                     }
                 }
 
-                // Peak + context
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LocalizedCopy.text("PEAK")).macFanSectionLabel()
                     HStack(alignment: .lastTextBaseline, spacing: 5) {
@@ -253,7 +244,6 @@ private struct ThermalBriefCard: View {
                     }
                 }
 
-                // Avg + stability swing (new key stat for purposeful monitoring)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LocalizedCopy.text("AVG")).macFanSectionLabel()
                     HStack(alignment: .lastTextBaseline, spacing: 5) {
@@ -271,7 +261,7 @@ private struct ThermalBriefCard: View {
 
                 Spacer(minLength: 4)
 
-                // Dual mini trend vizs (temp + normalized fan effort). Purposeful: see thermal vs cooling behavior at a glance.
+                // Temperature over fan effort, so a slow response is visible.
                 if !recentValues.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(LocalizedCopy.text("TREND")).macFanSectionLabel()
@@ -289,7 +279,6 @@ private struct ThermalBriefCard: View {
                     }
                 }
 
-                // Response — now using new RecapMetric style + badge
                 let corr = responseInfo
                 let corrTint = corr.severity == .warning ? Color.macFanCoral : (corr.severity == .notice ? Color.macFanAmber : Color.macFanSky)
                 VStack(alignment: .trailing, spacing: 2) {
@@ -306,8 +295,6 @@ private struct ThermalBriefCard: View {
                 }
             }
 
-            // Key stats row — using DesignSystem RecapMetric for clean, consistent, not clunky presentation.
-            // Added purposeful stats: exposure, episodes, cool % (actionable health).
             HStack(spacing: MacFanMetrics.spacing) {
                 RecapMetric(
                     label: LocalizedCopy.text("RECORDED"),
@@ -337,7 +324,6 @@ private struct ThermalBriefCard: View {
 
                 Spacer(minLength: 8)
 
-                // Enhanced visual: Band distribution + % gauge side-by-side (mini chart value)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LocalizedCopy.text("DISTRIBUTION")).macFanSectionLabel()
                     HStack(spacing: 8) {
@@ -349,7 +335,6 @@ private struct ThermalBriefCard: View {
                 }
             }
 
-            // Actionable info row — the purposeful heart of the revamp. Adds real value beyond raw stats.
             if let rec = recommendation {
                 HStack(spacing: 8) {
                     Image(systemName: rec.icon)

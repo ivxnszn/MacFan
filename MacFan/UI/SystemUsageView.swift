@@ -189,12 +189,9 @@ struct SystemUsageView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             statusHeader
-            // Hardware specs teaser (clean + scannable). Friendly name + chip details hero; raw model ID hidden (was meaningless e.g. "Mac15,6").
-            // Cached fetch + pure DesignSystem. No pills. Tap for more (future sheet).
             SpecsTeaserCard()
                 .equatable()
 
-            // CPU all-in-one per-core grid: glance + tap detail.
             CPUCoresGrid(perCore: viewModel.usage?.perCorePercent ?? [])
                 .equatable()
 
@@ -344,7 +341,7 @@ struct SystemUsageView: View {
                     Text(LocalizedCopy.text("Technical details"))
                         .macFanSubhead()
                         .foregroundStyle(Color.macFanPrimary)
-                    Text(LocalizedCopy.text("per-core load, swap and exact counters"))
+                    Text(LocalizedCopy.text("swap, load and exact counters"))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanMuted)
                     Spacer()
@@ -358,8 +355,6 @@ struct SystemUsageView: View {
             .buttonStyle(MacFanPressableStyle())
 
             if showsTechnicalDetails, let usage {
-                Divider().overlay(Color.white.opacity(0.05))
-                PerCoreLoadView(values: usage.perCorePercent)
                 Divider().overlay(Color.white.opacity(0.05))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 12)], alignment: .leading, spacing: 10) {
                     technicalMetric(LocalizedCopy.text("Load average"), String(format: "%.2f", usage.loadAverage))
@@ -557,17 +552,12 @@ private struct SecondarySystemCard: View {
     }
 }
 
-/// Beautiful rich battery card for System tab (or battery module). Detailed power-focused.
-/// Especially shows charging power in Watts (W) calculated |current| × voltage from IOPS or SMC/AppleSmartBattery.
-/// Smooth numeric transitions (.contentTransition + custom) for 144 Hz friendly smooth numbers. Lightweight (no per-frame).
-/// Includes % bar, prominent W, mA/V details, health, cycles, adapter, temp, remaining.
+/// The battery at a glance. Its full workspace sits further down the page.
 private struct SystemBatteryLink: View {
     let percent: Double?
     let flowState: BatteryFlowState
     let signedWatts: Double?
     let health: Double?
-    // Battery detail already sits below this card on Machine, so the card
-    // reports the reading instead of promising a separate workspace.
 
     private var tint: Color {
         switch flowState {
@@ -622,38 +612,6 @@ private struct SystemBatteryLink: View {
         .overlay { PixelRect(13).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(LocalizedCopy.format("Battery, %@", flowText))
-    }
-}
-
-private struct PerCoreLoadView: View {
-    let values: [Double]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                Text(LocalizedCopy.text("Per-core load")).macFanSubhead().foregroundStyle(Color.macFanPrimary)
-                Spacer()
-                Text(LocalizedCopy.format("%d detected cores", values.count)).macFanChartTick().foregroundStyle(Color.macFanMuted)
-            }
-            HStack(alignment: .bottom, spacing: 7) {
-                ForEach(Array(values.enumerated()), id: \.offset) { index, percent in
-                    VStack(spacing: 4) {
-                        GeometryReader { proxy in
-                            ZStack(alignment: .bottom) {
-                                PixelRect(3).fill(Color.white.opacity(0.055))
-                                if percent > 0 {
-                                    PixelRect(3).fill(Color.macFanBlue.opacity(0.9)).frame(height: proxy.size.height * min(percent / 100, 1))
-                                }
-                            }
-                        }
-                        .frame(height: 54)
-                        Text("\(index)").macFanChartTick().foregroundStyle(Color.macFanMuted)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(LocalizedCopy.format("Core %d, %d percent", index, Int(percent.rounded())))
-                }
-            }
-        }
     }
 }
 
@@ -862,8 +820,6 @@ struct SpecsTeaserCard: View, Equatable {
 
     var body: some View {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacingS) {
-                // Header — small and calm. Raw "Mac15,6"-style IDs are meaningless to users;
-                // friendly name + chip details are the hero. Raw kept only in full report.
                 HStack(spacing: 8) {
                     Image(systemName: "applelogo")
                         .font(.system(size: 14, weight: .medium))
@@ -874,18 +830,12 @@ struct SpecsTeaserCard: View, Equatable {
                     Spacer()
                 }
 
-                // Prominent friendly name (beautiful + useful, e.g. "MacBook Pro 14\" M3 Pro 2023").
-                // Replaces meaningless model ID and avoids any GPU mislabel.
                 Text(specs.name)
                     .macFanTitle2()
                     .foregroundStyle(Color.macFanPrimary)
                     .lineLimit(1)
 
-                // Clean, scannable facts row. Professional, icon-led, no clunky pills.
-                // Uses DesignSystem tokens + P/E breakdown + GPU cores + improved cache (from perflevels).
-                // Max freq omitted when unavailable/unreliable (common on Apple silicon).
                 HStack(spacing: 14) {
-                    // CPU: prefer human P+E split (e.g. "5P + 6E") over raw P/L
                     HStack(spacing: 4) {
                         Image(systemName: "cpu")
                             .macFanCaption()
@@ -928,7 +878,7 @@ struct SpecsTeaserCard: View, Equatable {
                                 .foregroundStyle(Color.macFanPrimary)
                         }
                     }
-                    if let cacheMB = specs.l2CacheMB ?? specs.l3CacheMB, cacheMB > 0 {
+                    if let cacheMB = specs.l2CacheMB, cacheMB > 0 {
                         HStack(spacing: 4) {
                             Image(systemName: "square.stack.3d.up")
                                 .macFanCaption()

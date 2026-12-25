@@ -577,22 +577,6 @@
         }
       }
     },
-    "%d detected cores": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d detected cores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d cœurs détectés"
-          }
-        }
-      }
-    },
     "%d fan samples. Peak actual fan speed %@.": {
       "localizations": {
         "en": {
@@ -1069,22 +1053,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "49 °C"
-          }
-        }
-      }
-    },
-    "5P + 6E": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5P + 6E"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "5P + 6E"
           }
         }
       }
@@ -3325,22 +3293,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copier"
-          }
-        }
-      }
-    },
-    "Core %d, %d percent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Core %d, %d percent"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cœur %d, %d pour cent"
           }
         }
       }
@@ -7821,22 +7773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pics, exposition et réponse du refroidissement"
-          }
-        }
-      }
-    },
-    "Per-core load": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Per-core load"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Charge par cœur"
           }
         }
       }
@@ -12561,22 +12497,6 @@
         }
       }
     },
-    "of range": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "of range"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "de la plage"
-          }
-        }
-      }
-    },
     "out of the battery": {
       "localizations": {
         "en": {
@@ -12609,22 +12529,6 @@
         }
       }
     },
-    "per-core load, swap and exact counters": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "per-core load, swap and exact counters"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "charge par cœur, swap et compteurs exacts"
-          }
-        }
-      }
-    },
     "scrub for concurrent context": {
       "localizations": {
         "en": {
@@ -12653,6 +12557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "arrêté ou en montée, maximum communiqué %d tr/min"
+          }
+        }
+      }
+    },
+    "swap, load and exact counters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "swap, load and exact counters"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "swap, charge et compteurs exacts"
           }
         }
       }

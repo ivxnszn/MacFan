@@ -67,7 +67,7 @@ struct SystemUsage: Sendable, Equatable {
     }
 }
 
-/// Basic hardware specs for "hacking the data" - scannable, tappable for more.
+/// What this Mac is made of.
 struct MacSpecs: Equatable {
     let model: String          // raw identifier e.g. "Mac15,6" (for tech details only; hidden from primary UI)
     let name: String           // friendly marketing name e.g. "MacBook Pro 14\" M3 Pro 2023"
@@ -125,7 +125,7 @@ func fetchMacSpecs() -> MacSpecs {
     sysctlbyname("hw.l2cachesize", &l2, &len, nil, 0)
     sysctlbyname("hw.l3cachesize", &l3, &len, nil, 0)
 
-    // Apple silicon perf levels for accurate P/E breakdown + better cache (lightweight sysctl)
+    // Performance levels give the P/E core split.
     var pCores: Int32 = 0
     var eCores: Int32 = 0
     var pL2: Int64 = 0
@@ -169,7 +169,6 @@ func fetchMacSpecs() -> MacSpecs {
     }
 
     // Fix GPU label: never expose SoC/CPU name (e.g. "Apple M3 Pro") as GPU.
-    // For Apple Silicon use "N-core GPU" (beautiful + useful). Fallback generic.
     if let g = gpuStr, g.trimmingCharacters(in: .whitespacesAndNewlines) == cpuStr.trimmingCharacters(in: .whitespacesAndNewlines) || g.hasPrefix("Apple ") {
         if let gc = gpuCoreCount, gc > 0 {
             gpuStr = "\(gc)-core GPU"
@@ -212,7 +211,6 @@ func fetchMacSpecs() -> MacSpecs {
 /// Battery/power sampling: 5s interval for responsive Watts (especially charging power
 /// computed from IOPS current × SMC/AppleSmartBattery voltage). Still very lightweight
 /// (IOReg + IOPS are cheap); full health/cycles change slowly but we refresh together.
-/// 144 Hz friendly: numeric transitions + bucketed publishes keep UI smooth/light.
 
 actor SystemUsageSampler {
     private var previousTicks: [[UInt32]] = []

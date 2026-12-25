@@ -381,7 +381,6 @@ struct InlineOverviewInsights: View {
             ) { if let sample = history.last { onSelect(sample) } }
         }
 
-        // Data-hacked correlation recap (reused from revamped brief; scannable + actionable)
         let corr = InsightsEngine.responseCorrelationLabel(history: history, hardwareMaximumRPM: hardwareMaximumRPM)
         let corrTint: Color = corr.severity == .warning ? .macFanCoral : (corr.severity == .notice ? .macFanAmber : .macFanSky)
         OverviewInsightChip(
@@ -440,12 +439,10 @@ struct SupportingAnalyticsRow: View, Equatable {
                 .foregroundStyle(Color.macFanPrimary)
 
             HStack(spacing: MacFanMetrics.spacing) {
-                // Thermal band distribution (more chart)
                 AnalyticsCard(title: LocalizedCopy.text("Thermal bands"), content: {
                     BandDistributionView(history: history, range: range)
                 })
 
-                // Mode breakdown (more chart)
                 AnalyticsCard(title: LocalizedCopy.text("Control modes"), content: {
                     ModeBreakdownView(history: history, range: range)
                 })
@@ -611,9 +608,7 @@ private func recordedHistoryDurations<Key: Hashable>(
     return result
 }
 
-// MARK: - New premium context strip for Overview (specs + health + sensor count)
-// Beautifully arranged hardware identity + health. Uses friendly Mac name (no raw model IDs like "Mac15,6").
-// Scannable capsules + statlets (P/E cores, GPU cores, proper GHz). Uses DesignSystem. Consistent with SpecsTeaserCard.
+// MARK: - Hardware strip
 struct OverviewContextStrip: View, Equatable {
     let snapshot: ThermalSnapshot
     let usage: SystemUsage?
@@ -636,7 +631,6 @@ struct OverviewContextStrip: View, Equatable {
                 .padding(.vertical, 6)
                 .background(Color.macFanSurface, in: PixelRect(4))
 
-                // Clean statlets (beautiful arrangement). Uses P/E + GPU cores when available.
                 // GHz formatting fixed; max freq omitted when unavailable (Apple silicon).
                 HStack(spacing: 10) {
                     let cLabel: String = (specs.cpuPCores > 0 && specs.cpuECores > 0)

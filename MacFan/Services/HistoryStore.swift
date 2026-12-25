@@ -620,7 +620,9 @@ actor HistoryStore {
 
     /// All range queries produce the same 26-column layout consumed by
     /// `decodeSamples`: hottest and CPU extrema, averages, RPM extrema, latest
-    /// state, then additive coverage/mode/thermal-band durations.
+    /// state, then additive coverage/mode/thermal-band durations. The latest
+    /// row is found below the end of the bucket through the primary key, which
+    /// is never empty here and avoids reading the whole table once per bucket.
     private func rawQuery(bucket: Int) -> String {
         """
             SELECT CAST(observed.timestamp / \(bucket) AS INTEGER) * \(bucket) AS timestamp,
@@ -630,10 +632,10 @@ actor HistoryStore {
                    AVG(COALESCE(observed.firmware_target_rpm, observed.requested_rpm)),
                    AVG(observed.macfan_target_rpm),
                    (SELECT latest.mode FROM samples latest
-                     WHERE CAST(latest.timestamp / \(bucket) AS INTEGER) = CAST(observed.timestamp / \(bucket) AS INTEGER)
+                     WHERE latest.timestamp < (CAST(observed.timestamp / \(bucket) AS INTEGER) + 1) * \(bucket)
                      ORDER BY latest.timestamp DESC LIMIT 1),
                    (SELECT latest.capability FROM samples latest
-                     WHERE CAST(latest.timestamp / \(bucket) AS INTEGER) = CAST(observed.timestamp / \(bucket) AS INTEGER)
+                     WHERE latest.timestamp < (CAST(observed.timestamp / \(bucket) AS INTEGER) + 1) * \(bucket)
                      ORDER BY latest.timestamp DESC LIMIT 1),
                    \(Self.durationAggregateSQL)
               FROM \(Self.observedSamplesSQL) AS observed
@@ -669,10 +671,10 @@ actor HistoryStore {
                        AVG(macfan_target_avg)
                    ),
                    (SELECT latest.mode FROM \(table) latest
-                     WHERE CAST(latest.bucket / \(displayBucket) AS INTEGER) = CAST(\(table).bucket / \(displayBucket) AS INTEGER)
+                     WHERE latest.bucket < (CAST(\(table).bucket / \(displayBucket) AS INTEGER) + 1) * \(displayBucket)
                      ORDER BY latest.bucket DESC LIMIT 1),
                    (SELECT latest.capability FROM \(table) latest
-                     WHERE CAST(latest.bucket / \(displayBucket) AS INTEGER) = CAST(\(table).bucket / \(displayBucket) AS INTEGER)
+                     WHERE latest.bucket < (CAST(\(table).bucket / \(displayBucket) AS INTEGER) + 1) * \(displayBucket)
                      ORDER BY latest.bucket DESC LIMIT 1),
                    SUM(coverage_seconds),
                    SUM(mode_system_seconds), SUM(mode_smart_boost_seconds),

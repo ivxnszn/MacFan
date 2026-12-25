@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Left control panel (premium compact): identity + nav, capability status with
-/// explanation, vitals strip (sensors/fans/avg-RPM/uptime/health), quick actions micros,
-/// modes + Smart/fan/expert. Uses DesignSystem everywhere. Keeps dense but readable.
+/// Navigation, control state, modes and fans. Everything that changes a fan
+/// lives here.
 struct DashboardSidebar: View {
     @EnvironmentObject private var session: AppSession
     @EnvironmentObject private var thermal: ThermalLiveState
@@ -61,8 +60,6 @@ struct DashboardSidebar: View {
                         }
                     }
 
-                    // Current mode explanation — compact, interesting context without clutter.
-                    // Uses active accent for micro LiveDot. Lightweight single-line.
                     HStack(spacing: 5) {
                         LiveDot(color: control.activeMode.uiAccent.opacity(0.75))
                         Text(modeExplanation)
@@ -386,8 +383,7 @@ struct DashboardSidebar: View {
         Color.macFanMuted.frame(width: 2, height: 2)
     }
 
-    /// Ultra-compact quick actions using micros. Icon-forward, high-signal, premium feel.
-    /// Aligned to DesignSystem: tight capsules, pressables, accents, haptics.
+    /// The two actions worth reaching without opening a section.
     private var quickActions: some View {
         let canControl = control.capability.canAttemptControl
         let hasPending = control.pendingMode != nil

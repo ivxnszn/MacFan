@@ -52,11 +52,11 @@ struct DashboardHistoryCharts: View, Equatable {
     var body: some View {
         VStack(spacing: 16) {
             // Inspector bar retired for thermal chart — floating macFanScrubHUD inside the canvas (pure geo + plotRect) is the single truth
-            lightweightTemperatureChart
+            temperatureChart
                 .frame(minHeight: 255)
                 .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             if showsRPMChart {
-                lightweightRPMChart
+                rpmChart
                     .frame(minHeight: 185)
                     .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             }
@@ -115,13 +115,13 @@ struct DashboardHistoryCharts: View, Equatable {
     // Canvas avoids Swift Charts' per-mark accessibility/layout graph. The
     // charts remain interactive and visually rich, but render as two paths and
     // a small set of dots instead of hundreds of retained chart marks.
-    private var lightweightTemperatureChart: some View {
+    private var temperatureChart: some View {
         VStack(alignment: .leading, spacing: 10) {
             ViewThatFits(in: .horizontal) {
                 fullTemperatureHeader
                 compactTemperatureHeader
             }
-            LightweightThermalCanvas(
+            ThermalCanvas(
                 data: data,
                 temperatureUnit: temperatureUnit,
                 smartBoostThresholdCelsius: smartBoostThresholdCelsius,
@@ -254,7 +254,7 @@ struct DashboardHistoryCharts: View, Equatable {
         }
     }
 
-    private var lightweightRPMChart: some View {
+    private var rpmChart: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label(LocalizedCopy.text("Fan response"), systemImage: "fanblades.fill")
@@ -270,7 +270,7 @@ struct DashboardHistoryCharts: View, Equatable {
                 if hasMacFanTargets { LegendDot(color: .macFanCyan, text: LocalizedCopy.text("MacFan target")) }
                 if hasFirmwareTargets { LegendDot(color: .macFanMuted, text: LocalizedCopy.text("SMC target")) }
             }
-            LightweightRPMCanvas(data: data, hoveredSample: $hoveredSample, pinnedSample: inspectedSample)
+            RPMCanvas(data: data, hoveredSample: $hoveredSample, pinnedSample: inspectedSample)
                 .onTapGesture(perform: pinHoveredSample)
                 .accessibilityLabel(LocalizedCopy.text("Fan response chart"))
                 .accessibilityValue(rpmSummary)
@@ -584,7 +584,7 @@ struct ChartData: Equatable {
     }
 }
 
-// MARK: - Lightweight chart surfaces
+// MARK: - Chart surfaces
 
 /// Keeps a costly static Canvas render intact while a lightweight hover layer
 /// changes above it. The renderer closure is intentionally excluded from
@@ -627,7 +627,7 @@ private struct RPMCanvasKey: Equatable {
 /// for a live menu-bar utility. These canvases draw the same information in a
 /// single render pass and only publish a new inspection sample when the cursor
 /// crosses to a different point.
-struct LightweightThermalCanvas: View {
+struct ThermalCanvas: View {
     let data: ChartData
     let temperatureUnit: TemperatureUnit
     let smartBoostThresholdCelsius: Double
@@ -879,7 +879,7 @@ struct LightweightThermalCanvas: View {
             for pair in pairs.dropFirst() { band.addLine(to: pair.top) }
             for pair in pairs.reversed() { band.addLine(to: pair.bottom) }
             band.closeSubpath()
-            context.fill(band, with: .color(Color.macFanViolet.opacity(0.055))) // softer elegant band like premium charts
+            context.fill(band, with: .color(Color.macFanViolet.opacity(0.055)))
         }
     }
 
@@ -998,7 +998,7 @@ struct LightweightThermalCanvas: View {
     }
 }
 
-struct LightweightRPMCanvas: View {
+struct RPMCanvas: View {
     let data: ChartData
     @Binding var hoveredSample: TelemetrySample?
     let pinnedSample: TelemetrySample?
@@ -1208,7 +1208,7 @@ private func drawChartTimeAxis(
     }
 }
 
-/// Shared premium empty state: the axes stay, a faint dashed placeholder wave
+/// Shared empty state: the axes stay, a faint dashed placeholder wave
 /// suggests the chart to come, and two quiet lines explain the wait. Drawn
 /// once into the cached canvas — no shimmer, no timers.
 private func drawChartPlaceholder(

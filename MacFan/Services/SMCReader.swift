@@ -442,12 +442,13 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
     func snapshot() -> ThermalSnapshot {
         tick += 1
         let wobble = sin(Double(tick % 24) / 24 * .pi * 2)
-        let fans = scenario.fanRPM.map { rpm in
-            ["Left fan", "Right fan"].enumerated().map { index, name in
+        var fans: [FanReading] = []
+        if let rpm = scenario.fanRPM {
+            fans = ["Left fan", "Right fan"].enumerated().map { index, name in
                 let actual = rpm < 1 ? 0 : min(6_800, rpm + wobble * 40 + Double(index) * 60)
                 return FanReading(id: index, name: LocalizedCopy.text(name), actualRPM: actual, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil)
             }
-        } ?? []
+        }
         guard let celsius = scenario.cpuCelsius else {
             return ThermalSnapshot(timestamp: .now, hottest: nil, cpu: nil, gpu: nil, fans: fans, sensors: [], sourceStatus: LocalizedCopy.text("UI test fixture · local and isolated"))
         }
