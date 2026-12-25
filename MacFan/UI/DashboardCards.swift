@@ -212,15 +212,11 @@ private struct CoolingSummaryCard: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.22), value: averageRPM ?? 0)
-                // Mini effort gauge + purposeful key stat (recap alignment)
                 MiniPercentGauge(fraction: effort, tint: .macFanViolet, label: nil, height: 5)
                 HStack(spacing: 10) {
                     Text(fans.isEmpty ? LocalizedCopy.text("Waiting for fan telemetry") : LocalizedCopy.format("%d%% effort · %d fans", Int((effort * 100).rounded()), fans.count))
                         .macFanBody()
                         .foregroundStyle(Color.macFanPrimary)
-                    if let avg = averageRPM, avg > 10 {
-                        RecapMetric(label: LocalizedCopy.text("AVG"), value: "\(Int(avg)) RPM", tint: .macFanVioletLight)
-                    }
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
@@ -234,9 +230,7 @@ private struct CoolingSummaryCard: View {
     }
 }
 
-/// Live thermal-stress glance: exposure time + actionable context for the selected range.
-/// Purposeful recap enhancement: uses RecapMetric + MiniPercentGauge for visual punch,
-/// episode-aware hint when possible. Consistent with revamped ThermalBriefCard premium style.
+/// How long the CPU stayed above the Smart threshold in the selected range.
 private struct ThermalLoadCard: View {
     let secondsAbove: TimeInterval
     let thresholdCelsius: Double
@@ -271,14 +265,6 @@ private struct ThermalLoadCard: View {
                      : LocalizedCopy.format("below Smart threshold · %@", rangeTitle))
                     .macFanBody()
                     .foregroundStyle(Color.macFanPrimary)
-
-                // Premium MiniPercentGauge (DesignSystem) for purposeful visual recap
-                MiniPercentGauge(
-                    fraction: min(1.0, max(0, secondsAbove / 1800)),
-                    tint: tint,
-                    label: nil,
-                    height: 6
-                )
 
                 HStack {
                     Text(LocalizedCopy.text("Inspect heat curve")).macFanSubhead()

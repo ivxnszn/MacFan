@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Turns readings into the cells of a pixel grid. Every column covers the full
@@ -14,7 +17,7 @@ enum PixelTrace {
 
     /// `points` run from left to right.
     static func line(_ points: [CGPoint], dash: Dash? = nil) -> [CGRect] {
-        columns(points).enumerated().compactMap { index, column in
+        columns(points).enumerated().compactMap { index, column -> CGRect? in
             if let dash, index % (dash.on + dash.off) >= dash.on { return nil }
             return CGRect(x: column.x, y: column.top, width: pixel, height: column.bottom - column.top)
         }
@@ -22,7 +25,7 @@ enum PixelTrace {
 
     /// Everything between the line and `baseline`.
     static func area(_ points: [CGPoint], to baseline: CGFloat) -> [CGRect] {
-        columns(points).compactMap { column in
+        columns(points).compactMap { column -> CGRect? in
             guard baseline > column.bottom else { return nil }
             return CGRect(x: column.x, y: column.bottom, width: pixel, height: baseline - column.bottom)
         }
@@ -64,7 +67,7 @@ enum PixelTrace {
                 }
             }
         }
-        return zip(lows, highs).enumerated().compactMap { offset, range in
+        return zip(lows, highs).enumerated().compactMap { offset, range -> (x: CGFloat, top: CGFloat, bottom: CGFloat)? in
             guard range.0 <= range.1 else { return nil }
             return (
                 CGFloat(start + offset) * pixel,
