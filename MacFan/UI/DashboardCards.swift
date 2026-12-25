@@ -212,7 +212,7 @@ private struct CoolingSummaryCard: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.22), value: averageRPM ?? 0)
-                MiniPercentGauge(fraction: effort, tint: .macFanViolet, label: nil, height: 5)
+                PixelBar(fraction: effort, tint: .macFanViolet)
                 HStack(spacing: 10) {
                     Text(fans.isEmpty ? LocalizedCopy.text("Waiting for fan telemetry") : LocalizedCopy.format("%d%% effort · %d fans", Int((effort * 100).rounded()), fans.count))
                         .macFanBody()
@@ -379,17 +379,6 @@ struct InlineOverviewInsights: View {
                 detail: LocalizedCopy.text("CPU stayed below the Smart threshold"),
                 tint: .macFanMint
             ) { if let sample = history.last { onSelect(sample) } }
-        }
-
-        let corr = InsightsEngine.responseCorrelationLabel(history: history, hardwareMaximumRPM: hardwareMaximumRPM)
-        let corrTint: Color = corr.severity == .warning ? .macFanCoral : (corr.severity == .notice ? .macFanAmber : .macFanSky)
-        OverviewInsightChip(
-            icon: "link",
-            title: corr.label,
-            detail: corr.detail,
-            tint: corrTint
-        ) {
-            if let s = history.last { onSelect(s) }
         }
     }
 }

@@ -509,13 +509,12 @@ struct Sparkline: View {
 
 // MARK: - Recap components
 
-/// A figure with its label, and an optional line of context below it.
+/// A figure with its label.
 struct RecapMetric: View {
     let label: String
     let value: String
     let tint: Color
     var icon: String? = nil
-    var sublabel: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -533,29 +532,7 @@ struct RecapMetric: View {
                 .macFanNumber(20, weight: .semibold)
                 .foregroundStyle(tint)
                 .macFanLiveNumberTransition()
-            if let sublabel {
-                Text(sublabel)
-                    .macFanCallout()
-                    .foregroundStyle(Color.macFanMuted)
-            }
         }
         .frame(minWidth: 72, alignment: .leading)
-    }
-}
-
-/// A percentage as a pixel bar, with an optional label above it.
-struct MiniPercentGauge: View {
-    let fraction: Double   // 0...1
-    let tint: Color
-    let label: String?     // e.g. "COOL"
-    var height: CGFloat = 9
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let label {
-                Text(label).macFanSectionLabel()
-            }
-            PixelBar(fraction: fraction, tint: tint, height: height)
-        }
     }
 }

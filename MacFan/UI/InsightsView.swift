@@ -150,12 +150,6 @@ private struct ThermalBriefCard: View {
     }
     private var avgTemp: Double? { InsightsEngine.averageTemperature(history: history) }
     private var bandFracs: [ThermalBand: Double] { InsightsEngine.bandDistribution(history: history) }
-    private var responseInfo: (label: String, severity: Insight.Severity, detail: String) {
-        InsightsEngine.responseCorrelationLabel(
-            history: history,
-            hardwareMaximumRPM: hardwareMaximumRPM
-        )
-    }
     private var recentValues: [Double] {
         Array(history.suffix(32).compactMap(\.displayTemperatureCelsius))
     }
@@ -170,21 +164,19 @@ private struct ThermalBriefCard: View {
     }
     private var swing: Double? { InsightsEngine.temperatureSwing(history: history) }
     private var hotEpisodes: Int { InsightsEngine.hotEpisodeCount(history: history) }
-    private var coolPct: Double { InsightsEngine.coolFraction(history: history) }
+    private var coolShare: Double? { InsightsEngine.coolShare(history: history) }
 
-    private var recommendation: (icon: String, text: String, tint: Color)? {
-        if hotSeconds > 600 {
-            return ("exclamationmark.triangle", LocalizedCopy.text("High exposure: enable Smart Boost or check airflow for sustained loads."), .macFanCoral)
-        } else if InsightsEngine.responseNeedsAttention(history: history, hardwareMaximumRPM: hardwareMaximumRPM) {
-            return ("fanblades", LocalizedCopy.text("Fans slow to respond — consider Smart mode or vent cleaning."), .macFanAmber)
-        } else if hotEpisodes >= 3 && hotSeconds > 120 {
-            return ("chart.line.uptrend.xyaxis", LocalizedCopy.text("Multiple spikes: review app usage or switch to proactive Smart control."), .macFanAmber)
-        } else if coolPct > 0.75 {
-            return ("leaf", LocalizedCopy.text("Excellent baseline — most time spent cool or balanced."), .macFanMint)
-        } else if let s = swing, s > 18 {
-            return ("arrow.up.and.down", LocalizedCopy.text("Large temp swings — Smart Boost can smooth response."), .macFanVioletLight)
+    private var advice: (icon: String, text: String, tint: Color)? {
+        switch InsightsEngine.recapAdvice(history: history, hardwareMaximumRPM: hardwareMaximumRPM, now: .now) {
+        case .slowFans(let delay):
+            ("fanblades", LocalizedCopy.format("The fans needed %@ to follow the heat. Smart starts them earlier.", InsightsEngine.durationText(delay)), .macFanAmber)
+        case .longHeat(let seconds):
+            ("flame", LocalizedCopy.format("%@ above %@ in 24 hours. Smart starts the fans earlier under long loads.", InsightsEngine.durationText(seconds), unit.degreesWithUnit(InsightsEngine.hotThresholdCelsius)), .macFanAmber)
+        case .mostlyCool(let share):
+            ("leaf", LocalizedCopy.format("%d%% of the recorded time under %@.", Int((share * 100).rounded()), unit.degreesWithUnit(ThermalPalette.violetMinimum)), .macFanMint)
+        case nil:
+            nil
         }
-        return nil
     }
 
     var body: some View {
@@ -277,20 +269,6 @@ private struct ThermalBriefCard: View {
                     }
                 }
 
-                let corr = responseInfo
-                let corrTint = corr.severity == .warning ? Color.macFanCoral : (corr.severity == .notice ? Color.macFanAmber : Color.macFanSky)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(LocalizedCopy.text("RESPONSE")).macFanSectionLabel()
-                    Text(corr.label)
-                        .macFanNumber(14, weight: .semibold)
-                        .foregroundStyle(corrTint)
-                        .lineLimit(1)
-                    Text(corr.detail)
-                        .macFanChartTick()
-                        .foregroundStyle(Color.macFanMuted)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 158, alignment: .trailing)
-                }
             }
 
             HStack(spacing: MacFanMetrics.spacing) {
@@ -302,21 +280,20 @@ private struct ThermalBriefCard: View {
                 )
                 RecapMetric(
                     label: LocalizedCopy.text("HOT EXPOSURE"),
-                    value: hotSeconds > 0 ? InsightsEngine.durationText(hotSeconds) : "0s",
+                    value: InsightsEngine.durationText(hotSeconds),
                     tint: .macFanAmber,
                     icon: "flame"
                 )
                 RecapMetric(
                     label: LocalizedCopy.text("HOT EPISODES"),
-                    value: hotEpisodes > 0 ? "\(hotEpisodes)" : "0",
+                    value: "\(hotEpisodes)",
                     tint: .macFanCoral,
-                    icon: "waveform.path.ecg",
-                    sublabel: hotEpisodes > 2 ? LocalizedCopy.text("frequent") : nil
+                    icon: "waveform.path.ecg"
                 )
                 RecapMetric(
-                    label: LocalizedCopy.text("COOL RATIO"),
-                    value: String(format: "%.0f%%", coolPct * 100),
-                    tint: coolPct > 0.7 ? .macFanMint : .macFanSky,
+                    label: LocalizedCopy.format("UNDER %@", unit.degrees(ThermalPalette.violetMinimum)),
+                    value: coolShare.map { "\(Int(($0 * 100).rounded()))%" } ?? "—",
+                    tint: .macFanMint,
                     icon: "thermometer.low"
                 )
 
@@ -324,21 +301,17 @@ private struct ThermalBriefCard: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(LocalizedCopy.text("DISTRIBUTION")).macFanSectionLabel()
-                    HStack(spacing: 8) {
-                        MiniBandDistributionCanvas(bandFracs: bandFracs)
-                            .frame(width: 138, height: 12)
-                        MiniPercentGauge(fraction: coolPct, tint: .macFanMint, label: nil, height: 10)
-                            .frame(width: 52)
-                    }
+                    MiniBandDistributionCanvas(bandFracs: bandFracs)
+                        .frame(width: 196, height: 12)
                 }
             }
 
-            if let rec = recommendation {
+            if let advice {
                 HStack(spacing: 8) {
-                    Image(systemName: rec.icon)
+                    Image(systemName: advice.icon)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(rec.tint)
-                    Text(rec.text)
+                        .foregroundStyle(advice.tint)
+                    Text(advice.text)
                         .macFanBody()
                         .foregroundStyle(Color.macFanPrimary)
                         .lineLimit(2)
@@ -346,10 +319,10 @@ private struct ThermalBriefCard: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(rec.tint.opacity(0.08), in: PixelRect(MacFanMetrics.radiusS))
+                .background(advice.tint.opacity(0.08), in: PixelRect(MacFanMetrics.radiusS))
                 .overlay(
                     PixelRect(MacFanMetrics.radiusS)
-                        .strokeBorder(rec.tint.opacity(0.18), lineWidth: 1)
+                        .strokeBorder(advice.tint.opacity(0.18), lineWidth: 1)
                 )
             }
         }

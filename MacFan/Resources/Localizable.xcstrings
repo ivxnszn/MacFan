@@ -113,6 +113,22 @@
         }
       }
     },
+    "%@ above %@ in 24 hours. Smart starts the fans earlier under long loads.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ above %@ in 24 hours. Smart starts the fans earlier under long loads."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ au-dessus de %@ en 24 heures. Smart lance les ventilateurs plus tôt lors des longues charges."
+          }
+        }
+      }
+    },
     "%@ chart style": {
       "localizations": {
         "en": {
@@ -749,6 +765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d %% de la plage sélectionnée"
+          }
+        }
+      }
+    },
+    "%d%% of the recorded time under %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% of the recorded time under %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d %% du temps enregistré sous %@."
           }
         }
       }
@@ -2161,38 +2193,6 @@
         }
       }
     },
-    "COOL": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "COOL"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "FRAIS"
-          }
-        }
-      }
-    },
-    "COOL RATIO": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "COOL RATIO"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RATIO FRAIS"
-          }
-        }
-      }
-    },
     "CPU": {
       "localizations": {
         "en": {
@@ -3425,22 +3425,6 @@
         }
       }
     },
-    "Delayed response": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delayed response"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réponse retardée"
-          }
-        }
-      }
-    },
     "Derived from your recorded history": {
       "localizations": {
         "en": {
@@ -3741,22 +3725,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Des preuves, pas une estimation"
-          }
-        }
-      }
-    },
-    "Excellent baseline — most time spent cool or balanced.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Excellent baseline — most time spent cool or balanced."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bonne base — la plupart du temps au frais ou équilibré."
           }
         }
       }
@@ -4145,22 +4113,6 @@
         }
       }
     },
-    "Fan telemetry unavailable for correlation": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fan telemetry unavailable for correlation"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Télémétrie ventilateur indisponible pour la corrélation"
-          }
-        }
-      }
-    },
     "Fan writes use MacFan’s restricted, root-owned local helper and stay off until an explicit hardware check succeeds. Quitting MacFan or losing its connection restores Auto.": {
       "localizations": {
         "en": {
@@ -4257,22 +4209,6 @@
         }
       }
     },
-    "Fans slow to respond — consider Smart mode or vent cleaning.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fans slow to respond — consider Smart mode or vent cleaning."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ventilateurs lents à répondre — envisagez le mode Smart ou un nettoyage des aérations."
-          }
-        }
-      }
-    },
     "Fans stopped.": {
       "localizations": {
         "en": {
@@ -4285,22 +4221,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ventilateurs à l’arrêt."
-          }
-        }
-      }
-    },
-    "Fast response": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fast response"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réponse rapide"
           }
         }
       }
@@ -4673,22 +4593,6 @@
         }
       }
     },
-    "Heat crossed threshold but no near-max fan observed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heat crossed threshold but no near-max fan observed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La chaleur a dépassé le seuil sans ventilateur proche du maximum"
-          }
-        }
-      }
-    },
     "Heat over time chart": {
       "localizations": {
         "en": {
@@ -4781,22 +4685,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Masquer la barre de contrôle"
-          }
-        }
-      }
-    },
-    "High exposure: enable Smart Boost or check airflow for sustained loads.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "High exposure: enable Smart Boost or check airflow for sustained loads."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exposition élevée : activez Smart Boost ou vérifiez le flux d’air pour les charges prolongées."
           }
         }
       }
@@ -5297,38 +5185,6 @@
         }
       }
     },
-    "Lag %@ — consider Smart mode": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lag %@ — consider Smart mode"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Délai %@ — envisagez le mode Smart"
-          }
-        }
-      }
-    },
-    "Lag %@ — within healthy window": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lag %@ — within healthy window"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Délai %@ — dans la fenêtre saine"
-          }
-        }
-      }
-    },
     "Language": {
       "localizations": {
         "en": {
@@ -5341,22 +5197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Langue"
-          }
-        }
-      }
-    },
-    "Large temp swings — Smart Boost can smooth response.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Large temp swings — Smart Boost can smooth response."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grandes variations de température — Smart Boost peut lisser la réponse."
           }
         }
       }
@@ -5405,22 +5245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Moins de détails"
-          }
-        }
-      }
-    },
-    "Limited response": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Limited response"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réponse limitée"
           }
         }
       }
@@ -6721,22 +6545,6 @@
         }
       }
     },
-    "Multiple spikes: review app usage or switch to proactive Smart control.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Multiple spikes: review app usage or switch to proactive Smart control."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plusieurs pics : revoyez l’usage des apps ou passez au contrôle Smart."
-          }
-        }
-      }
-    },
     "NOW": {
       "localizations": {
         "en": {
@@ -6893,38 +6701,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun épisode élevé"
-          }
-        }
-      }
-    },
-    "No elevated episodes — excellent baseline": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No elevated episodes — excellent baseline"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun épisode élevé — excellente base"
-          }
-        }
-      }
-    },
-    "No fan data": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No fan data"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas de données ventilateur"
           }
         }
       }
@@ -7921,22 +7697,6 @@
         }
       }
     },
-    "RESPONSE": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RESPONSE"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "RÉPONSE"
-          }
-        }
-      }
-    },
     "RPM": {
       "localizations": {
         "en": {
@@ -8349,22 +8109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réponse %@"
-          }
-        }
-      }
-    },
-    "Responsive": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Responsive"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réactif"
           }
         }
       }
@@ -9361,22 +9105,6 @@
         }
       }
     },
-    "Stable cool": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stable cool"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frais stable"
-          }
-        }
-      }
-    },
     "Start a 10-minute Cool Burst": {
       "localizations": {
         "en": {
@@ -10125,6 +9853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’épisode élevé a peut-être été bref"
+          }
+        }
+      }
+    },
+    "The fans needed %@ to follow the heat. Smart starts them earlier.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The fans needed %@ to follow the heat. Smart starts them earlier."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les ventilateurs ont mis %@ à suivre la chaleur. Smart les lance plus tôt."
           }
         }
       }
@@ -10909,6 +10653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jeu d’essai · local et isolé"
+          }
+        }
+      }
+    },
+    "UNDER %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UNDER %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOUS %@"
           }
         }
       }
@@ -11709,22 +11469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "cible firmware %d tr/min"
-          }
-        }
-      }
-    },
-    "frequent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "frequent"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "fréquent"
           }
         }
       }

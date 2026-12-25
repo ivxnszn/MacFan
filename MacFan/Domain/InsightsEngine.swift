@@ -14,6 +14,13 @@ struct Insight: Identifiable, Equatable, Sendable {
     let severity: Severity
 }
 
+/// What the 24-hour recap concludes, with the measurement behind it.
+enum RecapAdvice: Equatable, Sendable {
+    case slowFans(TimeInterval)
+    case longHeat(TimeInterval)
+    case mostlyCool(Double)
+}
+
 struct FanResponseMatch: Equatable, Sendable {
     let start: TelemetrySample
     let response: TelemetrySample
@@ -282,6 +289,7 @@ enum InsightsEngine {
     }
 
     // MARK: - Recap figures
+
     /// Coverage-weighted average temperature from recorded samples. Uses display CPU temp.
     static func averageTemperature(history: [TelemetrySample]) -> Double? {
         var weightedSum: Double = 0
@@ -319,35 +327,6 @@ enum InsightsEngine {
         return totals.mapValues { $0 / total }
     }
 
-    /// Simple response correlation score derived from observed fan matches vs heat episodes.
-    /// A label and a severity the interface maps to a colour.
-    static func responseCorrelationLabel(history: [TelemetrySample], hardwareMaximumRPM: Double?) -> (label: String, severity: Insight.Severity, detail: String) {
-        guard let maxRPM = hardwareMaximumRPM, maxRPM > 0 else {
-            return (LocalizedCopy.text("No fan data"), .info, LocalizedCopy.text("Fan telemetry unavailable for correlation"))
-        }
-        let hotEpisodes = history.filter { ($0.displayMaximumTemperatureCelsius ?? -.infinity) >= hotThresholdCelsius }
-        guard !hotEpisodes.isEmpty else {
-            return (LocalizedCopy.text("Stable cool"), .info, LocalizedCopy.text("No elevated episodes — excellent baseline"))
-        }
-        if let match = fanResponseMatch(history: history, hardwareMaximumRPM: maxRPM) {
-            let lag = match.seconds
-            if lag < 45 {
-                return (LocalizedCopy.text("Fast response"), .info, LocalizedCopy.format("Fans reached 90%% max within %@ of heat", durationText(lag)))
-            } else if lag < 180 {
-                return (LocalizedCopy.text("Responsive"), .notice, LocalizedCopy.format("Lag %@ — within healthy window", durationText(lag)))
-            } else {
-                return (LocalizedCopy.text("Delayed response"), .notice, LocalizedCopy.format("Lag %@ — consider Smart mode", durationText(lag)))
-            }
-        }
-        return (LocalizedCopy.text("Limited response"), .info, LocalizedCopy.text("Heat crossed threshold but no near-max fan observed"))
-    }
-
-    static func responseNeedsAttention(history: [TelemetrySample], hardwareMaximumRPM: Double?) -> Bool {
-        let label = responseCorrelationLabel(history: history, hardwareMaximumRPM: hardwareMaximumRPM).label
-        return label == LocalizedCopy.text("Delayed response") || label == LocalizedCopy.text("Limited response")
-    }
-
-
     /// Observed temperature swing (max - min display CPU) across the history window. Uses extrema when present.
     static func temperatureSwing(history: [TelemetrySample]) -> Double? {
         let mins = history.compactMap(\.displayMinimumTemperatureCelsius)
@@ -356,29 +335,42 @@ enum InsightsEngine {
         return overallMax - overallMin
     }
 
-    /// Rough count of distinct hot episodes (transitions into >= hot threshold after a cool period). Caps at small number for glance.
+    /// Distinct hot episodes: a rise above the threshold counts again only after
+    /// the temperature has settled three degrees below it.
     static func hotEpisodeCount(history: [TelemetrySample], threshold: Double = hotThresholdCelsius) -> Int {
         var count = 0
-        var inHot = false
+        var isHot = false
         for sample in history.sorted(by: { $0.timestamp < $1.timestamp }) {
-            let t = sample.displayMaximumTemperatureCelsius ?? -.infinity
-            if t >= threshold {
-                if !inHot {
-                    count += 1
-                    inHot = true
-                }
-            } else if t < threshold - 3 {
-                inHot = false
+            guard let temperature = sample.displayMaximumTemperatureCelsius else { continue }
+            if temperature >= threshold, !isHot {
+                count += 1
+                isHot = true
+            } else if temperature < threshold - 3 {
+                isHot = false
             }
         }
-        return min(count, 9)
+        return count
     }
 
-    /// Fraction of time considered "cool" (below indigo) for actionable % context.
-    static func coolFraction(history: [TelemetrySample]) -> Double {
-        let fracs = bandDistribution(history: history)
-        let cool = fracs[.cool] ?? 0
-        let indigo = fracs[.indigo] ?? 0
-        return min(1, cool + indigo * 0.6) // partial credit for balanced
+    /// Share of the recorded time spent below `ThermalPalette.violetMinimum`.
+    static func coolShare(history: [TelemetrySample]) -> Double? {
+        let shares = bandDistribution(history: history)
+        guard !shares.isEmpty else { return nil }
+        return min(1, (shares[.cool] ?? 0) + (shares[.indigo] ?? 0))
+    }
+
+    /// The one sentence worth reading in the recap. Nothing is said when no
+    /// measurement supports it: a Mac that got hot without its fans reaching
+    /// full speed is normal and is not a fault to report.
+    static func recapAdvice(history: [TelemetrySample], hardwareMaximumRPM: Double?, now: Date) -> RecapAdvice? {
+        if let hardwareMaximumRPM,
+           let delay = fanResponseSeconds(history: history, hardwareMaximumRPM: hardwareMaximumRPM),
+           delay > 180 {
+            return .slowFans(delay)
+        }
+        let hot = secondsAbove(hotThresholdCelsius, history: history, now: now)
+        if hot >= 1_800 { return .longHeat(hot) }
+        if let share = coolShare(history: history), share >= 0.75 { return .mostlyCool(share) }
+        return nil
     }
 }
