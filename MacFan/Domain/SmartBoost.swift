@@ -24,9 +24,9 @@ struct SmartBoostPolicy: Codable, Equatable, Sendable {
     /// The preset this policy currently matches, if any (for UI selection).
     var presetName: String? {
         switch self {
-        case .comfort: "Comfort"
-        case .balanced: "Balanced"
-        case .quiet: "Quiet"
+        case .comfort: LocalizedCopy.text("Comfort")
+        case .balanced: LocalizedCopy.text("Balanced")
+        case .quiet: LocalizedCopy.text("Quiet")
         default: nil
         }
     }

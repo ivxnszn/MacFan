@@ -19,12 +19,12 @@ final class SMCConnection: @unchecked Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .connectionFailed: "Could not open the Apple SMC read-only client."
-            case .ioKit(let code): "Apple SMC IOKit error 0x\(String(code, radix: 16))."
-            case .invalidKey: "The SMC key must contain exactly four ASCII characters."
-            case .invalidPayloadSize(let size): "Apple SMC returned an unsupported payload size (\(size) bytes)."
-            case .unsupportedWireLayout(let size): "The Apple SMC parameter block has an unsupported layout (\(size) bytes)."
-            case .firmware(let result): "Apple SMC rejected the read (0x\(String(result, radix: 16)))."
+            case .connectionFailed: LocalizedCopy.text("Could not open the Apple SMC read-only client.")
+            case .ioKit(let code): LocalizedCopy.format("Apple SMC IOKit error 0x%@.", String(code, radix: 16))
+            case .invalidKey: LocalizedCopy.text("The SMC key must contain exactly four ASCII characters.")
+            case .invalidPayloadSize(let size): LocalizedCopy.format("Apple SMC returned an unsupported payload size (%d bytes).", size)
+            case .unsupportedWireLayout(let size): LocalizedCopy.format("The Apple SMC parameter block has an unsupported layout (%d bytes).", size)
+            case .firmware(let result): LocalizedCopy.format("Apple SMC rejected the read (0x%@).", String(result, radix: 16))
             }
         }
     }
@@ -299,11 +299,11 @@ private struct SMCDiscovery: Sendable {
         )
     }
 
-    private static func sensorName(for key: String) -> String {
-        if key == "TRDX" || key.hasPrefix("TG") || key.hasPrefix("Tg") { return "GPU thermal" }
-        if key.hasPrefix("TP") || key.hasPrefix("Tp") || key.hasPrefix("TC") || key.hasPrefix("Te") { return "CPU thermal" }
-        if key.hasPrefix("TB") { return "Battery" }
-        return "Thermal \(key)"
+    static func sensorName(for key: String) -> String {
+        if key == "TRDX" || key.hasPrefix("TG") || key.hasPrefix("Tg") { return LocalizedCopy.text("GPU thermal") }
+        if key.hasPrefix("TP") || key.hasPrefix("Tp") || key.hasPrefix("TC") || key.hasPrefix("Te") { return LocalizedCopy.text("CPU thermal") }
+        if key.hasPrefix("TB") { return LocalizedCopy.text("Battery") }
+        return LocalizedCopy.format("Thermal %@", key)
     }
 }
 
@@ -337,7 +337,7 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
                 gpu: nil,
                 fans: [],
                 sensors: [],
-                sourceStatus: unavailableReason ?? "Apple SMC telemetry is unavailable."
+                sourceStatus: unavailableReason.map(LocalizedCopy.text) ?? LocalizedCopy.text("Apple SMC telemetry is unavailable.")
             )
         }
 
@@ -356,7 +356,7 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
         let sensors = sensorDescs.compactMap { descriptor -> SensorReading? in
             guard let temperature = try? connection.readTemperature(key: descriptor.key),
                   (-10...130).contains(temperature) else { return nil }
-            return SensorReading(key: descriptor.key, name: descriptor.name, celsius: temperature)
+            return SensorReading(key: descriptor.key, name: SMCDiscovery.sensorName(for: descriptor.key), celsius: temperature)
         }
 
         let fans = fanDescs.compactMap { descriptor -> FanReading? in
@@ -365,7 +365,9 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
                 .flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             return FanReading(
                 id: descriptor.index,
-                name: fanDescs.count == 2 ? (descriptor.index == 0 ? "Left fan" : "Right fan") : "Fan \(descriptor.index + 1)",
+                name: fanDescs.count == 2
+                    ? LocalizedCopy.text(descriptor.index == 0 ? "Left fan" : "Right fan")
+                    : LocalizedCopy.format("Fan %d", descriptor.index + 1),
                 actualRPM: actual,
                 minimumRPM: descriptor.minimumRPM,
                 maximumRPM: descriptor.maximumRPM,
@@ -373,13 +375,13 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
             )
         }
 
-        let cpu = sensors.filter { $0.name.contains("CPU") }.max { $0.celsius < $1.celsius }
-        let gpu = sensors.filter { $0.name.contains("GPU") }.max { $0.celsius < $1.celsius }
+        let cpu = sensors.filter { Self.isCPUSensor($0.key) }.max { $0.celsius < $1.celsius }
+        let gpu = sensors.filter { Self.isGPUSensor($0.key) }.max { $0.celsius < $1.celsius }
         let hottest = [cpu, gpu].compactMap { $0 }.max { $0.celsius < $1.celsius }
             ?? sensors.max { $0.celsius < $1.celsius }
         let status = sensors.isEmpty
-            ? "Apple SMC opened, but no readable thermal sensors were found."
-            : "Live Apple SMC · \(sensors.count) sensors · \(fans.count) fan\(fans.count == 1 ? "" : "s")"
+            ? LocalizedCopy.text("Apple SMC opened, but no readable thermal sensors were found.")
+            : LocalizedCopy.format("Live Apple SMC · %d sensors · %d fans", sensors.count, fans.count)
 
         return ThermalSnapshot(
             timestamp: .now,
@@ -408,6 +410,14 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
         reconnect()
     }
 
+    private static func isCPUSensor(_ key: String) -> Bool {
+        key.hasPrefix("TP") || key.hasPrefix("Tp") || key.hasPrefix("TC") || key.hasPrefix("Te")
+    }
+
+    private static func isGPUSensor(_ key: String) -> Bool {
+        key == "TRDX" || key.hasPrefix("TG") || key.hasPrefix("Tg")
+    }
+
     private func reconnect() {
         do {
             connection = try SMCConnection()
@@ -431,9 +441,9 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
         let left = 3_100 + sin(phase * .pi * 2) * 380
         let right = 3_160 + cos(phase * .pi * 2) * 360
         let sensors = [
-            SensorReading(key: "TC0P", name: "CPU thermal", celsius: temperature),
-            SensorReading(key: "TG0P", name: "GPU thermal", celsius: temperature - 2.5),
-            SensorReading(key: "TB0T", name: "Battery", celsius: 34)
+            SensorReading(key: "TC0P", name: LocalizedCopy.text("CPU thermal"), celsius: temperature),
+            SensorReading(key: "TG0P", name: LocalizedCopy.text("GPU thermal"), celsius: temperature - 2.5),
+            SensorReading(key: "TB0T", name: LocalizedCopy.text("Battery"), celsius: 34)
         ]
         return ThermalSnapshot(
             timestamp: .now,
@@ -441,11 +451,11 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
             cpu: sensors[0],
             gpu: sensors[1],
             fans: [
-                FanReading(id: 0, name: "Left fan", actualRPM: left, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil),
-                FanReading(id: 1, name: "Right fan", actualRPM: right, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil)
+                FanReading(id: 0, name: LocalizedCopy.text("Left fan"), actualRPM: left, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil),
+                FanReading(id: 1, name: LocalizedCopy.text("Right fan"), actualRPM: right, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil)
             ],
             sensors: sensors,
-            sourceStatus: "UI test fixture · local and isolated"
+            sourceStatus: LocalizedCopy.text("UI test fixture · local and isolated")
         )
     }
 

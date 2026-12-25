@@ -7,12 +7,16 @@ import SwiftUI
 /// requirements (lightweight, 144Hz Canvas, data-hacked from InsightsEngine, not clunky).
 /// Complements revamped Overview recaps (ThermalSummaryCard etc).
 struct InsightsView: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @EnvironmentObject private var settings: AppSettings
     @State private var insights: [Insight] = []
     @State private var history: [TelemetrySample] = []
     @State private var isLoading = true
-    private let sampler = SystemUsageSampler()
+    private let sampler = SystemUsageScheduler.shared
     let onSelect: (Insight, TelemetrySample?) -> Void
 
     init(onSelect: @escaping (Insight, TelemetrySample?) -> Void = { _, _ in }) {
@@ -22,15 +26,15 @@ struct InsightsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             ThermalBriefCard(
-                currentTemperature: model.snapshot.displayTemperature?.celsius,
+                currentTemperature: thermal.snapshot.displayTemperature?.celsius,
                 history: history,
                 findings: insights.count,
                 unit: settings.temperatureUnit,
-                hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max()
+                hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max()
             )
 
             if isLoading && insights.isEmpty {
-                ProgressView("Reading recorded evidence…")
+                ProgressView(LocalizedCopy.text("Reading recorded evidence…"))
                     .controlSize(.small)
                     .macFanCallout()
                     .foregroundStyle(Color.macFanSecondary)
@@ -38,9 +42,9 @@ struct InsightsView: View {
                     .macFanCard(padding: 18, radius: 16)
             } else if insights.isEmpty {
                 ContentUnavailableView(
-                    "More history needed",
+                    LocalizedCopy.text("More history needed"),
                     systemImage: "waveform.path.ecg",
-                    description: Text("Keep MacFan running locally and this brief will fill with observed peaks, cooling response, and control time.")
+                    description: Text(LocalizedCopy.text("Keep MacFan running locally and this brief will fill with observed peaks, cooling response, and control time."))
                 )
                 .frame(maxWidth: .infinity, minHeight: 190)
                 .macFanCard(padding: 18, radius: 16)
@@ -56,14 +60,14 @@ struct InsightsView: View {
                 }
             }
 
-            Label("Computed locally from recorded telemetry — no cloud or analytics", systemImage: "lock.shield")
+            Label(LocalizedCopy.text("Computed locally from recorded telemetry — no cloud or analytics"), systemImage: "lock.shield")
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 2)
         }
-        .task(id: model.isDashboardVisible) {
-            guard model.isDashboardVisible else { return }
+        .task(id: thermal.isDashboardVisible) {
+            guard thermal.isDashboardVisible else { return }
             await refresh()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
@@ -78,9 +82,9 @@ struct InsightsView: View {
         let nowIDs: Set<String> = ["throttling", "swap"]
         let activityIDs: Set<String> = ["control-time", "uptime"]
         return [
-            ("Right now", "Live macOS context", insights.filter { nowIDs.contains($0.id) }),
-            ("Thermal record", "Peaks, exposure, and cooling response", insights.filter { thermalIDs.contains($0.id) }),
-            ("Activity", "MacFan control and host context", insights.filter { activityIDs.contains($0.id) })
+            (LocalizedCopy.text("Right now"), LocalizedCopy.text("Live macOS context"), insights.filter { nowIDs.contains($0.id) }),
+            (LocalizedCopy.text("Thermal record"), LocalizedCopy.text("Peaks, exposure, and cooling response"), insights.filter { thermalIDs.contains($0.id) }),
+            (LocalizedCopy.text("Activity"), LocalizedCopy.text("MacFan control and host context"), insights.filter { activityIDs.contains($0.id) })
         ].filter { !$0.items.isEmpty }
     }
 
@@ -96,7 +100,7 @@ struct InsightsView: View {
         case "fan-response":
             InsightsEngine.fanResponseMatch(
                 history: history,
-                hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max() ?? 0
+                hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max() ?? 0
             )?.response ?? history.first {
                 ($0.displayMaximumTemperatureCelsius ?? -.infinity) >= InsightsEngine.hotThresholdCelsius
             }
@@ -117,7 +121,7 @@ struct InsightsView: View {
             uptime: usage.uptime,
             thermalStateRaw: usage.thermalStateRaw,
             swapUsedBytes: usage.swapUsedBytes,
-            hardwareMaximumRPM: model.snapshot.fans.map(\.maximumRPM).max(),
+            hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max(),
             unit: settings.temperatureUnit
         )
         if nextHistory != history { history = nextHistory }
@@ -194,21 +198,21 @@ private struct ThermalBriefCard: View {
         VStack(alignment: .leading, spacing: 14) {
             // Premium scannable header — purposeful title + metrics at a glance
             HStack(alignment: .firstTextBaseline, spacing: MacFanMetrics.spacingS) {
-                Label("Thermal recap", systemImage: "sparkles")
+                Label(LocalizedCopy.text("Thermal recap"), systemImage: "sparkles")
                     .accessibilityIdentifier("history-recap-title")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Spacer()
                 HStack(spacing: 6) {
-                    Text("\(findings) insights")
+                    Text(LocalizedCopy.format("%d insights", findings))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted)
                     if coverage > 60 {
-                        Text("· \(Int(coverageFraction * 100))% coverage")
+                        Text(LocalizedCopy.format("· %d%% coverage", Int(coverageFraction * 100)))
                             .macFanChartTick()
                             .foregroundStyle(Color.macFanMuted)
                     }
-                    Text("24h local")
+                    Text(LocalizedCopy.text("24h local"))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted.opacity(0.8))
                 }
@@ -218,7 +222,7 @@ private struct ThermalBriefCard: View {
             HStack(alignment: .top, spacing: MacFanMetrics.spacingL) {
                 // Current — largest, purposeful
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("NOW").macFanSectionLabel()
+                    Text(LocalizedCopy.text("NOW")).macFanSectionLabel()
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
                         Text(currentTemperature.map { unit.degreesWithUnit($0) } ?? "—")
                             .macFanNumber(30, weight: .semibold)
@@ -235,7 +239,7 @@ private struct ThermalBriefCard: View {
 
                 // Peak + context
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("PEAK").macFanSectionLabel()
+                    Text(LocalizedCopy.text("PEAK")).macFanSectionLabel()
                     HStack(alignment: .lastTextBaseline, spacing: 5) {
                         Text(peak.map { unit.degreesWithUnit($0) } ?? "—")
                             .macFanNumber(22, weight: .semibold)
@@ -251,7 +255,7 @@ private struct ThermalBriefCard: View {
 
                 // Avg + stability swing (new key stat for purposeful monitoring)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("AVG").macFanSectionLabel()
+                    Text(LocalizedCopy.text("AVG")).macFanSectionLabel()
                     HStack(alignment: .lastTextBaseline, spacing: 5) {
                         Text(avgTemp.map { unit.degreesWithUnit($0) } ?? "—")
                             .macFanNumber(18, weight: .semibold)
@@ -259,7 +263,7 @@ private struct ThermalBriefCard: View {
                             .macFanLiveNumberTransition()
                     }
                     if let sw = swing {
-                        Text("swing \(unit.deltaWithUnit(sw))")
+                        Text(LocalizedCopy.format("swing %@", unit.deltaWithUnit(sw)))
                             .macFanChartTick()
                             .foregroundStyle(Color.macFanMuted)
                     }
@@ -270,7 +274,7 @@ private struct ThermalBriefCard: View {
                 // Dual mini trend vizs (temp + normalized fan effort). Purposeful: see thermal vs cooling behavior at a glance.
                 if !recentValues.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("TREND").macFanSectionLabel()
+                        Text(LocalizedCopy.text("TREND")).macFanSectionLabel()
                         Sparkline(values: recentValues, color: currentBand.color, lineWidth: 1.7, minimumSpan: 4)
                             .frame(width: 86, height: 24)
                             .background(Color.white.opacity(0.018), in: Capsule())
@@ -278,7 +282,7 @@ private struct ThermalBriefCard: View {
                             Sparkline(values: recentFanEffort, color: .macFanCyan, lineWidth: 1.3, minimumSpan: 0.15)
                                 .frame(width: 86, height: 16)
                                 .background(Color.white.opacity(0.012), in: Capsule())
-                            Text("fan effort")
+                            Text(LocalizedCopy.text("fan effort"))
                                 .macFanChartTick()
                                 .foregroundStyle(Color.macFanMuted.opacity(0.75))
                         }
@@ -289,7 +293,7 @@ private struct ThermalBriefCard: View {
                 let corr = responseInfo
                 let corrTint = corr.severity == .warning ? Color.macFanCoral : (corr.severity == .notice ? Color.macFanAmber : Color.macFanSky)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("RESPONSE").macFanSectionLabel()
+                    Text(LocalizedCopy.text("RESPONSE")).macFanSectionLabel()
                     Text(corr.label)
                         .macFanNumber(14, weight: .semibold)
                         .foregroundStyle(corrTint)
@@ -306,26 +310,26 @@ private struct ThermalBriefCard: View {
             // Added purposeful stats: exposure, episodes, cool % (actionable health).
             HStack(spacing: MacFanMetrics.spacing) {
                 RecapMetric(
-                    label: "RECORDED",
+                    label: LocalizedCopy.text("RECORDED"),
                     value: coverage > 0 ? InsightsEngine.durationText(coverage) : "—",
                     tint: .macFanVioletLight,
                     icon: "clock"
                 )
                 RecapMetric(
-                    label: "HOT EXPOSURE",
+                    label: LocalizedCopy.text("HOT EXPOSURE"),
                     value: hotSeconds > 0 ? InsightsEngine.durationText(hotSeconds) : "0s",
                     tint: .macFanAmber,
                     icon: "flame"
                 )
                 RecapMetric(
-                    label: "HOT EPISODES",
+                    label: LocalizedCopy.text("HOT EPISODES"),
                     value: hotEpisodes > 0 ? "\(hotEpisodes)" : "0",
                     tint: .macFanCoral,
                     icon: "waveform.path.ecg",
-                    sublabel: hotEpisodes > 2 ? "frequent" : nil
+                    sublabel: hotEpisodes > 2 ? LocalizedCopy.text("frequent") : nil
                 )
                 RecapMetric(
-                    label: "COOL RATIO",
+                    label: LocalizedCopy.text("COOL RATIO"),
                     value: String(format: "%.0f%%", coolPct * 100),
                     tint: coolPct > 0.7 ? .macFanMint : .macFanSky,
                     icon: "thermometer.low"
@@ -335,7 +339,7 @@ private struct ThermalBriefCard: View {
 
                 // Enhanced visual: Band distribution + % gauge side-by-side (mini chart value)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("DISTRIBUTION").macFanSectionLabel()
+                    Text(LocalizedCopy.text("DISTRIBUTION")).macFanSectionLabel()
                     HStack(spacing: 8) {
                         MiniBandDistributionCanvas(bandFracs: bandFracs)
                             .frame(width: 138, height: 12)
@@ -481,7 +485,7 @@ private struct InsightRow: View {
                 }
                 Spacer(minLength: 10)
                 VStack(alignment: .trailing, spacing: 5) {
-                    Text("Evidence")
+                    Text(LocalizedCopy.text("Evidence"))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanMuted)
                     Image(systemName: "chevron.right")
@@ -497,6 +501,6 @@ private struct InsightRow: View {
         .accessibilityIdentifier("insight-row-\(insight.id)")
         .accessibilityLabel(insight.title)
         .accessibilityValue(insight.detail)
-        .accessibilityHint("Shows the evidence behind this finding")
+        .accessibilityHint(LocalizedCopy.text("Shows the evidence behind this finding"))
     }
 }

@@ -94,7 +94,7 @@ struct LiveModuleDetailPage: View, Equatable {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.left")
-                    Text("Live metrics")
+                    Text(LocalizedCopy.text("Live metrics"))
                         .macFanCallout()
                 }
                 .foregroundStyle(Color.macFanVioletLight)
@@ -126,7 +126,7 @@ struct LiveModuleDetailPage: View, Equatable {
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(MacFanPressableStyle())
-            .help("Close detail view")
+            .help(LocalizedCopy.text("Close detail view"))
             .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, 4)
@@ -153,7 +153,7 @@ struct LiveModuleDetailPage: View, Equatable {
                 Text(liveContextLabel)
                     .macFanSubhead()
                     .foregroundStyle(contextTint)
-                Text("live · aligned to thermal history")
+                Text(LocalizedCopy.text("live · aligned to thermal history"))
                     .macFanChartTick()
                     .foregroundStyle(Color.macFanMuted)
             }
@@ -171,11 +171,11 @@ struct LiveModuleDetailPage: View, Equatable {
 
     private var liveContextLabel: String {
         switch module {
-        case .processorLoad: currentUsage.map { "\($0.thermalStateTitle) · \(Int($0.cpuTotalPercent))% total" } ?? "Sampling"
-        case .memory: "Pressure · \(currentUsage.map { Int($0.memoryPercent) } ?? 0)%"
+        case .processorLoad: currentUsage.map { LocalizedCopy.format("%@ · %d%% total", $0.thermalStateTitle, Int($0.cpuTotalPercent)) } ?? LocalizedCopy.text("Sampling")
+        case .memory: LocalizedCopy.format("Pressure · %d%%", currentUsage.map { Int($0.memoryPercent) } ?? 0)
         case .processorTemp: ThermalPalette.band(for: snapshot.displayTemperature?.celsius).label
-        case .network: "All interfaces"
-        case .disk: "Root volume"
+        case .network: LocalizedCopy.text("All interfaces")
+        case .disk: LocalizedCopy.text("Root volume")
         }
     }
 
@@ -224,14 +224,14 @@ struct LiveModuleDetailPage: View, Equatable {
         switch module {
         case .processorLoad:
             if let u = currentUsage {
-                result.append(SessionStat(label: "CURRENT", value: "\(String(format: "%.1f", u.cpuTotalPercent))%", note: "\(u.perCorePercent.count) cores", timestamp: now))
+                result.append(SessionStat(label: LocalizedCopy.text("CURRENT"), value: "\(String(format: "%.1f", u.cpuTotalPercent))%", note: LocalizedCopy.format("%d cores", u.perCorePercent.count), timestamp: now))
                 // Real avg requires longer accumulation; keep honest
-                result.append(SessionStat(label: "LOAD", value: "\(Int(u.cpuTotalPercent))%", note: "live total"))
+                result.append(SessionStat(label: LocalizedCopy.text("LOAD"), value: "\(Int(u.cpuTotalPercent))%", note: LocalizedCopy.text("live total")))
             }
         case .memory:
             if let u = currentUsage {
-                result.append(SessionStat(label: "USED", value: "\(SystemUsageView.gigabytes(u.memoryUsedBytes))", note: "of \(SystemUsageView.gigabytes(u.memoryTotalBytes))", timestamp: now))
-                result.append(SessionStat(label: "SWAP", value: u.swapUsedBytes > 0 ? "\(Int(u.swapUsedBytes / 1_048_576)) MB" : "0", note: nil, timestamp: now))
+                result.append(SessionStat(label: LocalizedCopy.text("USED"), value: "\(SystemUsageView.gigabytes(u.memoryUsedBytes))", note: LocalizedCopy.format("of %@", SystemUsageView.gigabytes(u.memoryTotalBytes)), timestamp: now))
+                result.append(SessionStat(label: LocalizedCopy.text("SWAP"), value: u.swapUsedBytes > 0 ? "\(Int(u.swapUsedBytes / 1_048_576)) MB" : "0", note: nil, timestamp: now))
             }
         case .processorTemp:
             let samplesWithTemp = relevantHistory.compactMap { sample -> (Double, Date)? in
@@ -240,27 +240,27 @@ struct LiveModuleDetailPage: View, Equatable {
             }
             if let (minC, minTs) = samplesWithTemp.min(by: { $0.0 < $1.0 }) {
                 let minT = Int(temperatureUnit.convert(minC).rounded())
-                result.append(SessionStat(label: "MIN", value: "\(minT)°", note: nil, timestamp: minTs))
+                result.append(SessionStat(label: LocalizedCopy.text("MIN"), value: "\(minT)°", note: nil, timestamp: minTs))
             }
             let avgC = samplesWithTemp.isEmpty ? nil : samplesWithTemp.map(\.0).reduce(0, +) / Double(samplesWithTemp.count)
             if let avgC {
                 let avgT = Int(temperatureUnit.convert(avgC).rounded())
-                result.append(SessionStat(label: "AVG", value: "\(avgT)°", note: nil))
+                result.append(SessionStat(label: LocalizedCopy.text("AVG"), value: "\(avgT)°", note: nil))
             }
             if let (maxC, maxTs) = samplesWithTemp.max(by: { $0.0 < $1.0 }) {
                 let maxT = Int(temperatureUnit.convert(maxC).rounded())
-                result.append(SessionStat(label: "MAX", value: "\(maxT)°", note: "in range", timestamp: maxTs))
+                result.append(SessionStat(label: LocalizedCopy.text("MAX"), value: "\(maxT)°", note: LocalizedCopy.text("in range"), timestamp: maxTs))
             }
         case .network:
             let total = ((currentUsage?.networkReceivedKBps ?? 0) + (currentUsage?.networkSentKBps ?? 0))
-            result.append(SessionStat(label: "CURRENT", value: "\(Int(total)) kb/s", note: "↓↑ combined", timestamp: now))
+            result.append(SessionStat(label: LocalizedCopy.text("CURRENT"), value: "\(Int(total)) kb/s", note: LocalizedCopy.text("↓↑ combined"), timestamp: now))
         case .disk:
             if let u = currentUsage, u.diskTotalBytes > 0 {
-                result.append(SessionStat(label: "USED", value: "\(SystemUsageView.gigabytes(u.diskUsedBytes))", note: "/ \(SystemUsageView.gigabytes(u.diskTotalBytes))", timestamp: now))
+                result.append(SessionStat(label: LocalizedCopy.text("USED"), value: "\(SystemUsageView.gigabytes(u.diskUsedBytes))", note: "/ \(SystemUsageView.gigabytes(u.diskTotalBytes))", timestamp: now))
             }
         }
         if result.isEmpty {
-            result.append(SessionStat(label: "STATUS", value: "Live", note: "collecting", timestamp: now))
+            result.append(SessionStat(label: LocalizedCopy.text("STATUS"), value: LocalizedCopy.text("Live"), note: LocalizedCopy.text("collecting"), timestamp: now))
         }
         return result
     }
@@ -274,7 +274,7 @@ struct LiveModuleDetailPage: View, Equatable {
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Spacer()
-                Text("scrub for concurrent context")
+                Text(LocalizedCopy.text("scrub for concurrent context"))
                     .macFanChartTick()
                     .foregroundStyle(Color.macFanMuted)
             }
@@ -301,9 +301,9 @@ struct LiveModuleDetailPage: View, Equatable {
 
     private var primaryChartTitle: String {
         switch module {
-        case .processorTemp: "Temperature trend + context"
-        case .processorLoad: "Load vs thermal context"
-        default: "Trend over recent window"
+        case .processorTemp: LocalizedCopy.text("Temperature trend + context")
+        case .processorLoad: LocalizedCopy.text("Load vs thermal context")
+        default: LocalizedCopy.text("Trend over recent window")
         }
     }
 
@@ -317,7 +317,7 @@ struct LiveModuleDetailPage: View, Equatable {
             Image(systemName: "clock")
             Text(date.formatted(date: .omitted, time: .shortened))
             Text("·")
-            Text("Temp \(temp)")
+            Text(LocalizedCopy.format("Temp %@", temp))
             if !rpm.isEmpty { Text("· \(rpm)") }
             if !mode.isEmpty { Text("· \(mode)") }
             Spacer()
@@ -334,35 +334,35 @@ struct LiveModuleDetailPage: View, Equatable {
 
     private var extraContextSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Additional insight")
+            Text(LocalizedCopy.text("Additional insight"))
                 .macFanSectionLabel()
 
             VStack(alignment: .leading, spacing: 8) {
                 switch module {
                 case .processorTemp:
-                    Text("This sensor drives the primary thermal history and Smart Boost decisions. Peaks here directly influence fan response and thermal bands.")
+                    Text(LocalizedCopy.text("This sensor drives the primary thermal history and Smart Boost decisions. Peaks here directly influence fan response and thermal bands."))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 case .processorLoad:
-                    Text("High sustained load while temperature is elevated can indicate thermal throttling risk. Per-core distribution is visible in the mini bars above.")
+                    Text(LocalizedCopy.text("High sustained load while temperature is elevated can indicate thermal throttling risk. Per-core distribution is visible in the mini bars above."))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                     if let cores = currentUsage?.perCorePercent, !cores.isEmpty {
-                        Text("Cores: \(cores.map { String(format: "%.0f", $0) }.joined(separator: " / "))%")
+                        Text(LocalizedCopy.format("Cores: %@%%", cores.map { String(format: "%.0f", $0) }.joined(separator: " / ")))
                             .macFanNumber(12)
                             .foregroundStyle(Color.macFanMuted)
                     }
                 case .memory:
                     let swap = currentUsage?.swapUsedBytes ?? 0
-                    Text(swap > 0 ? "Swap activity present — can correlate with sustained high temperature under memory pressure." : "No swap pressure observed in current sample.")
+                    Text(swap > 0 ? LocalizedCopy.text("Swap activity present — can correlate with sustained high temperature under memory pressure.") : LocalizedCopy.text("No swap pressure observed in current sample."))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 case .network:
-                    Text("Network bursts rarely drive thermals directly but heavy sustained traffic can keep the machine awake and warm.")
+                    Text(LocalizedCopy.text("Network bursts rarely drive thermals directly but heavy sustained traffic can keep the machine awake and warm."))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 case .disk:
-                    Text("Disk utilization is capacity-focused. Activity (I/O) is not directly exposed here but can be inferred from other pressure signals.")
+                    Text(LocalizedCopy.text("Disk utilization is capacity-focused. Activity (I/O) is not directly exposed here but can be inferred from other pressure signals."))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                 }
@@ -380,7 +380,7 @@ struct LiveModuleDetailPage: View, Equatable {
                 onClose()
             } label: {
                 HStack {
-                    Text("Reveal in main chart")
+                    Text(LocalizedCopy.text("Reveal in main chart"))
                     Image(systemName: "arrow.up.right")
                 }
                 .macFanSubhead()
@@ -390,7 +390,7 @@ struct LiveModuleDetailPage: View, Equatable {
 
             Spacer()
 
-            Text("Data is live + history-aligned. No extrapolation across gaps.")
+            Text(LocalizedCopy.text("Data is live + history-aligned. No extrapolation across gaps."))
                 .macFanChartTick()
                 .foregroundStyle(Color.macFanMuted)
         }
@@ -465,7 +465,7 @@ struct ModuleTrendCanvas: View, Equatable {
             }
 
             guard !tempValues.isEmpty else {
-                context.draw(Text("Collecting history…").font(.macFanChartTick), at: CGPoint(x: size.width/2, y: size.height/2))
+                context.draw(Text(LocalizedCopy.text("Collecting history…")).font(.macFanChartTick), at: CGPoint(x: size.width/2, y: size.height/2))
                 return
             }
 
@@ -565,7 +565,7 @@ struct ModuleTrendCanvas: View, Equatable {
                     })
             }
         )
-        .accessibilityLabel("\(module.title) trend with thermal context. Scrub to inspect.")
+        .accessibilityLabel(LocalizedCopy.format("%@ trend with thermal context. Scrub to inspect.", module.title))
     }
 
     static func == (lhs: ModuleTrendCanvas, rhs: ModuleTrendCanvas) -> Bool {

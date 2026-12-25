@@ -17,7 +17,7 @@ MacFan lives in the menu bar. Click the island icon to open the compact control 
 - **Max** — requests the discovered hardware maximum for every fan.
 - **Manual** — exposes a bounded target for each fan. The slider never exceeds the hardware limits reported by the helper.
 
-If a mode is dimmed or says setup is required, the app is still monitoring normally; control has simply not passed its preflight gate. A helper that has not been asked to preflight yet can still accept an explicit Max, Smart, Manual, or Cool Burst request.
+If a mode is dimmed or says setup is required, the app is still monitoring normally; control has simply not passed its hardware check. A helper that has not been asked to run that check yet can still accept an explicit Max, Smart, Manual, or Cool Burst request. Checking status only re-reads the helper. It does not spin the fans.
 
 ## Reading the charts
 

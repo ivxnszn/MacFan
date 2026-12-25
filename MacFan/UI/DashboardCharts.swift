@@ -130,7 +130,7 @@ struct DashboardHistoryCharts: View, Equatable {
                 pinnedSample: inspectedSample
             )
                 .onTapGesture(perform: pinHoveredSample)
-                .accessibilityLabel("Heat over time chart")
+                .accessibilityLabel(LocalizedCopy.text("Heat over time chart"))
                 .accessibilityValue(summary)
         }
     }
@@ -155,8 +155,8 @@ struct DashboardHistoryCharts: View, Equatable {
                 }
                 .buttonStyle(MacFanPressableStyle(pressedScale: 0.9))
                 .foregroundStyle(thermalChartStyle == style ? Color.macFanPrimary : Color.macFanMuted)
-                .help("\(style.title) view")
-                .accessibilityLabel("\(style.title) chart style")
+                .help(LocalizedCopy.format("%@ view", style.title))
+                .accessibilityLabel(LocalizedCopy.format("%@ chart style", style.title))
             }
         }
         .padding(2)
@@ -168,7 +168,7 @@ struct DashboardHistoryCharts: View, Equatable {
     private var fullTemperatureHeader: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Label("CPU temperature", systemImage: "thermometer.medium")
+                Label(LocalizedCopy.text("CPU temperature"), systemImage: "thermometer.medium")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Text(data.coverageLabel)
@@ -188,14 +188,14 @@ struct DashboardHistoryCharts: View, Equatable {
     private var compactTemperatureHeader: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Label("CPU temperature", systemImage: "thermometer.medium")
+                Label(LocalizedCopy.text("CPU temperature"), systemImage: "thermometer.medium")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Spacer()
                 peakButton
             }
             if let low = data.lowestTemperature, let average = data.averageTemperature, let peak = highestTemperature {
-                Text("Range \(temperatureUnit.degrees(low))–\(temperatureUnit.degrees(peak))  ·  Average \(temperatureUnit.degrees(average))  ·  \(data.coverageLabel)")
+                Text(LocalizedCopy.format("Range %@–%@  ·  Average %@  ·  %@", temperatureUnit.degrees(low), temperatureUnit.degrees(peak), temperatureUnit.degrees(average), data.coverageLabel))
                     .macFanChartTick()
                     .foregroundStyle(Color.macFanSecondary)
             }
@@ -209,7 +209,7 @@ struct DashboardHistoryCharts: View, Equatable {
                 inspectedSample = data.peakSample
             } label: {
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text("PEAK")
+                    Text(LocalizedCopy.text("PEAK"))
                         .macFanLabel(tracking: 0.45)
                         .foregroundStyle(Color.macFanMuted)
                     Text(temperatureUnit.degrees(peak))
@@ -219,8 +219,8 @@ struct DashboardHistoryCharts: View, Equatable {
                 .contentShape(Rectangle())
             }
             .buttonStyle(MacFanPressableStyle())
-            .help("Inspect the highest recorded CPU temperature")
-            .accessibilityLabel("Inspect peak temperature \(temperatureUnit.degreesWithUnit(peak))")
+            .help(LocalizedCopy.text("Inspect the highest recorded CPU temperature"))
+            .accessibilityLabel(LocalizedCopy.format("Inspect peak temperature %@", temperatureUnit.degreesWithUnit(peak)))
         }
     }
 
@@ -257,34 +257,34 @@ struct DashboardHistoryCharts: View, Equatable {
     private var lightweightRPMChart: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("Fan response", systemImage: "fanblades.fill")
+                Label(LocalizedCopy.text("Fan response"), systemImage: "fanblades.fill")
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
                 Spacer()
                 if let response = data.eventMarkers.first {
-                    Text("Response \(responseDuration(response.responseSeconds))")
+                    Text(LocalizedCopy.format("Response %@", responseDuration(response.responseSeconds)))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanCyan)
                 }
-                LegendDot(color: .macFanViolet, text: "actual")
-                if hasMacFanTargets { LegendDot(color: .macFanCyan, text: "MacFan target") }
-                if hasFirmwareTargets { LegendDot(color: .macFanMuted, text: "SMC target") }
+                LegendDot(color: .macFanViolet, text: LocalizedCopy.text("actual"))
+                if hasMacFanTargets { LegendDot(color: .macFanCyan, text: LocalizedCopy.text("MacFan target")) }
+                if hasFirmwareTargets { LegendDot(color: .macFanMuted, text: LocalizedCopy.text("SMC target")) }
             }
             LightweightRPMCanvas(data: data, hoveredSample: $hoveredSample, pinnedSample: inspectedSample)
                 .onTapGesture(perform: pinHoveredSample)
-                .accessibilityLabel("Fan response chart")
+                .accessibilityLabel(LocalizedCopy.text("Fan response chart"))
                 .accessibilityValue(rpmSummary)
         }
     }
 
     private var summary: String {
-        guard let peak = highestTemperature else { return "No CPU samples" }
-        return "\(history.count) samples. Peak CPU temperature \(temperatureUnit.degreesWithUnit(peak)). Hover to inspect and click to pin a sample."
+        guard let peak = highestTemperature else { return LocalizedCopy.text("No CPU samples") }
+        return LocalizedCopy.format("%d samples. Peak CPU temperature %@. Hover to inspect and click to pin a sample.", history.count, temperatureUnit.degreesWithUnit(peak))
     }
 
     private var rpmSummary: String {
-        let peak = history.compactMap(\.averageActualRPM).max().map { "\(Int($0.rounded())) RPM" } ?? "unavailable"
-        return "\(history.count) fan samples. Peak actual fan speed \(peak)."
+        let peak = history.compactMap(\.averageActualRPM).max().map { "\(Int($0.rounded())) RPM" } ?? LocalizedCopy.text("unavailable")
+        return LocalizedCopy.format("%d fan samples. Peak actual fan speed %@.", history.count, peak)
     }
 
     private func pinHoveredSample() {
@@ -441,7 +441,7 @@ struct ChartData: Equatable {
     }
 
     var coverageLabel: String {
-        guard recordedCoverageSeconds > 0 else { return "Collecting recorded coverage" }
+        guard recordedCoverageSeconds > 0 else { return LocalizedCopy.text("Collecting recorded coverage") }
         let percent = Int((coverageFraction * 100).rounded())
         let duration: String
         if recordedCoverageSeconds >= 86_400 {
@@ -453,13 +453,13 @@ struct ChartData: Equatable {
         } else {
             duration = "\(Int(recordedCoverageSeconds.rounded()))s"
         }
-        return "\(percent)% recorded · \(duration)"
+        return LocalizedCopy.format("%d%% recorded · %@", percent, duration)
     }
 
     var distributionSummary: String {
-        guard !distributionBins.isEmpty else { return "Thermal distribution unavailable" }
+        guard !distributionBins.isEmpty else { return LocalizedCopy.text("Thermal distribution unavailable") }
         return distributionBins
-            .map { "\($0.band.label) \(Int(($0.fraction * 100).rounded())) percent" }
+            .map { LocalizedCopy.format("%@ %d percent", $0.band.label, Int(($0.fraction * 100).rounded())) }
             .joined(separator: ", ")
     }
 
@@ -823,7 +823,7 @@ struct LightweightThermalCanvas: View {
         if let low = sample.displayMinimumTemperatureCelsius,
            let high = sample.displayMaximumTemperatureCelsius,
            high - low >= 0.5 {
-            valueString += "  ·  \(temperatureUnit.degrees(low))–\(temperatureUnit.degrees(high)) range"
+            valueString += LocalizedCopy.format("  ·  %@–%@ range", temperatureUnit.degrees(low), temperatureUnit.degrees(high))
         }
         if let rpm = sample.averageActualRPM { valueString += "  ·  \(Int(rpm.rounded())) RPM" }
         let valueText = context.resolve(
@@ -841,12 +841,12 @@ struct LightweightThermalCanvas: View {
            let previous = data.samples[idx - 1].sample.displayTemperatureCelsius {
             let delta = temperature - previous
             let displayDelta = temperatureUnit == .celsius ? delta : delta * 9 / 5
-            let target = sample.averageMacFanTargetRPM.map { "target \(Int($0.rounded())) RPM" }
-                ?? sample.averageFirmwareTargetRPM.map { "SMC \(Int($0.rounded())) RPM" }
-                ?? "fans on Auto"
+            let target = sample.averageMacFanTargetRPM.map { LocalizedCopy.format("target %d RPM", Int($0.rounded())) }
+                ?? sample.averageFirmwareTargetRPM.map { LocalizedCopy.format("SMC %d RPM", Int($0.rounded())) }
+                ?? LocalizedCopy.text("fans on Auto")
             let deltaColor: Color = delta > 0.3 ? .macFanCoral : (delta < -0.3 ? .macFanSky : .macFanMuted)
             detailText = context.resolve(
-                Text("\(String(format: "%+.1f", displayDelta))° since previous  ·  \(target)")
+                Text(LocalizedCopy.format("%@° since previous  ·  %@", String(format: "%+.1f", displayDelta), target))
                     .font(.macFanChartTick)
                     .foregroundStyle(deltaColor)
             )
@@ -924,7 +924,7 @@ struct LightweightThermalCanvas: View {
         var line = Path(); line.move(to: CGPoint(x: plot.minX, y: y)); line.addLine(to: CGPoint(x: plot.maxX, y: y))
         context.stroke(line, with: .color(Color.macFanAmber.opacity(0.36)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
         context.draw(
-            Text("Smart \(temperatureUnit.degrees(smartBoostThresholdCelsius))").font(.macFanChartTick).foregroundStyle(Color.macFanAmberLight),
+            Text(LocalizedCopy.format("Smart %@", temperatureUnit.degrees(smartBoostThresholdCelsius))).font(.macFanChartTick).foregroundStyle(Color.macFanAmberLight),
             at: CGPoint(x: plot.maxX - 4, y: y - 7),
             anchor: .trailing
         )
@@ -951,8 +951,8 @@ struct LightweightThermalCanvas: View {
             &context,
             plot: plot,
             waveColor: Color.macFanViolet.opacity(0.10),
-            title: "Collecting thermal samples…",
-            subtitle: "The heat curve appears within a minute"
+            title: LocalizedCopy.text("Collecting thermal samples…"),
+            subtitle: LocalizedCopy.text("The heat curve appears within a minute")
         )
     }
 
@@ -1106,8 +1106,8 @@ struct LightweightRPMCanvas: View {
                 &context,
                 plot: plot,
                 waveColor: Color.macFanCyan.opacity(0.10),
-                title: "Waiting for fan telemetry…",
-                subtitle: "Actual speed and targets plot here"
+                title: LocalizedCopy.text("Waiting for fan telemetry…"),
+                subtitle: LocalizedCopy.text("Actual speed and targets plot here")
             )
             return
         }

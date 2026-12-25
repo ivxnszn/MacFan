@@ -18,7 +18,7 @@ final class AlertCoordinator {
         self.settings = settings
         engine = AlertEngine(thresholdCelsius: settings.alertThresholdCelsius)
 
-        Publishers.CombineLatest3(model.$measurementSerial, model.$capability, model.$activeMode)
+        Publishers.CombineLatest3(model.thermal.$measurementSerial, model.control.$capability, model.control.$activeMode)
             .receive(on: RunLoop.main)
             .sink { [weak self] _, _, _ in self?.evaluate() }
             .store(in: &subscriptions)
@@ -45,14 +45,14 @@ final class AlertCoordinator {
             case .sustainedHeat(let celsius):
                 deliver(
                     identifier: "macfan.heat",
-                    title: "Sustained high temperature",
-                    body: "The CPU has stayed at or above \(settings.temperatureUnit.degreesWithUnit(settings.alertThresholdCelsius)) for a minute (now \(settings.temperatureUnit.degreesWithUnit(celsius)))."
+                    title: LocalizedCopy.text("Sustained high temperature"),
+                    body: LocalizedCopy.format("The CPU has stayed at or above %@ for a minute (now %@).", settings.temperatureUnit.degreesWithUnit(settings.alertThresholdCelsius), settings.temperatureUnit.degreesWithUnit(celsius))
                 )
             case .controlLost:
                 deliver(
                     identifier: "macfan.control-loss",
-                    title: "Fan control was released",
-                    body: "MacFan lost verified control and every fan returned to macOS Auto. Open MacFan for details."
+                    title: LocalizedCopy.text("Fan control was released"),
+                    body: LocalizedCopy.text("MacFan lost verified control and every fan returned to macOS Auto. Open MacFan for details.")
                 )
             }
         }

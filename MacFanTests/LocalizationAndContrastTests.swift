@@ -32,6 +32,20 @@ final class LocalizationAndContrastTests: XCTestCase {
         XCTAssertEqual(LocalizedCopy.text("Now"), "Maintenant")
         XCTAssertEqual(LocalizedCopy.text("History"), "Histoire")
         XCTAssertEqual(LocalizedCopy.text("Manual"), "Manuel")
+        XCTAssertEqual(LocalizedCopy.text("Processor Load"), "Charge processeur")
+        XCTAssertEqual(LocalizedCopy.text("Helper unavailable"), "Service indisponible")
+        XCTAssertEqual(LocalizedCopy.text("Below threshold"), "Sous le seuil")
+        XCTAssertEqual(LocalizedCopy.text("General"), "Général")
+        XCTAssertEqual(
+            LocalizedCopy.text("Current control capability. Ready means fan changes are verified. Not checked yet means Max, Smart, Manual, or Cool Burst can run the hardware check."),
+            "Capacité de contrôle actuelle. Prêt signifie que les changements de ventilateurs sont vérifiés. Pas encore vérifié signifie que Max, Smart, Manuel ou Cool Burst peuvent lancer le contrôle matériel."
+        )
+        XCTAssertEqual(LocalizedCopy.format("%d sensors", 3), "3 capteurs")
+        XCTAssertEqual(LocalizedCopy.format("%d cores active", 8), "8 cœurs actifs")
+        XCTAssertEqual(
+            LocalizedCopy.format("Fans reached 90%% max within %@ of heat", "12 s"),
+            "Les ventilateurs ont atteint 90 % du maximum en 12 s après la chaleur"
+        )
     }
 
     func testEveryCatalogEntryHasEnglishAndFrench() throws {

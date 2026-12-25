@@ -9,57 +9,91 @@ enum VisibleSurface: Hashable, Sendable {
 }
 
 @MainActor
-final class AppModel: ObservableObject {
-    @Published private(set) var snapshot: ThermalSnapshot = .unavailable
-    @Published private(set) var capability: ControlCapability = .monitoring
+final class AppModel {
+    let thermal = ThermalLiveState()
+    let control = ControlLiveState()
+    let coder = CoderLiveState()
+
+    var snapshot: ThermalSnapshot {
+        get { thermal.snapshot }
+        set { thermal.snapshot = newValue }
+    }
+    var capability: ControlCapability {
+        get { control.capability }
+        set { control.capability = newValue }
+    }
 
     /// Convenience for UI. True whenever control modes are unavailable (monitoring-only).
     var isMonitoringOnly: Bool { capability.isMonitoringOnly }
-    @Published private(set) var activeMode: FanMode = .system
-    @Published private(set) var history: [TelemetrySample] = []
-    @Published private(set) var thermalTrail: [TelemetrySample] = []
-    @Published var selectedRange: HistoryRange = .hour {
-        didSet {
-            guard selectedRange != oldValue else { return }
-            requestDashboardHistoryReload(force: true)
-        }
+    var activeMode: FanMode {
+        get { control.activeMode }
+        set { control.activeMode = newValue }
     }
-    @Published var smartBoostPolicy = SmartBoostPolicy() {
-        didSet {
-            guard smartBoostPolicy != oldValue else { return }
-            smartBoost.updatePolicy(smartBoostPolicy)
-            // The value shown by the slider and chart must also be the value
-            // driving an already-armed Smart mode. Coalescing keeps slider
-            // edits from building a helper-command backlog.
-            if activeMode == .smartBoost {
-                schedulePeriodicControlRuleIfNeeded(force: true)
-            }
-        }
+    var history: [TelemetrySample] {
+        get { thermal.history }
+        set { thermal.history = newValue }
     }
-    @Published private(set) var smartBoostStatus: SmartBoostStatus = .inactive
-    @Published var isExpertUnlocked = false
-    @Published var expertRPM: [Int: Double] = [:]
-    @Published var expertCurves: [Int: FanCurve] = [:]
-    @Published var expertUsesCurve = false
-    @Published var toast: String?
+    var thermalTrail: [TelemetrySample] {
+        get { thermal.thermalTrail }
+        set { thermal.thermalTrail = newValue }
+    }
+    var selectedRange: HistoryRange {
+        get { thermal.selectedRange }
+        set { thermal.selectedRange = newValue }
+    }
+    var smartBoostPolicy: SmartBoostPolicy {
+        get { control.smartBoostPolicy }
+        set { control.smartBoostPolicy = newValue }
+    }
+    var smartBoostStatus: SmartBoostStatus {
+        get { control.smartBoostStatus }
+        set { control.smartBoostStatus = newValue }
+    }
+    var isExpertUnlocked: Bool {
+        get { control.isExpertUnlocked }
+        set { control.isExpertUnlocked = newValue }
+    }
+    var expertRPM: [Int: Double] {
+        get { control.expertRPM }
+        set { control.expertRPM = newValue }
+    }
+    var expertCurves: [Int: FanCurve] {
+        get { control.expertCurves }
+        set { control.expertCurves = newValue }
+    }
+    var expertUsesCurve: Bool {
+        get { control.expertUsesCurve }
+        set { control.expertUsesCurve = newValue }
+    }
+    var toast: String? {
+        get { control.toast }
+        set { control.toast = newValue }
+    }
     /// Non-nil while a mode request is in flight so the UI can show progress.
     /// Verified hardware writes are legitimately slow (the M-series firmware
     /// unlock alone can take ~10 seconds); the interface must say so.
     /// Latest measured CPU temperature, including readings the UI treats as
     /// visually unchanged. Heat alerts must follow this value, not the gated snapshot.
-    @Published private(set) var measuredCPUCelsius: Double?
-    @Published private(set) var pendingMode: FanMode?
-    @Published private(set) var coolBurstUntil: Date?
+    var measuredCPUCelsius: Double? {
+        get { thermal.measuredCPUCelsius }
+        set { thermal.measuredCPUCelsius = newValue }
+    }
+    var pendingMode: FanMode? {
+        get { control.pendingMode }
+        set { control.pendingMode = newValue }
+    }
+    var coolBurstUntil: Date? {
+        get { control.coolBurstUntil }
+        set { control.coolBurstUntil = newValue }
+    }
     /// "Keep cool" preference: when set, MacFan re-arms comfort cooling
     /// automatically once hardware control is available after launch. Persisted
     /// so the machine stays cool across restarts without the owner re-enabling
     /// it. The failsafe is unchanged — this only re-issues the ordinary,
     /// preflighted Smart Boost activation.
-    @Published private(set) var keepCoolAtLaunch = false {
-        didSet {
-            guard keepCoolAtLaunch != oldValue, !usesTestFixture else { return }
-            UserDefaults.standard.set(keepCoolAtLaunch, forKey: Self.keepCoolDefaultsKey)
-        }
+    var keepCoolAtLaunch: Bool {
+        get { control.keepCoolAtLaunch }
+        set { control.keepCoolAtLaunch = newValue }
     }
     private static let keepCoolDefaultsKey = "macfan.keepCoolAtLaunch"
     /// Manual Auto suppresses keep-cool until the owner turns it on again.
@@ -71,11 +105,17 @@ final class AppModel: ObservableObject {
     private var comfortCoolingRetryAfter: Date?
     private let comfortCoolingRetryInterval: TimeInterval
     /// Incremented on every telemetry sample so alerts are not tied to UI redraws.
-    @Published private(set) var measurementSerial: UInt = 0
+    var measurementSerial: UInt {
+        get { thermal.measurementSerial }
+        set { thermal.measurementSerial = newValue }
+    }
     /// Window visibility, including minimization and full occlusion. Views with
     /// their own expensive samplers can use this to pause without throwing
     /// away transient dashboard state.
-    @Published private(set) var isDashboardVisible = false
+    var isDashboardVisible: Bool {
+        get { thermal.isDashboardVisible }
+        set { thermal.isDashboardVisible = newValue }
+    }
 
     /// Session sensor statistics belong to the app process, not to a window.
     /// Keeping this model here preserves min/average/max and trails when the
@@ -84,9 +124,18 @@ final class AppModel: ObservableObject {
     let sensorSession = SensorSessionModel()
     let throttleJournal = ThrottleJournal()
     let buildReplay = BuildReplayDetector()
-    @Published private(set) var projectEnergy: [ProjectEnergyGroup] = []
-    @Published private(set) var listeningPorts: [ListeningPort] = []
-    @Published private(set) var systemWatts: Double?
+    var projectEnergy: [ProjectEnergyGroup] {
+        get { coder.projectEnergy }
+        set { coder.projectEnergy = newValue }
+    }
+    var listeningPorts: [ListeningPort] {
+        get { coder.listeningPorts }
+        set { coder.listeningPorts = newValue }
+    }
+    var systemWatts: Double? {
+        get { coder.systemWatts }
+        set { coder.systemWatts = newValue }
+    }
     private var lastCoderSample = Date.distantPast
     private var coderSampleInFlight = false
     private var previousEnergy: [Int32: UInt64] = [:]
@@ -175,6 +224,23 @@ final class AppModel: ObservableObject {
         self.comfortCoolingRetryInterval = comfortCoolingRetryInterval.isFinite && comfortCoolingRetryInterval >= 0
             ? comfortCoolingRetryInterval
             : 30
+        thermal.onRangeChange = { [weak self] in
+            self?.requestDashboardHistoryReload(force: true)
+        }
+        control.onPolicyChange = { [weak self] in
+            guard let self else { return }
+            self.smartBoost.updatePolicy(self.smartBoostPolicy)
+            // The value shown by the slider and chart must also be the value
+            // driving an already-armed Smart mode. Coalescing keeps slider
+            // edits from building a helper-command backlog.
+            if self.activeMode == .smartBoost {
+                self.schedulePeriodicControlRuleIfNeeded(force: true)
+            }
+        }
+        control.onKeepCoolChange = { [weak self] enabled in
+            guard let self, !self.usesTestFixture else { return }
+            UserDefaults.standard.set(enabled, forKey: Self.keepCoolDefaultsKey)
+        }
         // Only the production live-telemetry model may read the user's
         // persisted comfort preference. Dependency-injected models (including
         // tests and previews) must start from a neutral state; otherwise a
@@ -371,9 +437,9 @@ final class AppModel: ObservableObject {
         guard !usesTestFixture else { return }
         if CoderSampler.terminate(port: port) {
             listeningPorts.removeAll { $0.id == port.id }
-            toast = "Stop signal sent to \(port.processName)"
+            toast = LocalizedCopy.format("Stop signal sent to %@", port.processName)
         } else {
-            toast = "MacFan did not stop that process"
+            toast = LocalizedCopy.text("MacFan did not stop that process")
         }
     }
 
@@ -449,7 +515,7 @@ final class AppModel: ObservableObject {
         // available even while a slower verified Max/Manual write is pending.
         guard mode == .system || pendingMode == nil else { return }
         guard mode != .expert || isExpertUnlocked else {
-            presentToast("Unlock Manual controls in the dashboard first")
+            presentToast(LocalizedCopy.text("Unlock Manual controls in the dashboard first"))
             return
         }
         // Intentionally do not guard on capability.canControl here for Max/Smart:
@@ -499,7 +565,7 @@ final class AppModel: ObservableObject {
                 } else {
                     smartBoostStatus = .inactive
                 }
-                if mode != .smartBoost { presentToast("\(mode.title) is active") }
+                if mode != .smartBoost { presentToast(LocalizedCopy.format("%@ is active", mode.title)) }
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -520,9 +586,9 @@ final class AppModel: ObservableObject {
         smartBoostPolicy = .comfort
         if capability == .ready || capability == .firmwareLimited {
             activate(.smartBoost)
-            presentToast("Keeping your Mac cool — fans ramp at \(Int(SmartBoostPolicy.comfort.triggerCelsius))°C")
+            presentToast(LocalizedCopy.format("Keeping your Mac cool — fans ramp at %@", TemperatureUnit.current.degreesWithUnit(SmartBoostPolicy.comfort.triggerCelsius)))
         } else {
-            presentToast("Comfort cooling armed — starts once control is ready")
+            presentToast(LocalizedCopy.text("Comfort cooling armed — starts once control is ready"))
         }
     }
 
@@ -616,13 +682,17 @@ final class AppModel: ObservableObject {
         modeRequestTask = nil
         if !context.silent {
             if case .accepted? = restoreResult {
-                presentToast("MacFan released fan control to macOS")
+                presentToast(LocalizedCopy.text("MacFan released fan control to macOS"))
             } else if let restoreFailureMessage {
-                presentToast("Auto requested — \(restoreFailureMessage)")
+                presentToast(LocalizedCopy.format("Auto requested — %@", restoreFailureMessage))
             } else if context.hadVerifiedControl {
-                presentToast("Auto requested — the helper watchdog is confirming release")
+                presentToast(LocalizedCopy.text("Auto requested — the helper is confirming the return to macOS"))
             } else {
-                presentToast("Monitoring only — \(capability.whyMessage)")
+                if capability.canAttemptControl {
+                    presentToast(LocalizedCopy.format("Not checked yet — %@", capability.whyMessage))
+                } else {
+                    presentToast(LocalizedCopy.format("Monitoring only — %@", capability.whyMessage))
+                }
             }
         }
     }
@@ -669,7 +739,7 @@ final class AppModel: ObservableObject {
                 let deadline = Date.now.addingTimeInterval(coolBurstDuration)
                 coolBurstUntil = deadline
                 scheduleCoolBurstExpiry(at: deadline, expectedGeneration: generation)
-                presentToast("Cool Burst engaged for 10 minutes")
+                presentToast(LocalizedCopy.text("Cool Burst engaged for 10 minutes"))
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -712,7 +782,7 @@ final class AppModel: ObservableObject {
                 FanCurvePoint(temperature: 95, rpm: fan.maximumRPM)
             ]).validated(minimumRPM: fan.minimumRPM, maximumRPM: fan.maximumRPM)
         }
-        presentToast("Manual controls unlocked — hardware limits still apply")
+        presentToast(LocalizedCopy.text("Manual controls unlocked — hardware limits still apply"))
     }
 
     func clearHistory() {
@@ -738,7 +808,7 @@ final class AppModel: ObservableObject {
             thermalTrail = []
             lastDashboardHistoryRefresh = .now
             lastPopoverTrailRefresh = .now
-            presentToast("Local thermal history cleared")
+            presentToast(LocalizedCopy.text("Local thermal history cleared"))
         }
     }
 
@@ -909,7 +979,7 @@ final class AppModel: ObservableObject {
     var coolBurstRemaining: String? {
         guard let coolBurstUntil else { return nil }
         let remaining = max(0, Int(coolBurstUntil.timeIntervalSinceNow.rounded(.up)))
-        return String(format: "%d:%02d remaining", remaining / 60, remaining % 60)
+        return LocalizedCopy.format("%d:%02d remaining", remaining / 60, remaining % 60)
     }
 
     /// Fraction of the Cool Burst window still remaining (1 → 0), for the
@@ -968,7 +1038,7 @@ final class AppModel: ObservableObject {
             let context = beginSystemRestore(silent: true, forceHardware: true)
             await performSystemRestore(context)
             guard context.generation == controlRequestGeneration else { return }
-            presentToast("Cool Burst complete — back to System")
+            presentToast(LocalizedCopy.text("Cool Burst complete — back to System"))
             maybeArmComfortCoolingAfterLaunch()
         }
     }
@@ -1027,7 +1097,7 @@ final class AppModel: ObservableObject {
               temperature.isFinite else {
             await failSafeAfterControlFailure(
                 capability: capability,
-                message: "Smart Boost released — temperature telemetry was lost",
+                message: LocalizedCopy.text("Smart Boost released — temperature telemetry was lost"),
                 expectedGeneration: expectedGeneration
             )
             return
@@ -1047,7 +1117,7 @@ final class AppModel: ObservableObject {
                 smartBoostStatus = .boosting
                 verifiedMacFanTargets = confirmedTargets
                 if capability != .ready { capability = .ready }
-                presentToast("Smart Boost engaged Max")
+                presentToast(LocalizedCopy.text("Smart Boost engaged Max"))
             case .unavailable(let nextCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: nextCapability,
@@ -1064,7 +1134,7 @@ final class AppModel: ObservableObject {
             case .accepted:
                 smartBoostStatus = .armed
                 verifiedMacFanTargets = [:]
-                presentToast("Smart Boost cooled down — armed in System")
+                presentToast(LocalizedCopy.text("Smart Boost cooled down — armed in System"))
             case .unavailable(let nextCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: nextCapability,
@@ -1088,7 +1158,7 @@ final class AppModel: ObservableObject {
               !snapshot.fans.isEmpty else {
             await failSafeAfterControlFailure(
                 capability: capability,
-                message: "Manual curve released — trustworthy temperature telemetry was lost",
+                message: LocalizedCopy.text("Manual curve released — trustworthy temperature telemetry was lost"),
                 expectedGeneration: expectedGeneration
             )
             return
@@ -1117,7 +1187,7 @@ final class AppModel: ObservableObject {
         case .unavailable(let nextCapability, let message):
             await failSafeAfterControlFailure(
                 capability: nextCapability,
-                message: "Manual curve released — \(message)",
+                message: LocalizedCopy.format("Manual curve released — %@", message),
                 expectedGeneration: expectedGeneration
             )
         }
@@ -1139,7 +1209,7 @@ final class AppModel: ObservableObject {
         )
         await performSystemRestore(context)
         guard context.generation == controlRequestGeneration else { return }
-        presentToast(message)
+        presentToast(LocalizedCopy.text(message))
     }
 
     private func expertTargets() -> [Int: Double] {

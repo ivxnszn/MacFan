@@ -43,15 +43,17 @@ enum SensorCategory: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    var title: String { LocalizedCopy.text(rawValue) }
+
     static func classify(_ sensor: SensorReading) -> SensorCategory {
         let name = sensor.name.lowercased()
         let key = sensor.key.lowercased()
-        if name.contains("gpu") || key.hasPrefix("tg") || key.hasPrefix("gput") { return .gpu }
-        if name.contains("battery") || key.hasPrefix("tb") || key.contains("battery") { return .battery }
+        if key.hasPrefix("tg") || key.hasPrefix("gput") || key == "trdx" || name.contains("gpu") { return .gpu }
+        if key.hasPrefix("tb") || key.contains("battery") || name.contains("battery") || name.contains("batterie") { return .battery }
+        if key.hasPrefix("tc") || key.hasPrefix("tp") || key.hasPrefix("te") { return .cpu }
         if name.contains("cpu") || name.contains("core") || name.contains("performance") || name.contains("efficiency") {
             return .cpu
         }
-        if key.hasPrefix("tc") || key.hasPrefix("tp") || key.hasPrefix("te") { return .cpu }
         return .other
     }
 

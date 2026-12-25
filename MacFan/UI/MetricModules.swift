@@ -35,11 +35,15 @@ enum SensorModule: String, CaseIterable, Identifiable {
 /// mixing host counters with thermal data, each with a compact visualization.
 /// Owns its sampler, so nothing polls while the Overview tab is hidden.
 struct OverviewModules: View {
-    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var session: AppSession
+    @EnvironmentObject private var thermal: ThermalLiveState
+    @EnvironmentObject private var control: ControlLiveState
+    @EnvironmentObject private var coder: CoderLiveState
+    private var model: AppModel { session.model }
     @State private var usage: SystemUsage?
     /// Recent (received, sent) rates for the network mirror bars.
     @State private var networkTrail: [(down: Double, up: Double)] = []
-    private let sampler = SystemUsageSampler()
+    private let sampler = SystemUsageScheduler.shared
     let isActive: Bool
 
     /// Optional: when provided, modules become tappable and invoke this with the corresponding module.
@@ -58,10 +62,10 @@ struct OverviewModules: View {
                 Image(systemName: "dot.radiowaves.left.and.right")
                     .macFanSubhead()
                     .foregroundStyle(Color.macFanSecondary)
-                Text("Live metrics")
+                Text(LocalizedCopy.text("Live metrics"))
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                Text("\(Self.overviewModules.count) active")
+                Text(LocalizedCopy.format("%d active", Self.overviewModules.count))
                     .macFanChartTick()
                     .foregroundStyle(Color.macFanMuted)
                     .padding(.horizontal, 8)
@@ -69,7 +73,7 @@ struct OverviewModules: View {
                     .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Color.white.opacity(0.055), lineWidth: 1) }
                 if onSelectModule != nil {
-                    Text("tap for depth")
+                    Text(LocalizedCopy.text("tap for depth"))
                         .macFanChartTick()
                         .foregroundStyle(Color.macFanVioletLight.opacity(0.8))
                         .padding(.horizontal, 6)
@@ -110,11 +114,11 @@ struct OverviewModules: View {
         MetricModuleCard(
             icon: "cpu",
             iconTint: .macFanSecondary,
-            label: "Processor Load",
+            label: LocalizedCopy.text("Processor Load"),
             value: usage.map { String(format: "%.1f", $0.cpuTotalPercent) } ?? "—",
             unit: "%",
-            sub: usage.map { "\($0.perCorePercent.count) cores active" } ?? "Sampling…",
-            badge: usage.map { $0.thermalStateRaw == 0 ? "Nominal" : $0.thermalStateTitle } ?? "…",
+            sub: usage.map { LocalizedCopy.format("%d cores active", $0.perCorePercent.count) } ?? LocalizedCopy.text("Sampling…"),
+            badge: usage.map { $0.thermalStateRaw == 0 ? LocalizedCopy.text("Nominal") : $0.thermalStateTitle } ?? "…",
             badgeTone: (usage?.thermalStateRaw ?? 0) >= 2 ? .warn : .ok,
             visualization: {
                 MiniBars(values: (usage?.perCorePercent ?? []).prefix(12).map { $0 / 100 })
@@ -128,11 +132,11 @@ struct OverviewModules: View {
         return MetricModuleCard(
             icon: "memorychip",
             iconTint: .macFanSecondary,
-            label: "Memory",
+            label: LocalizedCopy.text("Memory"),
             value: usage.map { String(format: "%.1f", $0.memoryPercent) } ?? "—",
             unit: "%",
-            sub: usage.map { "\(SystemUsageView.gigabytes($0.memoryUsedBytes)) / \(SystemUsageView.gigabytes($0.memoryTotalBytes)) GB" } ?? "Sampling…",
-            badge: swap > 0 ? "\(Int(Double(swap) / 1_048_576)) MB swap" : "No swap",
+            sub: usage.map { "\(SystemUsageView.gigabytes($0.memoryUsedBytes)) / \(SystemUsageView.gigabytes($0.memoryTotalBytes)) GB" } ?? LocalizedCopy.text("Sampling…"),
+            badge: swap > 0 ? LocalizedCopy.format("%d MB swap", Int(Double(swap) / 1_048_576)) : LocalizedCopy.text("No swap"),
             badgeTone: swap > 0 ? .warn : .ok,
             visualization: {
                 ArcGauge(fraction: (usage?.memoryPercent ?? 0) / 100, from: .macFanBlue, to: .macFanCyan)
@@ -148,11 +152,11 @@ struct OverviewModules: View {
         return MetricModuleCard(
             icon: "network",
             iconTint: .macFanSecondary,
-            label: "Network Activity",
+            label: LocalizedCopy.text("Network Activity"),
             value: down == nil ? "—" : formatRate(total),
             unit: down == nil ? "" : " kb/s",
-            sub: down == nil ? "measuring…" : "↓ \(formatRate(down ?? 0)) · ↑ \(formatRate(up ?? 0)) kb/s",
-            badge: "All interfaces",
+            sub: down == nil ? LocalizedCopy.text("measuring…") : "↓ \(formatRate(down ?? 0)) · ↑ \(formatRate(up ?? 0)) kb/s",
+            badge: LocalizedCopy.text("All interfaces"),
             badgeTone: .neutral,
             visualization: {
                 MirrorBars(pairs: networkTrail)
@@ -166,10 +170,10 @@ struct OverviewModules: View {
         return MetricModuleCard(
             icon: "internaldrive",
             iconTint: .macFanSecondary,
-            label: "Disk",
+            label: LocalizedCopy.text("Disk"),
             value: usage.map { total > 0 ? String(format: "%.1f", $0.diskPercent) : "—" } ?? "—",
             unit: total > 0 ? "%" : "",
-            sub: usage.flatMap { total > 0 ? "\(SystemUsageView.gigabytes($0.diskUsedBytes)) / \(SystemUsageView.gigabytes(total)) GB" : nil } ?? "capacity unavailable",
+            sub: usage.flatMap { total > 0 ? "\(SystemUsageView.gigabytes($0.diskUsedBytes)) / \(SystemUsageView.gigabytes(total)) GB" : nil } ?? LocalizedCopy.text("capacity unavailable"),
             badge: FileManager.default.displayName(atPath: "/"),
             badgeTone: .neutral,
             visualization: {
@@ -245,7 +249,8 @@ struct MetricModuleCard<Viz: View>: View {
                     Text(sub)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 7)
                     Text(badge)
                         .macFanChartValue()
@@ -256,7 +261,8 @@ struct MetricModuleCard<Viz: View>: View {
                         .background(badgeTone.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(badgeTone.color.opacity(0.18), lineWidth: 1) }
                         .padding(.top, 11)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 visualization()
@@ -279,7 +285,7 @@ struct MetricModuleCard<Viz: View>: View {
                 }
                 .buttonStyle(MacFanPressableStyle())
                 .macFanHoverSpecial()
-                .help("Tap for detailed view and charts")
+                .help(LocalizedCopy.text("Tap for detailed view and charts"))
             )
         } else {
             return AnyView(cardContent)

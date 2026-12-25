@@ -41,8 +41,8 @@ final class StatusItemController: NSObject {
         button.imagePosition = .imageLeft
         button.target = self
         button.action = #selector(togglePopover(_:))
-        button.toolTip = "MacFan — Option-click for a 10-minute Cool Burst after verified experimental control is enabled"
-        button.setAccessibilityLabel("MacFan thermal status")
+        button.toolTip = LocalizedCopy.text("MacFan — Option-click for a 10-minute Cool Burst after verified experimental control is enabled")
+        button.setAccessibilityLabel(LocalizedCopy.text("MacFan thermal status"))
     }
 
     private func configurePopover() {
@@ -64,12 +64,17 @@ final class StatusItemController: NSObject {
             }, onQuit: { [weak self] in
                 self?.popover.performClose(nil)
                 NSApp.terminate(nil)
-            }).environmentObject(model).environmentObject(settings).environment(\.locale, settings.locale)
+            }).environmentObject(AppSession(model: model))
+            .environmentObject(model.thermal)
+            .environmentObject(model.control)
+            .environmentObject(model.coder)
+            .environmentObject(settings)
+            .environment(\.locale, settings.locale)
         )
     }
 
     private func observeModel() {
-        Publishers.CombineLatest3(model.$snapshot, model.$capability, model.$activeMode)
+        Publishers.CombineLatest3(model.thermal.$snapshot, model.control.$capability, model.control.$activeMode)
             .receive(on: RunLoop.main)
             .sink { [weak self] _, _, _ in self?.renderStatusItem() }
             .store(in: &subscriptions)
@@ -81,7 +86,7 @@ final class StatusItemController: NSObject {
                 self?.refreshPopoverLocaleIfShown()
             }
             .store(in: &subscriptions)
-        model.$listeningPorts
+        model.coder.$listeningPorts
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.renderStatusItem() }
             .store(in: &subscriptions)
@@ -106,8 +111,11 @@ final class StatusItemController: NSObject {
             let rpm = fans.isEmpty ? "—" : "\(Int((fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)).rounded()))"
             title = " \(temperature) · \(rpm)"
         }
-        let tooltip = "MacFan · \(temperature) · \(mode.uiTitle) · \(capability.title) (\(capability.shortReason)) · Option-click for Cool Burst (needs control)"
-        let accessibility = "\(temperature), \(mode.uiTitle) mode, \(capability.title)"
+        let tooltip = LocalizedCopy.format(
+            "MacFan · %@ · %@ · %@ (%@) · Option-click for Cool Burst (needs control)",
+            temperature, mode.uiTitle, capability.title, capability.shortReason
+        )
+        let accessibility = LocalizedCopy.format("%@, %@ mode, %@", temperature, mode.uiTitle, capability.title)
         // Icon-only mode still has to refresh the tooltip and VoiceOver value
         // when the temperature or capability changes.
         if title != lastStatusTitle || capability != lastCapability {
@@ -117,6 +125,7 @@ final class StatusItemController: NSObject {
         }
         button.image = Self.menuBarImage(snapshot: snapshot, listeningPortCount: model.listeningPorts.count)
         button.toolTip = tooltip
+        button.setAccessibilityLabel(LocalizedCopy.text("MacFan thermal status"))
         button.setAccessibilityValue(accessibility)
     }
 

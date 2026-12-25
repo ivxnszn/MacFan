@@ -59,10 +59,10 @@ struct SystemUsage: Sendable, Equatable {
 
     var thermalStateTitle: String {
         switch thermalStateRaw {
-        case 1: "Fair"
-        case 2: "Serious"
-        case 3: "Critical"
-        default: "Nominal"
+        case 1: LocalizedCopy.text("Fair")
+        case 2: LocalizedCopy.text("Serious")
+        case 3: LocalizedCopy.text("Critical")
+        default: LocalizedCopy.text("Nominal")
         }
     }
 }
@@ -229,7 +229,12 @@ actor SystemUsageSampler {
     /// flashes a misleading "0% / 0 cores" state.
     func primedSample() async -> SystemUsage {
         _ = sample()
-        try? await Task.sleep(for: .milliseconds(160))
+        // Network rates need more than 200 ms between reads. 250 ms stays
+        // short enough for the first visible frame. The wait is detached so a
+        // cancelled view cannot collapse that window into a false reading.
+        await Task.detached(priority: .utility) {
+            try? await Task.sleep(for: .milliseconds(250))
+        }.value
         return sample()
     }
 
