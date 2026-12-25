@@ -365,7 +365,9 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
                 .flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             return FanReading(
                 id: descriptor.index,
-                name: fanDescs.count == 2 ? (descriptor.index == 0 ? "Left fan" : "Right fan") : "Fan \(descriptor.index + 1)",
+                name: fanDescs.count == 2
+                    ? LocalizedCopy.text(descriptor.index == 0 ? "Left fan" : "Right fan")
+                    : LocalizedCopy.format("Fan %d", descriptor.index + 1),
                 actualRPM: actual,
                 minimumRPM: descriptor.minimumRPM,
                 maximumRPM: descriptor.maximumRPM,
@@ -441,8 +443,8 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
             cpu: sensors[0],
             gpu: sensors[1],
             fans: [
-                FanReading(id: 0, name: "Left fan", actualRPM: left, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil),
-                FanReading(id: 1, name: "Right fan", actualRPM: right, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil)
+                FanReading(id: 0, name: LocalizedCopy.text("Left fan"), actualRPM: left, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil),
+                FanReading(id: 1, name: LocalizedCopy.text("Right fan"), actualRPM: right, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: nil)
             ],
             sensors: sensors,
             sourceStatus: LocalizedCopy.text("UI test fixture · local and isolated")

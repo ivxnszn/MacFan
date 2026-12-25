@@ -222,13 +222,13 @@ struct SystemUsageView: View {
                 Text(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: usage?.thermalStateRaw))
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanPrimary)
-                Text("\(usage?.thermalStateTitle ?? "Sampling") · uptime \(Self.uptimeText(usage?.uptime ?? 0))")
+                Text(LocalizedCopy.format("%@ · uptime %@", usage?.thermalStateTitle ?? LocalizedCopy.text("Sampling"), Self.uptimeText(usage?.uptime ?? 0)))
                     .macFanCallout()
                     .foregroundStyle(Color.macFanSecondary)
             }
             Spacer()
             if let usage {
-                Text("Load average \(String(format: "%.2f", usage.loadAverage))")
+                Text(LocalizedCopy.format("Load average %.2f", usage.loadAverage))
                     .macFanCallout()
                     .monospacedDigit()
                     .foregroundStyle(Color.macFanMuted)
@@ -242,11 +242,11 @@ struct SystemUsageView: View {
     private var primaryMetrics: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 11)], spacing: 11) {
             SystemMetricCard(
-                title: "Processor",
+                title: LocalizedCopy.text("Processor"),
                 icon: "cpu",
                 value: usage.map { "\(Int($0.cpuTotalPercent.rounded()))" } ?? "—",
                 unit: "%",
-                detail: usage.map { "\($0.perCorePercent.count) cores · load \(String(format: "%.2f", $0.loadAverage))" } ?? "Sampling…",
+                detail: usage.map { LocalizedCopy.format("%d cores · load %.2f", $0.perCorePercent.count, $0.loadAverage) } ?? LocalizedCopy.text("Sampling…"),
                 fraction: (usage?.cpuTotalPercent ?? 0) / 100,
                 color: .macFanBlue,
                 sparkValues: viewModel.cpuSpark,
@@ -254,11 +254,11 @@ struct SystemUsageView: View {
                 action: { selectMetric(.cpu) }
             )
             SystemMetricCard(
-                title: "Memory",
+                title: LocalizedCopy.text("Memory"),
                 icon: "memorychip",
                 value: usage.map { "\(Int($0.memoryPercent.rounded()))" } ?? "—",
                 unit: "%",
-                detail: usage.map { "\(Self.bytes($0.memoryUsedBytes)) of \(Self.bytes($0.memoryTotalBytes))" } ?? "Sampling…",
+                detail: usage.map { LocalizedCopy.format("%@ of %@", Self.bytes($0.memoryUsedBytes), Self.bytes($0.memoryTotalBytes)) } ?? LocalizedCopy.text("Sampling…"),
                 fraction: (usage?.memoryPercent ?? 0) / 100,
                 color: .macFanCyan,
                 sparkValues: viewModel.memorySpark,
@@ -267,11 +267,11 @@ struct SystemUsageView: View {
             )
             if usage?.gpuPercent != nil {
                 SystemMetricCard(
-                    title: "Graphics",
+                    title: LocalizedCopy.text("Graphics"),
                     icon: "rectangle.3.group",
                     value: usage?.gpuPercent.map { "\(Int($0.rounded()))" } ?? "—",
                     unit: "%",
-                    detail: "Apple GPU utilization",
+                    detail: LocalizedCopy.text("Apple GPU utilization"),
                     fraction: (usage?.gpuPercent ?? 0) / 100,
                     color: .macFanVioletLight,
                     sparkValues: viewModel.gpuSpark,
@@ -279,7 +279,7 @@ struct SystemUsageView: View {
                     action: { selectMetric(.gpu) }
                 )
             }
-            ThermalPressureCard(state: usage?.thermalStateRaw ?? 0, title: usage?.thermalStateTitle ?? "Sampling")
+            ThermalPressureCard(state: usage?.thermalStateRaw ?? 0, title: usage?.thermalStateTitle ?? LocalizedCopy.text("Sampling"))
         }
     }
 
@@ -287,10 +287,10 @@ struct SystemUsageView: View {
         VStack(alignment: .leading, spacing: 11) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Session activity")
+                    Text(LocalizedCopy.text("Session activity"))
                         .macFanHeadline()
                         .foregroundStyle(Color.macFanPrimary)
-                    Text("\(chartMetric.rawValue) · timestamped while System is visible")
+                    Text(LocalizedCopy.format("%@ · timestamped while System is visible", chartMetric.rawValue))
                         .macFanCallout()
                         .foregroundStyle(Color.macFanMuted)
                 }
@@ -308,7 +308,7 @@ struct SystemUsageView: View {
     private var secondaryMetrics: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 390), spacing: 11)], spacing: 11) {
             SecondarySystemCard(
-                title: "Network",
+                title: LocalizedCopy.text("Network"),
                 icon: "network",
                 primary: Self.rate((usage?.networkReceivedKBps ?? 0) + (usage?.networkSentKBps ?? 0)),
                 detail: "↓ \(Self.rate(usage?.networkReceivedKBps ?? 0)) · ↑ \(Self.rate(usage?.networkSentKBps ?? 0))",
@@ -321,10 +321,10 @@ struct SystemUsageView: View {
                 health: usage?.batteryHealthPercent
             )
             SecondarySystemCard(
-                title: "Storage",
+                title: LocalizedCopy.text("Storage"),
                 icon: "internaldrive",
-                primary: usage.map { $0.diskTotalBytes > 0 ? "\(Int($0.diskPercent.rounded()))% used" : "Unavailable" } ?? "Sampling…",
-                detail: usage.map { "\(Self.bytes($0.diskUsedBytes)) of \(Self.bytes($0.diskTotalBytes))" } ?? "Reading capacity…",
+                primary: usage.map { $0.diskTotalBytes > 0 ? LocalizedCopy.format("%d%% used", Int($0.diskPercent.rounded())) : LocalizedCopy.text("Unavailable") } ?? LocalizedCopy.text("Sampling…"),
+                detail: usage.map { LocalizedCopy.format("%@ of %@", Self.bytes($0.diskUsedBytes), Self.bytes($0.diskTotalBytes)) } ?? LocalizedCopy.text("Reading capacity…"),
                 color: .macFanIndigo
             )
         }
@@ -502,13 +502,13 @@ private struct ThermalPressureCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Thermal pressure").macFanSubhead().foregroundStyle(Color.macFanSecondary)
+                Text(LocalizedCopy.text("Thermal pressure")).macFanSubhead().foregroundStyle(Color.macFanSecondary)
                 Spacer()
                 Image(systemName: state == 0 ? "checkmark.circle" : "thermometer.sun")
                     .macFanCallout().foregroundStyle(color)
             }
             Text(title).macFanNumber(28, weight: .semibold).foregroundStyle(color).padding(.top, 10)
-            Text(state == 0 ? "No performance limiting reported" : "macOS may be limiting performance")
+            Text(state == 0 ? LocalizedCopy.text("No performance limiting reported") : LocalizedCopy.text("macOS may be limiting performance"))
                 .macFanCallout().foregroundStyle(Color.macFanSecondary).padding(.top, 7)
             Spacer(minLength: 15)
             HStack(spacing: 5) {

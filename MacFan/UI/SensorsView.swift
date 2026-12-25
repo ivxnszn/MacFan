@@ -379,9 +379,9 @@ struct SensorsView: View {
             do {
                 try csv.write(to: url, atomically: true, encoding: .utf8)
                 MacFanHaptics.success()
-                model.presentToast("Sensor CSV saved")
+                model.presentToast(LocalizedCopy.text("Sensor CSV saved"))
             } catch {
-                model.presentToast("Export failed")
+                model.presentToast(LocalizedCopy.text("Export failed"))
             }
         }
     }

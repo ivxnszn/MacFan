@@ -17,6 +17,38 @@
         }
       }
     },
+    "%.2f J · %d processes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.2f J · %d processes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.2f J · %d processus"
+          }
+        }
+      }
+    },
+    "%.2f J · %d unmeasured": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.2f J · %d unmeasured"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.2f J · %d non mesurés"
+          }
+        }
+      }
+    },
     "%@ above %@": {
       "localizations": {
         "en": {
@@ -45,6 +77,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ est actif"
+          }
+        }
+      }
+    },
+    "%@ of %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sur %@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · peak %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · peak %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · pic %@"
+          }
+        }
+      }
+    },
+    "%@ · timestamped while System is visible": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · timestamped while System is visible"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · horodaté tant que Système est visible"
+          }
+        }
+      }
+    },
+    "%@ · uptime %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · uptime %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · durée de marche %@"
           }
         }
       }
@@ -97,6 +193,22 @@
         }
       }
     },
+    "%d cores · load %.2f": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d cores · load %.2f"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d cœurs · charge %.2f"
+          }
+        }
+      }
+    },
     "%d fans": {
       "localizations": {
         "en": {
@@ -141,6 +253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d %% d’effort · %d ventilateurs"
+          }
+        }
+      }
+    },
+    "%d%% used": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% used"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d %% utilisés"
           }
         }
       }
@@ -1469,6 +1597,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU"
+          }
+        }
+      }
+    },
+    "CPU %@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU %@. %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU %@. %@"
           }
         }
       }
@@ -3425,6 +3569,22 @@
         }
       }
     },
+    "Fan %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan %d"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventilateur %d"
+          }
+        }
+      }
+    },
     "Fan bank": {
       "localizations": {
         "en": {
@@ -5105,6 +5265,22 @@
         }
       }
     },
+    "Left fan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left fan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventilateur gauche"
+          }
+        }
+      }
+    },
     "Less detail": {
       "localizations": {
         "en": {
@@ -5325,6 +5501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Charge moyenne"
+          }
+        }
+      }
+    },
+    "Load average %.2f": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load average %.2f"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge moyenne %.2f"
           }
         }
       }
@@ -5597,6 +5789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installateur MacFan introuvable"
+          }
+        }
+      }
+    },
+    "MacFan is not publishing a status yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan is not publishing a status yet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan ne publie pas encore d’état."
           }
         }
       }
@@ -8189,6 +8397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ruban"
+          }
+        }
+      }
+    },
+    "Right fan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right fan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventilateur droit"
           }
         }
       }

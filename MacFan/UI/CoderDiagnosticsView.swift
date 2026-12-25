@@ -25,9 +25,9 @@ struct CoderDiagnosticsView: View {
                 .accessibilityIdentifier("coder-throttle-summary")
 
             HStack(spacing: 12) {
-                metric("System power", systemWatts.map { String(format: "%.1f W", $0) } ?? "Unavailable")
-                metric("Projects", "\(groups.count)")
-                metric("Listening ports", "\(ports.count)")
+                metric(LocalizedCopy.text("System power"), systemWatts.map { String(format: "%.1f W", $0) } ?? LocalizedCopy.text("Unavailable"))
+                metric(LocalizedCopy.text("Projects"), "\(groups.count)")
+                metric(LocalizedCopy.text("Listening ports"), "\(ports.count)")
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -119,15 +119,15 @@ struct CoderDiagnosticsView: View {
     private func energyText(_ group: ProjectEnergyGroup) -> String {
         let joules = Double(group.energyNanojoules) / 1_000_000_000
         if group.unmeasuredCount > 0 {
-            return String(format: "%.2f J · %d unmeasured", joules, group.unmeasuredCount)
+            return LocalizedCopy.format("%.2f J · %d unmeasured", joules, group.unmeasuredCount)
         }
-        return String(format: "%.2f J · %d processes", joules, group.processCount)
+        return LocalizedCopy.format("%.2f J · %d processes", joules, group.processCount)
     }
 
     private func buildLine(_ build: BuildReplay) -> String {
         let duration = CoderDiagnostics.durationText((build.endedAt ?? .now).timeIntervalSince(build.startedAt))
         let peak = build.peakCelsius.map { String(format: "%.0f°C", $0) } ?? "—"
-        return "\(build.processNames.joined(separator: ", ")) · \(duration) · peak \(peak)"
+        return LocalizedCopy.format("%@ · %@ · peak %@", build.processNames.joined(separator: ", "), duration, peak)
     }
 
     private func open(_ port: ListeningPort) {

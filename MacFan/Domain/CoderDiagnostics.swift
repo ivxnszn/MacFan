@@ -80,10 +80,7 @@ enum CoderDiagnostics {
         guard slowedSeconds >= 1 else {
             return LocalizedCopy.text("No thermal slowdown recorded")
         }
-        return String(
-            format: LocalizedCopy.text("Thermal slowdown recorded for %@"),
-            durationText(slowedSeconds)
-        )
+        return LocalizedCopy.format("Thermal slowdown recorded for %@", durationText(slowedSeconds))
     }
 }
 

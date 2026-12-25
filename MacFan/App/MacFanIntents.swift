@@ -8,8 +8,8 @@ struct ThermalStatusIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let report = MacFanStatusStore.load()
         let cpu = report?.cpuCelsius.map { String(format: "%.0f°C", $0) } ?? "unavailable"
-        let summary = report?.throttleSummary ?? "MacFan is not publishing a status yet."
-        return .result(value: "CPU \(cpu). \(summary)")
+        let summary = report?.throttleSummary ?? LocalizedCopy.text("MacFan is not publishing a status yet.")
+        return .result(value: LocalizedCopy.format("CPU %@. %@", cpu, summary))
     }
 }
 
