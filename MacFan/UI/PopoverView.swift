@@ -33,7 +33,7 @@ struct PopoverView: View {
     // Host load is sampled only while the popover is on screen — the .task
     // below is cancelled the moment it closes, so nothing polls in the menu bar.
     @State private var vitals: PopoverVitals?
-    private let usageSampler = SystemUsageSampler()
+    private let usageSampler = SystemUsageScheduler.shared
 
     private var temperature: Double? { model.snapshot.displayTemperature?.celsius }
     private var band: ThermalBand { ThermalPalette.band(for: temperature) }

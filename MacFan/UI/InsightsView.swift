@@ -12,7 +12,7 @@ struct InsightsView: View {
     @State private var insights: [Insight] = []
     @State private var history: [TelemetrySample] = []
     @State private var isLoading = true
-    private let sampler = SystemUsageSampler()
+    private let sampler = SystemUsageScheduler.shared
     let onSelect: (Insight, TelemetrySample?) -> Void
 
     init(onSelect: @escaping (Insight, TelemetrySample?) -> Void = { _, _ in }) {

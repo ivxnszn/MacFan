@@ -47,8 +47,12 @@ private struct SystemUsagePresentation: Equatable {
 @MainActor
 final class SystemUsageViewModel: ObservableObject {
     @Published private var presentation = SystemUsagePresentation.empty
-    private let sampler = SystemUsageSampler()
+    private let sampler: any SystemUsageSampling
     private var runGeneration: UInt = 0
+
+    init(sampler: any SystemUsageSampling = SystemUsageScheduler.shared) {
+        self.sampler = sampler
+    }
 
     var usage: SystemUsage? { presentation.usage }
     var history: [SystemUsagePoint] { presentation.history }

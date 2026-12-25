@@ -39,7 +39,7 @@ struct OverviewModules: View {
     @State private var usage: SystemUsage?
     /// Recent (received, sent) rates for the network mirror bars.
     @State private var networkTrail: [(down: Double, up: Double)] = []
-    private let sampler = SystemUsageSampler()
+    private let sampler = SystemUsageScheduler.shared
     let isActive: Bool
 
     /// Optional: when provided, modules become tappable and invoke this with the corresponding module.
