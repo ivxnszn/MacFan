@@ -1,0 +1,11 @@
+{
+  "name": "macfan",
+  "displayName": "MacFan",
+  "version": "0.9.0",
+  "description": "Lets Claude check whether your Mac is hot or slowed down before it starts a heavy build.",
+  "author": { "name": "ivxnszn", "url": "https://github.com/ivxnszn" },
+  "homepage": "https://github.com/ivxnszn/MacFan",
+  "repository": "https://github.com/ivxnszn/MacFan",
+  "license": "MIT",
+  "keywords": ["macos", "apple-silicon", "temperature", "build", "performance"]
+}

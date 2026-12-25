@@ -1,5 +1,6 @@
 #!/bin/zsh
 # Returns the fans to macOS, then removes the helper, the command and the app.
+# --purge-history also removes the history and the settings.
 set -euo pipefail
 
 PURGE_HISTORY=0
@@ -61,7 +62,8 @@ done
 
 if (( PURGE_HISTORY )); then
   /bin/rm -rf "$HOME/Library/Application Support/MacFan"
-  print "MacFan and its history were removed."
+  /usr/bin/defaults delete local.macfan >/dev/null 2>&1 || true
+  print "MacFan, its history and its settings were removed."
 else
   print "MacFan was removed. Your history is still in ~/Library/Application Support/MacFan."
 fi

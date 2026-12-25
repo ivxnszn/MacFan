@@ -11,6 +11,15 @@ ioreg -rn AppleSmartBattery | grep -oE '"(Temperature|VirtualTemperature|CycleCo
 
 A battery temperature near 20 °C should read about 2930 if MacFan's scaling is right. About 2000 would match the Stats conversion. Do not change the conversion without that measurement.
 
+## Download
+
+CI installs and removes the download on a Mac without fans. What it cannot show:
+
+- Install with the line from the README on a Mac that never had MacFan. The popover must open by itself, with a real temperature.
+- **Settings → Install or repair helper** must work from that downloaded copy, then Max must move the fans.
+- Download `MacFan.zip` with a browser. **Open Anyway** must be enough to open it, and Settings must still be able to install the helper.
+- Run the install line again with fan control installed. Control must still work after the update.
+
 ## Hardware
 
 - With the helper installed and Keep cool on, open MacFan on a cool Mac. The fans must stay at rest: the hardware check waits for heat or for a mode you choose.

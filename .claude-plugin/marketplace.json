@@ -1,0 +1,12 @@
+{
+  "name": "macfan",
+  "description": "Tools that let a coding agent respect the machine it runs on",
+  "owner": { "name": "ivxnszn", "url": "https://github.com/ivxnszn" },
+  "plugins": [
+    {
+      "name": "macfan",
+      "source": "./plugins/macfan",
+      "description": "Lets Claude check whether your Mac is hot or slowed down before it starts a heavy build."
+    }
+  ]
+}

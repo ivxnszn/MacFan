@@ -8,7 +8,7 @@ MacFan lives in the menu bar. Click the fan to open the island, or open the dash
 2. Let the app collect a few minutes of CPU temperature and RPM history.
 3. Open **Now** to inspect the temperature timeline, fan response, and the latest explanation cards.
 4. Use **History** for the longer recap, and **Machine** for sensors, battery, and local coder diagnostics.
-5. Install or repair the helper only if you want to try Smart, Max, or Manual control.
+5. Install the helper from **Settings** only if you want to try Smart, Max, or Manual control.
 
 ## Modes
 
@@ -31,8 +31,8 @@ Option-click the menu-bar icon, or use the Cool Burst shortcut, to start a ten-m
 
 ## Local tools
 
-The installer adds the `macfan` command. `macfan --json` reads the status file the app writes, and `macfan mcp` is a read-only stdio server for a coding agent. **Machine → Claude Code** has the command that connects it. None of these can change fan speeds.
+Installing the helper also adds the `macfan` command. `macfan --json` reads the status file the app writes, and `macfan mcp` is a read-only stdio server for a coding agent. **Machine → Claude Code** has the command that connects it. None of these can change fan speeds.
 
 ## Troubleshooting
 
-If the helper is unavailable, run the installer again and allow the administrator prompt. Quit other fan controllers before retrying. If control still cannot be verified, leave MacFan in Auto: monitoring and history do not depend on the helper.
+If the helper is unavailable, for example after you replaced the app, open **Settings**, choose **Install or repair helper** and allow the administrator prompt. Quit other fan controllers before retrying. If control still cannot be verified, leave MacFan in Auto: monitoring and history do not depend on the helper.

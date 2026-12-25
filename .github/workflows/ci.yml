@@ -99,6 +99,12 @@ jobs:
           path: build/release
       - name: On a Mac that never saw MacFan
         run: zsh Scripts/test-install.sh build/release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-launch
+          path: build/release/first-launch.png
+          if-no-files-found: ignore
 
   macos-ui:
     name: UI tests and screenshots

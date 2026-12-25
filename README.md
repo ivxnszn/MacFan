@@ -4,9 +4,29 @@ MacFan lives in the menu bar and shows how your Mac is coping, right now, as a s
 
 ![The MacFan popover on a calm Mac, during a build, and while macOS slows the machine down](docs/screenshots/popover-moods.png)
 
+## Install
+
+You need an Apple Silicon Mac and macOS 14 or later.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ivxnszn/MacFan/main/Scripts/install.sh | zsh
+```
+
+[The script](Scripts/install.sh) downloads the latest release, checks it, and puts MacFan in your Applications folder. It needs neither Xcode nor your password. Run the same line again to update; if you installed fan control, the update asks for your password.
+
+You can also take `MacFan.zip` from the [releases page](https://github.com/ivxnszn/MacFan/releases/latest) and move the app to Applications yourself. MacFan is not notarized by Apple, so macOS stops the first launch of a copy downloaded with a browser: open **System Settings → Privacy & Security** and choose **Open Anyway**. Every release is built in public by [this workflow](.github/workflows/release.yml), and `gh attestation verify MacFan.zip --repo ivxnszn/MacFan` proves that your copy came from it.
+
+To remove MacFan and return the fans to macOS:
+
+```sh
+zsh /Applications/MacFan.app/Contents/Resources/Installer/uninstall.sh
+```
+
+## Private and light
+
 Everything stays on your Mac. There is no account, no cloud service and no analytics.
 
-It is also light. In our CI, the menu-bar item alone uses 0.1% of one core and 14 MB of memory; with the popover open and the island moving, 0.7% and 25 MB. Those machines have no sensors to read, so measure yours with `zsh Scripts/measure-footprint.sh`.
+In our CI, the menu-bar item alone uses 0.1% of one core and 14 MB of memory; with the popover open and the island moving, 0.7% and 25 MB. Those machines have no sensors to read, so measure yours with `zsh Scripts/measure-footprint.sh`.
 
 ## The island tells the truth
 
@@ -30,17 +50,20 @@ Colours change with two degrees of slack, so a Mac that hovers around a limit do
 - **Recent builds.** How long each one took and how hot it ran.
 - **Throttle journal.** When macOS limited the machine, and for how long.
 - **Open ports.** Open a development server in the browser, or stop it. Stopping asks first, and only reaches a process you own.
-- **Sensors, history, battery.** Every temperature sensor, up to 30 days of history, and battery power, health and cycles.
+- **Sensors, history, battery.** Temperature sensors, up to 30 days of history, and battery power, health and cycles.
 
 ### Claude Code
 
-MacFan ships a read-only [MCP](https://modelcontextprotocol.io) server, so a coding agent can check the machine before it starts a heavy build. Copy the command from **Machine → Claude Code**, or run:
+A hot Mac builds slowly, and nothing in the build log says so. MacFan ships a read-only [MCP](https://modelcontextprotocol.io) server, so Claude can check the machine before a heavy build, and tell a slowdown by macOS from a regression in your code. In Claude Code:
 
-```sh
-claude mcp add --scope user macfan -- /Applications/MacFan.app/Contents/Helpers/macfan mcp
+```
+/plugin marketplace add ivxnszn/MacFan
+/plugin install macfan@macfan
 ```
 
-The same tool works in a shell. `Scripts/claude-statusline.sh` puts the short form in the Claude Code status line.
+[The plugin](plugins/macfan) holds the server and a short skill that says when to ask. For the server alone, or another agent, copy the command from **Machine → Claude Code**.
+
+The same tool works in a shell, and fan control setup puts it on your PATH. `Scripts/claude-statusline.sh` puts the short form in the Claude Code status line.
 
 ```sh
 macfan             # one line
@@ -52,7 +75,7 @@ None of these can change a fan.
 
 ## Fan control
 
-Control is optional and off until you install the helper. MacFan is a complete monitor without it.
+Control is optional and off until you install the helper from **Settings**, which asks for your password once. MacFan is a complete monitor without it. The helper answers only the build it was installed with, so repair it from Settings if you replace the app by hand; the install script does it for you.
 
 - **Auto** leaves the fans to macOS. This is the default.
 - **Smart** starts them earlier when the CPU crosses your threshold, and lets go once it has settled.
@@ -65,31 +88,26 @@ Every override expires. If MacFan quits, sleeps, loses its sensor or stops answe
 
 > Fan writes use private Apple Silicon interfaces that Apple does not support. They can stop working after a macOS update. Never run two fan controllers at once.
 
-## Install
-
-You need an Apple Silicon Mac, macOS 14 or later, Xcode 16 or later, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-
-```sh
-zsh Scripts/install-local.sh             # app, macfan command and fan helper
-zsh Scripts/install-local.sh --app-only  # without the helper
-```
-
-The script builds a Release copy, checks its signatures, asks for your administrator password once, and opens the app. The helper answers only that exact build, so run the script again after every update. `zsh Scripts/uninstall-local.sh` returns the fans to macOS and removes everything.
-
-The app is signed on your Mac and not notarized by Apple, so build it on the Mac that will run it.
-
 ## Build and test
 
+You need Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
 ```sh
+zsh Scripts/install-local.sh    # builds this folder and installs it like a download
+
 xcodegen generate
-swift test      # portable rules, also on Linux
+swift test                      # portable rules, also on Linux
 xcodebuild -project MacFan.xcodeproj -scheme MacFan \
   -destination 'platform=macOS,arch=arm64' test
 ```
 
-Continuous integration runs the portable rules on Linux, the unit tests on macOS 15, macOS 26 and Xcode 27, a signed Release build, and UI tests that photograph every screen in every state, in English and French. The screenshots here come from those runs, with fixed sample readings.
+Continuous integration runs the portable rules on Linux, the unit tests on macOS 15, macOS 26 and Xcode 27, and UI tests that photograph every screen in every state, in English and French. It also builds the file people download, then installs, updates and removes it on a clean Mac. The screenshots here come from those runs, with fixed sample readings.
 
 Those machines have no fans and no thermal sensors, so a green run does not prove fan control. The checks that need a real Mac are in [docs/OWNER_CHECKLIST.md](docs/OWNER_CHECKLIST.md).
+
+## Help
+
+The most useful thing you can send takes no code: [the names of your Mac's sensors](Profiles/README.md). Apple documents none of them, and every model has its own. [CONTRIBUTING.md](CONTRIBUTING.md) lists other places to start.
 
 ## Data and privacy
 
@@ -97,6 +115,6 @@ History is one SQLite file, and the current reading one JSON file, both in `~/Li
 
 ## More
 
-[Quick start](docs/QUICKSTART.md) · [Add your Mac](docs/PROFILES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Quick start](docs/QUICKSTART.md) · [Name your Mac's sensors](Profiles/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-MacFan is released under the [MIT License](LICENSE). The current published version is 0.1.2; the work described here is on its way to 1.0.
+MacFan is released under the [MIT License](LICENSE).

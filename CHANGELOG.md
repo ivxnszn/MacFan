@@ -2,9 +2,17 @@
 
 All notable changes to MacFan are documented here.
 
-## [Unreleased]
+## [0.9.0]
 
-Work toward 1.0. It is not a published release.
+The first version anyone can download. Fan control, sleep and battery still need wider testing on real Macs before 1.0.
+
+### Install
+
+- One line installs MacFan from its latest release, without Xcode or a password. The same line updates it.
+- The app carries its fan helper, its installer and its uninstaller. Settings installs fan control from a downloaded copy.
+- On a Mac without fans, the installer says so and leaves nothing behind.
+- Releases are built in public and can be verified. CI installs, updates and removes the exact file that people download.
+- The first launch opens the popover, so you can see where MacFan lives.
 
 ### The island
 
@@ -38,6 +46,11 @@ Work toward 1.0. It is not a published release.
 ### Weight
 
 - `Scripts/measure-footprint.sh` reports what MacFan costs in processor time and memory. CI runs it on every pull request and fails above 1% of one core at rest, or 3% with the popover open.
+
+### Contribute
+
+- A profile in `Profiles/` names the sensors of one Mac model, and MacFan uses it. **Machine → Name this Mac's sensors** prepares one.
+- A Claude Code plugin with the read-only server and a skill that checks the Mac before a heavy build.
 
 ### Languages
 

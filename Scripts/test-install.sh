@@ -40,6 +40,8 @@ within 10 /usr/bin/curl -fsS "$MACFAN_DOWNLOAD_BASE/MacFan.zip.sha256" || fail "
 step "The one-line install, as the README gives it"
 /bin/cat Scripts/install.sh | zsh
 within 15 /usr/bin/pgrep -x MacFan || fail "MacFan did not open"
+sleep 3
+/usr/sbin/screencapture -x "$release/first-launch.png" || true
 within 45 "$tool" || fail "the macfan command has no reading: $("$tool" 2>&1 || true)"
 "$tool"
 "$tool" --version
@@ -69,5 +71,6 @@ step "Removal, from the app alone"
 zsh "$app/Contents/Resources/Installer/uninstall.sh" --purge-history
 [[ ! -e "$app" ]] || fail "the app is still there"
 [[ ! -e "$HOME/Library/Application Support/MacFan" ]] || fail "the history is still there"
+! /usr/bin/defaults read local.macfan >/dev/null 2>&1 || fail "the settings are still there"
 
 print "\nInstalled, updated, refused and removed as documented."
