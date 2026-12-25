@@ -572,8 +572,8 @@ struct FanMeter: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(LocalizedCopy.format("%@ fan", fan.name))
         .accessibilityValue(fan.actualRPM < 1
-            ? "stopped or ramping (full blast requested if in Max mode), reported maximum \(Int(fan.maximumRPM)) RPM"
-            : "actual \(fan.displayActual) RPM, reported maximum \(Int(fan.maximumRPM)) RPM\(fan.firmwareTargetRPM.map { ", firmware target \(Int($0.rounded())) RPM" } ?? ", firmware automatic")")
+            ? LocalizedCopy.format("stopped or ramping, reported maximum %d RPM", Int(fan.maximumRPM))
+            : LocalizedCopy.format("actual %@ RPM, reported maximum %d RPM, %@", fan.displayActual, Int(fan.maximumRPM), fan.firmwareTargetRPM.map { LocalizedCopy.format("firmware target %d RPM", Int($0.rounded())) } ?? LocalizedCopy.text("firmware automatic")))
     }
 }
 

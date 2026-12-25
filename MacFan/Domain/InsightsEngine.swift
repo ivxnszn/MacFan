@@ -215,7 +215,7 @@ enum InsightsEngine {
                 id: "fan-response",
                 icon: "fanblades",
                 title: LocalizedCopy.format("Fans hit near-max %@ after the spike", durationText(delay)),
-                detail: LocalizedCopy.format("Delay between first crossing %d°C and fans reaching 90%% of their maximum.", Int(hotThresholdCelsius)),
+                detail: LocalizedCopy.format("Delay between first crossing %@ and fans reaching 90%% of their maximum.", TemperatureUnit.current.degreesWithUnit(hotThresholdCelsius)),
                 severity: delay > 120 ? .notice : .info
             )
         }
@@ -223,7 +223,7 @@ enum InsightsEngine {
             id: "fan-response",
             icon: "fanblades",
             title: LocalizedCopy.text("No near-maximum fan event observed"),
-            detail: LocalizedCopy.format("CPU crossed %d°C, but recorded fan speed stayed under 90%% of maximum. A brief episode may not need full speed.", Int(hotThresholdCelsius)),
+            detail: LocalizedCopy.format("CPU crossed %@, but recorded fan speed stayed under 90%% of maximum. A brief episode may not need full speed.", TemperatureUnit.current.degreesWithUnit(hotThresholdCelsius)),
             severity: .info
         )
     }

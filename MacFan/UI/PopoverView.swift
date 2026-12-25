@@ -764,7 +764,7 @@ private struct PopoverFanRow: View {
                 HStack {
                     Text(LocalizedCopy.format("Range %d–%d RPM", Int(fan.minimumRPM), Int(fan.maximumRPM)))
                     Spacer()
-                    Text(fan.firmwareTargetRPM.map { "macOS target \(Int($0.rounded()))" } ?? "macOS automatic")
+                    Text(fan.firmwareTargetRPM.map { LocalizedCopy.format("macOS target %d", Int($0.rounded())) } ?? LocalizedCopy.text("macOS automatic"))
                 }
                 .macFanChartTick()
                 .monospacedDigit()

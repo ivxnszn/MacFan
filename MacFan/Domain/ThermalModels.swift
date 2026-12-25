@@ -310,7 +310,7 @@ struct ThermalSnapshot: Sendable {
     }
 
     var headlineTitle: String {
-        cpu != nil ? "CPU temperature" : "Fallback thermal sensor"
+        cpu != nil ? LocalizedCopy.text("CPU temperature") : LocalizedCopy.text("Fallback thermal sensor")
     }
 
     // Centralized lightweight averages to avoid repeated map/reduce across UI + history
@@ -329,7 +329,7 @@ struct ThermalSnapshot: Sendable {
         gpu: nil,
         fans: [],
         sensors: [],
-        sourceStatus: "Looking for Apple SMC telemetry…"
+        sourceStatus: LocalizedCopy.text("Looking for Apple SMC telemetry…")
     )
 
     func sample(mode: FanMode, capability: ControlCapability, verifiedMacFanTargets: [Int: Double] = [:]) -> TelemetrySample {

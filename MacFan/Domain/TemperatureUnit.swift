@@ -6,6 +6,12 @@ enum TemperatureUnit: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// The unit chosen in Settings. Domain copy uses this so findings follow
+    /// the same preference as the charts.
+    static var current: TemperatureUnit {
+        UserDefaults.standard.string(forKey: "macfan.temperatureUnit").flatMap(TemperatureUnit.init) ?? .celsius
+    }
+
     var title: String {
         switch self {
         case .celsius: LocalizedCopy.text("Celsius (°C)")

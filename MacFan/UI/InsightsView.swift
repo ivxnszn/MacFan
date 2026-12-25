@@ -30,7 +30,7 @@ struct InsightsView: View {
             )
 
             if isLoading && insights.isEmpty {
-                ProgressView("Reading recorded evidence…")
+                ProgressView(LocalizedCopy.text("Reading recorded evidence…"))
                     .controlSize(.small)
                     .macFanCallout()
                     .foregroundStyle(Color.macFanSecondary)
@@ -38,7 +38,7 @@ struct InsightsView: View {
                     .macFanCard(padding: 18, radius: 16)
             } else if insights.isEmpty {
                 ContentUnavailableView(
-                    "More history needed",
+                    LocalizedCopy.text("More history needed"),
                     systemImage: "waveform.path.ecg",
                     description: Text(LocalizedCopy.text("Keep MacFan running locally and this brief will fill with observed peaks, cooling response, and control time."))
                 )

@@ -13,6 +13,7 @@ Work toward 1.0 stays on review branches. It is not a published release.
 - Quiet island secrets that never cover a live temperature.
 - Cool Burst from Shortcuts requires authentication and no longer starts from a preference or a distributed notification.
 - French copy now follows the in-app language on the live metric cards, and unverified fan control is no longer labeled as read-only.
+- Remaining screens, alerts, and control messages follow the in-app language. Smart Boost, keep-cool, and history findings use the selected temperature unit. Sensor categories follow the SMC key when the displayed name is French.
 
 ## [0.1.2] — 2026-07-15
 

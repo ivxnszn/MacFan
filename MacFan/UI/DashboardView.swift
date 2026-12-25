@@ -652,7 +652,7 @@ private struct DashboardInspector: View {
 
     @ViewBuilder private var temperatureDetail: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InspectorSectionTitle("Recorded range", detail: range.title)
+            InspectorSectionTitle(LocalizedCopy.text("Recorded range"), detail: range.title)
             HStack(spacing: 8) {
                 InspectorMetric(label: LocalizedCopy.text("Minimum"), value: minimumTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: .macFanSky)
                 InspectorMetric(label: LocalizedCopy.text("Average"), value: averageTemperature.map(temperatureUnit.degreesWithUnit) ?? "—", tint: .macFanVioletLight)
@@ -670,21 +670,21 @@ private struct DashboardInspector: View {
         }
         .macFanCard(padding: 14, radius: 14)
 
-        if let peakSample { revealButton(sample: peakSample, title: "Reveal highest point") }
+        if let peakSample { revealButton(sample: peakSample, title: LocalizedCopy.text("Reveal highest point")) }
     }
 
     @ViewBuilder private func sampleEvidence(_ sample: TelemetrySample?) -> some View {
         if let sample {
             let temperature = sample.displayMaximumTemperatureCelsius
             VStack(alignment: .leading, spacing: 12) {
-                InspectorSectionTitle("Observed evidence", detail: sample.timestamp.formatted(date: .abbreviated, time: .shortened))
+                InspectorSectionTitle(LocalizedCopy.text("Observed evidence"), detail: sample.timestamp.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(LocalizedCopy.locale)))
                 InspectorEvidenceRow(label: LocalizedCopy.text("CPU peak"), value: temperature.map(temperatureUnit.degreesWithUnit) ?? LocalizedCopy.text("Unavailable"), tint: temperature.map { ThermalPalette.band(for: $0).color } ?? .macFanMuted)
                 InspectorEvidenceRow(label: LocalizedCopy.text("Average fan speed"), value: sample.averageActualRPM.map { "\(Int($0.rounded())) RPM" } ?? LocalizedCopy.text("Unavailable"), tint: .macFanVioletLight)
                 InspectorEvidenceRow(label: LocalizedCopy.text("Cooling mode"), value: sample.mode.uiTitle, tint: sample.mode.uiAccent)
                 InspectorEvidenceRow(label: LocalizedCopy.text("Control state"), value: sample.capability.title, tint: sample.capability.canControl ? .macFanMint : .macFanAmberLight)
             }
             .macFanCard(padding: 14, radius: 14)
-            revealButton(sample: sample, title: "Reveal on thermal chart")
+            revealButton(sample: sample, title: LocalizedCopy.text("Reveal on thermal chart"))
         } else {
             Text(LocalizedCopy.text("This observation is no longer inside the selected history range."))
                 .macFanCallout()
@@ -695,7 +695,7 @@ private struct DashboardInspector: View {
 
     private var fanDetail: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InspectorSectionTitle("Live fan bank", detail: mode.uiTitle)
+            InspectorSectionTitle(LocalizedCopy.text("Live fan bank"), detail: mode.uiTitle)
             if snapshot.fans.isEmpty {
                 Text(LocalizedCopy.text("Waiting for fan telemetry")).macFanCallout().foregroundStyle(Color.macFanSecondary)
             } else {
@@ -726,7 +726,7 @@ private struct DashboardInspector: View {
 
     private var modeDetail: some View {
         VStack(alignment: .leading, spacing: 12) {
-            InspectorSectionTitle("Current cooling behavior", detail: mode.uiTitle)
+            InspectorSectionTitle(LocalizedCopy.text("Current cooling behavior"), detail: mode.uiTitle)
             InspectorEvidenceRow(label: LocalizedCopy.text("Mode"), value: mode.uiTitle, tint: mode.uiAccent)
             InspectorEvidenceRow(label: LocalizedCopy.text("Behavior"), value: mode.uiSubtitle, tint: Color.macFanSecondary)
             InspectorEvidenceRow(label: LocalizedCopy.text("Watchdog"), value: mode == .system ? LocalizedCopy.text("macOS owns the fans") : LocalizedCopy.text("Restores Auto if MacFan exits"), tint: .macFanMint)
@@ -740,7 +740,7 @@ private struct DashboardInspector: View {
     @ViewBuilder private var insightDetail: some View {
         if let insight {
             VStack(alignment: .leading, spacing: 10) {
-                InspectorSectionTitle("Why this appears", detail: "Recorded evidence")
+                InspectorSectionTitle(LocalizedCopy.text("Why this appears"), detail: LocalizedCopy.text("Recorded evidence"))
                 Text(insight.detail).macFanBody().foregroundStyle(Color.macFanPrimary)
                 Text(LocalizedCopy.text("MacFan does not extrapolate across sleep or missing telemetry. Coverage and duration summaries use only observed intervals."))
                     .macFanCallout()
@@ -769,21 +769,21 @@ private struct DashboardInspector: View {
 
     private var headerTitle: String {
         switch detail {
-        case .cpu: "CPU temperature"
-        case .peak: "Highest recorded"
-        case .fans: "Cooling response"
-        case .mode: "Control mode"
+        case .cpu: LocalizedCopy.text("CPU temperature")
+        case .peak: LocalizedCopy.text("Highest recorded")
+        case .fans: LocalizedCopy.text("Cooling response")
+        case .mode: LocalizedCopy.text("Control mode")
         case .insight: insight?.title ?? LocalizedCopy.text("Finding")
         }
     }
 
     private var headerSubtitle: String {
         switch detail {
-        case .cpu: "Range statistics and preserved extrema"
-        case .peak: "The sample behind the headline"
-        case .fans: "Actual speed, limits, and SMC target"
-        case .mode: "Behavior and fail-safe ownership"
-        case .insight: "Evidence, not an estimate"
+        case .cpu: LocalizedCopy.text("Range statistics and preserved extrema")
+        case .peak: LocalizedCopy.text("The sample behind the headline")
+        case .fans: LocalizedCopy.text("Actual speed, limits, and SMC target")
+        case .mode: LocalizedCopy.text("Behavior and fail-safe ownership")
+        case .insight: LocalizedCopy.text("Evidence, not an estimate")
         }
     }
 

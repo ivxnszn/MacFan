@@ -12,11 +12,11 @@ enum HistoryRange: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .hour: "1H"
-        case .sixHours: "6H"
-        case .day: "24H"
-        case .week: "7D"
-        case .month: "30D"
+        case .hour: LocalizedCopy.text("1H")
+        case .sixHours: LocalizedCopy.text("6H")
+        case .day: LocalizedCopy.text("24H")
+        case .week: LocalizedCopy.text("7D")
+        case .month: LocalizedCopy.text("30D")
         }
     }
 

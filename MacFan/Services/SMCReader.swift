@@ -19,12 +19,12 @@ final class SMCConnection: @unchecked Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .connectionFailed: "Could not open the Apple SMC read-only client."
-            case .ioKit(let code): "Apple SMC IOKit error 0x\(String(code, radix: 16))."
-            case .invalidKey: "The SMC key must contain exactly four ASCII characters."
-            case .invalidPayloadSize(let size): "Apple SMC returned an unsupported payload size (\(size) bytes)."
-            case .unsupportedWireLayout(let size): "The Apple SMC parameter block has an unsupported layout (\(size) bytes)."
-            case .firmware(let result): "Apple SMC rejected the read (0x\(String(result, radix: 16)))."
+            case .connectionFailed: LocalizedCopy.text("Could not open the Apple SMC read-only client.")
+            case .ioKit(let code): LocalizedCopy.format("Apple SMC IOKit error 0x%@.", String(code, radix: 16))
+            case .invalidKey: LocalizedCopy.text("The SMC key must contain exactly four ASCII characters.")
+            case .invalidPayloadSize(let size): LocalizedCopy.format("Apple SMC returned an unsupported payload size (%d bytes).", size)
+            case .unsupportedWireLayout(let size): LocalizedCopy.format("The Apple SMC parameter block has an unsupported layout (%d bytes).", size)
+            case .firmware(let result): LocalizedCopy.format("Apple SMC rejected the read (0x%@).", String(result, radix: 16))
             }
         }
     }
@@ -337,7 +337,7 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
                 gpu: nil,
                 fans: [],
                 sensors: [],
-                sourceStatus: unavailableReason ?? "Apple SMC telemetry is unavailable."
+                sourceStatus: unavailableReason.map(LocalizedCopy.text) ?? LocalizedCopy.text("Apple SMC telemetry is unavailable.")
             )
         }
 
@@ -375,13 +375,13 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
             )
         }
 
-        let cpu = sensors.filter { $0.name.contains("CPU") }.max { $0.celsius < $1.celsius }
-        let gpu = sensors.filter { $0.name.contains("GPU") }.max { $0.celsius < $1.celsius }
+        let cpu = sensors.filter { Self.isCPUSensor($0.key) }.max { $0.celsius < $1.celsius }
+        let gpu = sensors.filter { Self.isGPUSensor($0.key) }.max { $0.celsius < $1.celsius }
         let hottest = [cpu, gpu].compactMap { $0 }.max { $0.celsius < $1.celsius }
             ?? sensors.max { $0.celsius < $1.celsius }
         let status = sensors.isEmpty
-            ? "Apple SMC opened, but no readable thermal sensors were found."
-            : "Live Apple SMC · \(sensors.count) sensors · \(fans.count) fan\(fans.count == 1 ? "" : "s")"
+            ? LocalizedCopy.text("Apple SMC opened, but no readable thermal sensors were found.")
+            : LocalizedCopy.format("Live Apple SMC · %d sensors · %d fans", sensors.count, fans.count)
 
         return ThermalSnapshot(
             timestamp: .now,
@@ -408,6 +408,14 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
         cachedFanDescriptors = nil
         cachedSensorDescriptors = nil
         reconnect()
+    }
+
+    private static func isCPUSensor(_ key: String) -> Bool {
+        key.hasPrefix("TP") || key.hasPrefix("Tp") || key.hasPrefix("TC") || key.hasPrefix("Te")
+    }
+
+    private static func isGPUSensor(_ key: String) -> Bool {
+        key == "TRDX" || key.hasPrefix("TG") || key.hasPrefix("Tg")
     }
 
     private func reconnect() {

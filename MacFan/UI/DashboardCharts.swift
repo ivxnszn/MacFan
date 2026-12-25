@@ -823,7 +823,7 @@ struct LightweightThermalCanvas: View {
         if let low = sample.displayMinimumTemperatureCelsius,
            let high = sample.displayMaximumTemperatureCelsius,
            high - low >= 0.5 {
-            valueString += "  ·  \(temperatureUnit.degrees(low))–\(temperatureUnit.degrees(high)) range"
+            valueString += LocalizedCopy.format("  ·  %@–%@ range", temperatureUnit.degrees(low), temperatureUnit.degrees(high))
         }
         if let rpm = sample.averageActualRPM { valueString += "  ·  \(Int(rpm.rounded())) RPM" }
         let valueText = context.resolve(
@@ -841,12 +841,12 @@ struct LightweightThermalCanvas: View {
            let previous = data.samples[idx - 1].sample.displayTemperatureCelsius {
             let delta = temperature - previous
             let displayDelta = temperatureUnit == .celsius ? delta : delta * 9 / 5
-            let target = sample.averageMacFanTargetRPM.map { "target \(Int($0.rounded())) RPM" }
-                ?? sample.averageFirmwareTargetRPM.map { "SMC \(Int($0.rounded())) RPM" }
-                ?? "fans on Auto"
+            let target = sample.averageMacFanTargetRPM.map { LocalizedCopy.format("target %d RPM", Int($0.rounded())) }
+                ?? sample.averageFirmwareTargetRPM.map { LocalizedCopy.format("SMC %d RPM", Int($0.rounded())) }
+                ?? LocalizedCopy.text("fans on Auto")
             let deltaColor: Color = delta > 0.3 ? .macFanCoral : (delta < -0.3 ? .macFanSky : .macFanMuted)
             detailText = context.resolve(
-                Text("\(String(format: "%+.1f", displayDelta))° since previous  ·  \(target)")
+                Text(LocalizedCopy.format("%@° since previous  ·  %@", String(format: "%+.1f", displayDelta), target))
                     .font(.macFanChartTick)
                     .foregroundStyle(deltaColor)
             )
@@ -951,8 +951,8 @@ struct LightweightThermalCanvas: View {
             &context,
             plot: plot,
             waveColor: Color.macFanViolet.opacity(0.10),
-            title: "Collecting thermal samples…",
-            subtitle: "The heat curve appears within a minute"
+            title: LocalizedCopy.text("Collecting thermal samples…"),
+            subtitle: LocalizedCopy.text("The heat curve appears within a minute")
         )
     }
 
@@ -1106,8 +1106,8 @@ struct LightweightRPMCanvas: View {
                 &context,
                 plot: plot,
                 waveColor: Color.macFanCyan.opacity(0.10),
-                title: "Waiting for fan telemetry…",
-                subtitle: "Actual speed and targets plot here"
+                title: LocalizedCopy.text("Waiting for fan telemetry…"),
+                subtitle: LocalizedCopy.text("Actual speed and targets plot here")
             )
             return
         }

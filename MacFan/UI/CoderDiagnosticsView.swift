@@ -93,7 +93,7 @@ struct CoderDiagnosticsView: View {
             .macFanCard(padding: 14, radius: 14)
         }
         .confirmationDialog(
-            "Stop this process?",
+            LocalizedCopy.text("Stop this process?"),
             isPresented: Binding(get: { pendingPort != nil }, set: { if !$0 { pendingPort = nil } }),
             titleVisibility: .visible
         ) {
@@ -126,7 +126,7 @@ struct CoderDiagnosticsView: View {
 
     private func buildLine(_ build: BuildReplay) -> String {
         let duration = CoderDiagnostics.durationText((build.endedAt ?? .now).timeIntervalSince(build.startedAt))
-        let peak = build.peakCelsius.map { String(format: "%.0f°C", $0) } ?? "—"
+        let peak = build.peakCelsius.map { TemperatureUnit.current.degreesWithUnit($0) } ?? "—"
         return LocalizedCopy.format("%@ · %@ · peak %@", build.processNames.joined(separator: ", "), duration, peak)
     }
 

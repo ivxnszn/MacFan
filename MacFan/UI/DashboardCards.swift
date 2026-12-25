@@ -146,7 +146,7 @@ private struct ThermalSummaryCard: View {
                         Text(sensorName ?? LocalizedCopy.text("Waiting for sensor")).macFanCallout()
                         if let delta, abs(delta) >= 0.5 {
                             let displayDelta = unit == .celsius ? delta : delta * 9 / 5
-                            Text("\(displayDelta > 0 ? "+" : "")\(Int(displayDelta.rounded()))° vs \(rangeTitle)")
+                            Text(LocalizedCopy.format("%@%d° vs %@", displayDelta > 0 ? "+" : "", Int(displayDelta.rounded()), rangeTitle))
                                 .macFanChartTick()
                                 .foregroundStyle(delta > 0 ? Color.macFanAmberLight : Color.macFanSky)
                         }
@@ -455,16 +455,16 @@ struct SupportingAnalyticsRow: View, Equatable {
 
             HStack(spacing: MacFanMetrics.spacing) {
                 // Thermal band distribution (more chart)
-                AnalyticsCard(title: "Thermal bands", content: {
+                AnalyticsCard(title: LocalizedCopy.text("Thermal bands"), content: {
                     BandDistributionView(history: history, range: range)
                 })
 
                 // Mode breakdown (more chart)
-                AnalyticsCard(title: "Control modes", content: {
+                AnalyticsCard(title: LocalizedCopy.text("Control modes"), content: {
                     ModeBreakdownView(history: history, range: range)
                 })
 
-                AnalyticsCard(title: "Recorded coverage", content: {
+                AnalyticsCard(title: LocalizedCopy.text("Recorded coverage"), content: {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(LocalizedCopy.format("%d%% of selected range", Int((recordedCoverage * 100).rounded())))
                             .macFanNumber(13, weight: .semibold)
@@ -656,15 +656,15 @@ struct OverviewContextStrip: View, Equatable {
                     let cLabel: String = (specs.cpuPCores > 0 && specs.cpuECores > 0)
                         ? "\(specs.cpuPCores)P+\(specs.cpuECores)E"
                         : "\(specs.physicalCores)P/\(specs.logicalCores)L"
-                    Statlet(value: cLabel, label: "cores", icon: "cpu")
-                    Statlet(value: "\(specs.memoryGB) GB", label: "RAM", icon: "memorychip")
+                    Statlet(value: cLabel, label: LocalizedCopy.text("cores"), icon: "cpu")
+                    Statlet(value: "\(specs.memoryGB) GB", label: LocalizedCopy.text("RAM"), icon: "memorychip")
                     if let gc = specs.gpuCores, gc > 0 {
-                        Statlet(value: "\(gc)c", label: "GPU", icon: "rectangle.3.group")
+                        Statlet(value: "\(gc)c", label: LocalizedCopy.text("GPU"), icon: "rectangle.3.group")
                     }
                     if let mhz = specs.maxCPUMHz, mhz > 500 {
                         let ghz = Double(mhz) / 1000.0
                         let f = ghz >= 4 ? String(format: "%.0f", ghz) : String(format: "%.1f", ghz)
-                        Statlet(value: "\(f) GHz", label: "max", icon: "gauge")
+                        Statlet(value: "\(f) GHz", label: LocalizedCopy.text("max"), icon: "gauge")
                     }
                 }
 

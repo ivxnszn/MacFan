@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "  ·  %@–%@ range": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "  ·  %@–%@ range"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "  ·  plage %@–%@"
+          }
+        }
+      }
+    },
     "%.1f GB of swap in use": {
       "localizations": {
         "en": {
@@ -305,6 +321,22 @@
         }
       }
     },
+    "%@%d° vs %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%d° vs %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%d° par rapport à %@"
+          }
+        }
+      }
+    },
     "%@, %@": {
       "localizations": {
         "en": {
@@ -365,6 +397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, %@, dernière puissance %@, plage de %@ à %@"
+          }
+        }
+      }
+    },
+    "%@° since previous  ·  %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@° since previous  ·  %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@° depuis le précédent  ·  %@"
           }
         }
       }
@@ -769,6 +817,22 @@
         }
       }
     },
+    "%d:%02d remaining": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d:%02d remaining"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d:%02d restantes"
+          }
+        }
+      }
+    },
     "%ds ago": {
       "localizations": {
         "en": {
@@ -881,6 +945,38 @@
         }
       }
     },
+    "1H": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1H"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 h"
+          }
+        }
+      }
+    },
+    "24H": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24H"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 h"
+          }
+        }
+      }
+    },
     "24h local": {
       "localizations": {
         "en": {
@@ -893,6 +989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "24 h en local"
+          }
+        }
+      }
+    },
+    "30D": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30D"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 j"
           }
         }
       }
@@ -925,6 +1037,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "5P + 6E"
+          }
+        }
+      }
+    },
+    "6H": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6H"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 h"
+          }
+        }
+      }
+    },
+    "7D": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7D"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 j"
           }
         }
       }
@@ -1297,6 +1441,22 @@
         }
       }
     },
+    "Another fan controller appeared. MacFan released its override to macOS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another fan controller appeared. MacFan released its override to macOS."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre contrôleur de ventilateurs est apparu. MacFan a rendu la main à macOS."
+          }
+        }
+      }
+    },
     "Apple GPU utilization": {
       "localizations": {
         "en": {
@@ -1309,6 +1469,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utilisation GPU Apple"
+          }
+        }
+      }
+    },
+    "Apple SMC IOKit error 0x%@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC IOKit error 0x%@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreur IOKit Apple SMC 0x%@."
+          }
+        }
+      }
+    },
+    "Apple SMC opened, but no readable thermal sensors were found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC opened, but no readable thermal sensors were found."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC s’est ouvert, mais aucun capteur thermique lisible n’a été trouvé."
+          }
+        }
+      }
+    },
+    "Apple SMC rejected the read (0x%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC rejected the read (0x%@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC a refusé la lecture (0x%@)."
+          }
+        }
+      }
+    },
+    "Apple SMC returned an unsupported payload size (%d bytes).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC returned an unsupported payload size (%d bytes)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC a renvoyé une taille de données non prise en charge (%d octets)."
+          }
+        }
+      }
+    },
+    "Apple SMC telemetry is unavailable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC telemetry is unavailable."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La télémétrie Apple SMC est indisponible."
           }
         }
       }
@@ -1453,6 +1693,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Armé · démarre dès que le contrôle est prêt"
+          }
+        }
+      }
+    },
+    "Arms at %@, requests Max only while hot, then eases back to Auto %d min after it cools %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arms at %@, requests Max only while hot, then eases back to Auto %d min after it cools %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’arme à %@, demande Max seulement tant qu’il fait chaud, puis revient à Auto %d min après un refroidissement de %@."
           }
         }
       }
@@ -1645,6 +1901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatique"
+          }
+        }
+      }
+    },
+    "Automatically ramps the fans at %@ and holds them for five minutes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically ramps the fans at %@ and holds them for five minutes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monte automatiquement les ventilateurs à %@ et les maintient pendant cinq minutes"
           }
         }
       }
@@ -2189,6 +2461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "CŒURS CPU"
+          }
+        }
+      }
+    },
+    "CPU crossed %@, but recorded fan speed stayed under 90%% of maximum. A brief episode may not need full speed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU crossed %@, but recorded fan speed stayed under 90%% of maximum. A brief episode may not need full speed."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le CPU a dépassé %@, mais la vitesse enregistrée des ventilateurs est restée sous 90 %% du maximum. Un épisode bref peut ne pas nécessiter le plein régime."
           }
         }
       }
@@ -3409,6 +3697,22 @@
         }
       }
     },
+    "Could not open the Apple SMC read-only client.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open the Apple SMC read-only client."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir le client Apple SMC en lecture seule."
+          }
+        }
+      }
+    },
     "Critical": {
       "localizations": {
         "en": {
@@ -3661,6 +3965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les données sont en direct et alignées sur l’historique. Pas d’extrapolation dans les trous."
+          }
+        }
+      }
+    },
+    "Delay between first crossing %@ and fans reaching 90%% of their maximum.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay between first crossing %@ and fans reaching 90%% of their maximum."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délai entre le premier dépassement de %@ et les ventilateurs à 90 %% de leur maximum."
           }
         }
       }
@@ -4381,6 +4701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le contrôle ventilateur a été rendu"
+          }
+        }
+      }
+    },
+    "Fan limits became invalid; MacFan released its override to macOS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan limits became invalid; MacFan released its override to macOS."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les limites des ventilateurs sont devenues invalides ; MacFan a rendu la main à macOS."
           }
         }
       }
@@ -5841,6 +6177,22 @@
         }
       }
     },
+    "Keeping your Mac cool — fans ramp at %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeping your Mac cool — fans ramp at %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac maintenu au frais — les ventilateurs montent à %@"
+          }
+        }
+      }
+    },
     "Keeping your Mac cool — fans ramp at %d°C": {
       "localizations": {
         "en": {
@@ -6125,6 +6477,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Direct"
+          }
+        }
+      }
+    },
+    "Live Apple SMC · %d sensors · %d fans": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Apple SMC · %d sensors · %d fans"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple SMC en direct · %d capteurs · %d ventilateurs"
           }
         }
       }
@@ -6493,6 +6861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "MacFan a contrôlé les ventilateurs pendant \\(durationText(total))"
+          }
+        }
+      }
+    },
+    "MacFan did not stop that process": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan did not stop that process"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacFan n’a pas arrêté ce processus"
           }
         }
       }
@@ -6913,6 +7297,22 @@
         }
       }
     },
+    "Manual mode requires one valid target for every discovered fan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual mode requires one valid target for every discovered fan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mode manuel exige une cible valide pour chaque ventilateur découvert."
+          }
+        }
+      }
+    },
     "Manual tuning": {
       "localizations": {
         "en": {
@@ -6945,6 +7345,38 @@
         }
       }
     },
+    "Max mode request rejected by helper: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max mode request rejected by helper: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demande Max refusée par le service : %@"
+          }
+        }
+      }
+    },
+    "Max or manual target confirmation failed; fan control released to macOS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max or manual target confirmation failed; fan control released to macOS."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La confirmation de la cible Max ou manuelle a échoué ; le contrôle des ventilateurs est revenu à macOS."
+          }
+        }
+      }
+    },
     "Maximum": {
       "localizations": {
         "en": {
@@ -6957,6 +7389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maximum"
+          }
+        }
+      }
+    },
+    "Maximum cooling active.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum cooling active."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refroidissement maximal actif."
           }
         }
       }
@@ -8001,6 +8449,22 @@
         }
       }
     },
+    "On · fans ramp at %@, hold 5 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On · fans ramp at %@, hold 5 min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé · les ventilateurs montent à %@, maintien 5 min"
+          }
+        }
+      }
+    },
     "On · fans ramp at 80°C, hold 5 min": {
       "localizations": {
         "en": {
@@ -8705,6 +9169,22 @@
         }
       }
     },
+    "Ramps fans at %@, holds 5 min. Stays on across restarts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramps fans at %@, holds 5 min. Stays on across restarts."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monte les ventilateurs à %@, maintien 5 min. Reste actif après un redémarrage."
+          }
+        }
+      }
+    },
     "Ramps fans at 80°C, holds 5 min. Stays on across restarts.": {
       "localizations": {
         "en": {
@@ -9389,6 +9869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "SMC %@"
+          }
+        }
+      }
+    },
+    "SMC %d RPM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC %d RPM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMC %d tr/min"
           }
         }
       }
@@ -10385,6 +10881,22 @@
         }
       }
     },
+    "Stop signal sent to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop signal sent to %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signal d’arrêt envoyé à %@"
+          }
+        }
+      }
+    },
     "Stop this process?": {
       "localizations": {
         "en": {
@@ -10849,6 +11361,38 @@
         }
       }
     },
+    "The Apple SMC parameter block has an unsupported layout (%d bytes).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Apple SMC parameter block has an unsupported layout (%d bytes)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le bloc de paramètres Apple SMC a une disposition non prise en charge (%d octets)."
+          }
+        }
+      }
+    },
+    "The CPU has stayed at or above %@ for a minute (now %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CPU has stayed at or above %@ for a minute (now %@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le CPU est resté à %@ ou plus pendant une minute (maintenant %@)."
+          }
+        }
+      }
+    },
     "The CPU has stayed at or above \\(settings.temperatureUnit.degreesWithUnit(settings.alertThresholdCelsius)) for a minute (now \\(settings.temperatureUnit.degreesWithUnit(celsius))).": {
       "localizations": {
         "en": {
@@ -10877,6 +11421,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le service MacFan (nécessaire au contrôle) n’est pas installé ou ne répond pas. Installez-le pour régler les ventilateurs."
+          }
+        }
+      }
+    },
+    "The SMC key must contain exactly four ASCII characters.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The SMC key must contain exactly four ASCII characters."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clé SMC doit contenir exactement quatre caractères ASCII."
           }
         }
       }
@@ -10929,6 +11489,70 @@
         }
       }
     },
+    "The helper became unavailable; MacFan released its override.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper became unavailable; MacFan released its override."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service est devenu indisponible ; MacFan a relâché son contrôle."
+          }
+        }
+      }
+    },
+    "The helper connection closed. macOS has resumed automatic fan control.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper connection closed. macOS has resumed automatic fan control."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion au service s’est fermée. macOS a repris le contrôle automatique des ventilateurs."
+          }
+        }
+      }
+    },
+    "The helper connection was interrupted. macOS has resumed automatic fan control.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper connection was interrupted. macOS has resumed automatic fan control."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion au service a été interrompue. macOS a repris le contrôle automatique des ventilateurs."
+          }
+        }
+      }
+    },
+    "The helper did not confirm System mode. Safety restore will release the fans when the lease expires.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper did not confirm System mode. Safety restore will release the fans when the lease expires."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service n’a pas confirmé le mode Système. La restauration de sécurité libérera les ventilateurs à l’expiration du bail."
+          }
+        }
+      }
+    },
     "The helper is installed, but fan control has not passed its hardware check yet.": {
       "localizations": {
         "en": {
@@ -10957,6 +11581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’assistant n’accepte que des cibles validées et rend le contrôle à macOS si MacFan ne répond plus."
+          }
+        }
+      }
+    },
+    "The helper rejected MacFan’s connection check. macOS has resumed automatic fan control.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The helper rejected MacFan’s connection check. macOS has resumed automatic fan control."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service a refusé le contrôle de connexion de MacFan. macOS a repris le contrôle automatique des ventilateurs."
           }
         }
       }
@@ -11037,6 +11677,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "La ligne utilise la température CPU. Sur les longues plages, minimum et maximum conservent les brèves excursions dans chaque agrégat."
+          }
+        }
+      }
+    },
+    "The root helper did not answer the System request.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The root helper did not answer the System request."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service root n’a pas répondu à la demande Système."
+          }
+        }
+      }
+    },
+    "The root helper did not answer the hardware check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The root helper did not answer the hardware check."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service root n’a pas répondu au contrôle matériel."
+          }
+        }
+      }
+    },
+    "The root helper did not answer. Safety restore is returning the fans to macOS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The root helper did not answer. Safety restore is returning the fans to macOS."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service root n’a pas répondu. La restauration de sécurité rend les ventilateurs à macOS."
+          }
+        }
+      }
+    },
+    "The root helper stopped answering. Safety restore is returning the fans to macOS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The root helper stopped answering. Safety restore is returning the fans to macOS."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service root a cessé de répondre. La restauration de sécurité rend les ventilateurs à macOS."
           }
         }
       }
@@ -12385,6 +13089,22 @@
         }
       }
     },
+    "actual %@ RPM, reported maximum %d RPM, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "actual %@ RPM, reported maximum %d RPM, %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "réel %@ tr/min, maximum communiqué %d tr/min, %@"
+          }
+        }
+      }
+    },
     "below Smart threshold · %@": {
       "localizations": {
         "en": {
@@ -12465,6 +13185,22 @@
         }
       }
     },
+    "cores": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cœurs"
+          }
+        }
+      }
+    },
     "fan effort": {
       "localizations": {
         "en": {
@@ -12493,6 +13229,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "ventilateurs en Auto"
+          }
+        }
+      }
+    },
+    "firmware automatic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "firmware automatic"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "firmware automatique"
+          }
+        }
+      }
+    },
+    "firmware target %d RPM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "firmware target %d RPM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cible firmware %d tr/min"
           }
         }
       }
@@ -12913,6 +13681,22 @@
         }
       }
     },
+    "macOS target %d": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS target %d"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cible macOS %d"
+          }
+        }
+      }
+    },
     "macOS target \\(Int($0.rounded()))": {
       "localizations": {
         "en": {
@@ -12925,6 +13709,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "cible macOS \\(Int($0.rounded()))"
+          }
+        }
+      }
+    },
+    "max": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "max"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "max"
           }
         }
       }
@@ -13105,6 +13905,22 @@
         }
       }
     },
+    "stopped or ramping, reported maximum %d RPM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stopped or ramping, reported maximum %d RPM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arrêté ou en montée, maximum communiqué %d tr/min"
+          }
+        }
+      }
+    },
     "swing %@": {
       "localizations": {
         "en": {
@@ -13149,6 +13965,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "toucher pour le détail"
+          }
+        }
+      }
+    },
+    "target %d RPM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "target %d RPM"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cible %d tr/min"
           }
         }
       }

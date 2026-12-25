@@ -80,7 +80,7 @@ struct DashboardSidebar: View {
                     disclosureLabel(
                         title: LocalizedCopy.text("Smart Boost settings"),
                         icon: "thermometer.high",
-                        detail: "\(Int(model.smartBoostPolicy.triggerCelsius))°C"
+                        detail: settings.temperatureUnit.degreesWithUnit(model.smartBoostPolicy.triggerCelsius)
                     )
                 }
                 .tint(Color.macFanSecondary)
@@ -530,16 +530,16 @@ struct DashboardSidebar: View {
         .buttonStyle(MacFanPressableStyle(pressedScale: 0.985))
         .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.80), value: on)
         .accessibilityLabel(on ? LocalizedCopy.text("Keep my lap cool, on") : LocalizedCopy.text("Keep my lap cool, off"))
-        .accessibilityHint(LocalizedCopy.text("Automatically ramps the fans at 80 degrees and holds them for five minutes"))
+        .accessibilityHint(LocalizedCopy.format("Automatically ramps the fans at %@ and holds them for five minutes", settings.temperatureUnit.degreesWithUnit(80)))
     }
 
     private var comfortSubtitle: String {
         if model.keepCoolAtLaunch {
             return model.capability.canAttemptControl
-                ? LocalizedCopy.text("On · fans ramp at 80°C, hold 5 min")
+                ? LocalizedCopy.format("On · fans ramp at %@, hold 5 min", settings.temperatureUnit.degreesWithUnit(80))
                 : LocalizedCopy.text("Armed · starts when control is ready")
         }
-        return LocalizedCopy.text("Ramps fans at 80°C, holds 5 min. Stays on across restarts.")
+        return LocalizedCopy.format("Ramps fans at %@, holds 5 min. Stays on across restarts.", settings.temperatureUnit.degreesWithUnit(80))
     }
 
     private var smartBoostCard: some View {
@@ -548,7 +548,7 @@ struct DashboardSidebar: View {
                 Text(LocalizedCopy.text("Smart Boost")).macFanSectionLabel()
                 Spacer()
                 Text(model.smartBoostStatus == .inactive
-                     ? "\(Int(model.smartBoostPolicy.triggerCelsius))°C"
+                     ? settings.temperatureUnit.degreesWithUnit(model.smartBoostPolicy.triggerCelsius)
                      : model.smartBoostStatus.title.uppercased())
                     .macFanNumber(10, weight: .semibold)
                     .foregroundStyle(Color.macFanVioletLight)
@@ -579,7 +579,7 @@ struct DashboardSidebar: View {
                 .disabled(!model.capability.canAttemptControl)
                 .padding(.top, 10)
             Text(model.capability.canAttemptControl
-                 ? LocalizedCopy.format("Arms at %d°C, requests Max only while hot, then eases back to Auto %d min after it cools %d°C.", Int(model.smartBoostPolicy.triggerCelsius), Int(model.smartBoostPolicy.cooldownHold / 60), Int(model.smartBoostPolicy.cooldownDelta))
+                 ? LocalizedCopy.format("Arms at %@, requests Max only while hot, then eases back to Auto %d min after it cools %@.", settings.temperatureUnit.degreesWithUnit(model.smartBoostPolicy.triggerCelsius), Int(model.smartBoostPolicy.cooldownHold / 60), settings.temperatureUnit.deltaWithUnit(model.smartBoostPolicy.cooldownDelta))
                  : LocalizedCopy.text("Control required for Smart Boost."))
                 .macFanCallout()
                 .lineSpacing(2)
@@ -874,7 +874,7 @@ struct SidebarModeButton: View {
         .disabled(!isEnabled)
         .opacity(isEnabled || isPending ? 1 : 0.48)
         .accessibilityHint(isEnabled ? mode.subtitle : LocalizedCopy.text("Click to try control. The hardware check runs only after an explicit request."))
-        .help(isEnabled ? mode.subtitle : "Click to try full blast/control. May acquire helper. See status banner for why limited.")
+        .help(isEnabled ? mode.subtitle : LocalizedCopy.text("Click to try control. The hardware check runs only after an explicit request."))
         .accessibilityIdentifier("mode-\(mode.rawValue)")
     }
 }

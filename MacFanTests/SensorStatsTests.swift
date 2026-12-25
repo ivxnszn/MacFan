@@ -44,6 +44,8 @@ final class SensorStatsTests: XCTestCase {
         XCTAssertEqual(SensorCategory.classify(SensorReading(key: "Tg05", name: "Package sensor", celsius: 50)), .gpu)
         XCTAssertEqual(SensorCategory.classify(SensorReading(key: "TB1T", name: "Power sensor", celsius: 30)), .battery)
         XCTAssertEqual(SensorCategory.classify(SensorReading(key: "Tp09", name: "Package sensor", celsius: 50)), .cpu)
+        XCTAssertEqual(SensorCategory.classify(SensorReading(key: "TB0T", name: "Batterie", celsius: 34)), .battery)
+        XCTAssertEqual(SensorCategory.classify(SensorReading(key: "TC0P", name: "Thermique CPU", celsius: 56)), .cpu)
     }
 
     func testCSVExportContainsHeaderAndStats() {

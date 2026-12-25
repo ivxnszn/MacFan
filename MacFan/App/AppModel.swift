@@ -371,9 +371,9 @@ final class AppModel: ObservableObject {
         guard !usesTestFixture else { return }
         if CoderSampler.terminate(port: port) {
             listeningPorts.removeAll { $0.id == port.id }
-            toast = "Stop signal sent to \(port.processName)"
+            toast = LocalizedCopy.format("Stop signal sent to %@", port.processName)
         } else {
-            toast = "MacFan did not stop that process"
+            toast = LocalizedCopy.text("MacFan did not stop that process")
         }
     }
 
@@ -520,7 +520,7 @@ final class AppModel: ObservableObject {
         smartBoostPolicy = .comfort
         if capability == .ready || capability == .firmwareLimited {
             activate(.smartBoost)
-            presentToast(LocalizedCopy.format("Keeping your Mac cool — fans ramp at %d°C", Int(SmartBoostPolicy.comfort.triggerCelsius)))
+            presentToast(LocalizedCopy.format("Keeping your Mac cool — fans ramp at %@", TemperatureUnit.current.degreesWithUnit(SmartBoostPolicy.comfort.triggerCelsius)))
         } else {
             presentToast(LocalizedCopy.text("Comfort cooling armed — starts once control is ready"))
         }
@@ -913,7 +913,7 @@ final class AppModel: ObservableObject {
     var coolBurstRemaining: String? {
         guard let coolBurstUntil else { return nil }
         let remaining = max(0, Int(coolBurstUntil.timeIntervalSinceNow.rounded(.up)))
-        return String(format: "%d:%02d remaining", remaining / 60, remaining % 60)
+        return LocalizedCopy.format("%d:%02d remaining", remaining / 60, remaining % 60)
     }
 
     /// Fraction of the Cool Burst window still remaining (1 → 0), for the
@@ -1031,7 +1031,7 @@ final class AppModel: ObservableObject {
               temperature.isFinite else {
             await failSafeAfterControlFailure(
                 capability: capability,
-                message: "Smart Boost released — temperature telemetry was lost",
+                message: LocalizedCopy.text("Smart Boost released — temperature telemetry was lost"),
                 expectedGeneration: expectedGeneration
             )
             return
@@ -1092,7 +1092,7 @@ final class AppModel: ObservableObject {
               !snapshot.fans.isEmpty else {
             await failSafeAfterControlFailure(
                 capability: capability,
-                message: "Manual curve released — trustworthy temperature telemetry was lost",
+                message: LocalizedCopy.text("Manual curve released — trustworthy temperature telemetry was lost"),
                 expectedGeneration: expectedGeneration
             )
             return
