@@ -50,13 +50,9 @@ enum MacFanCLI {
     }
 
     private static func emptyProfile() -> MacHardwareProfile {
-        var size = 0
-        sysctlbyname("hw.model", nil, &size, nil, 0)
-        var buffer = [CChar](repeating: 0, count: max(size, 1))
-        sysctlbyname("hw.model", &buffer, &size, nil, 0)
-        return MacHardwareProfile(
+        MacHardwareProfile(
             schemaVersion: CoderDiagnostics.profileSchemaVersion,
-            modelIdentifier: String(cString: buffer),
+            modelIdentifier: MacHardwareProfile.currentModel,
             sensors: [],
             fans: []
         )

@@ -115,7 +115,7 @@ final class MacFanUITests: XCTestCase {
         done.click()
         XCTAssertTrue(app.staticTexts["Power flow"].waitForNonExistence(timeout: 2))
 
-        reveal(app.buttons["coder-export-profile"], in: page)
+        reveal(app.buttons["coder-add-mac"], in: page)
         // The tool ships inside the app, so the connection command must work.
         reveal(app.buttons["coder-copy-agent-command"], in: page)
 

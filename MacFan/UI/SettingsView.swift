@@ -114,7 +114,7 @@ struct SettingsView: View {
         .alert(LocalizedCopy.text("MacFan installer not found"), isPresented: $showMissingInstallerAlert) {
             Button(LocalizedCopy.text("OK"), role: .cancel) { }
         } message: {
-            Text(LocalizedCopy.text("MacFan’s source folder has moved since this app was built. Open Terminal in that folder and run: zsh Scripts/install-local.sh"))
+            Text(LocalizedCopy.text("This copy of MacFan is incomplete. Download it again from github.com/ivxnszn/MacFan."))
         }
     }
 
@@ -134,7 +134,7 @@ struct SettingsView: View {
             )
         }
         .accessibilityIdentifier("settings-install-helper")
-        .help(LocalizedCopy.text("Opens the local installer in Terminal. It builds and installs the helper that changes fan speeds, and asks for your password once."))
+        .help(LocalizedCopy.text("Opens the installer in Terminal. It installs the helper that changes fan speeds, and asks for your password once."))
 
         MacFanSmallButton(LocalizedCopy.text("Check again")) { model.forceCapabilityRefresh() }
             .accessibilityIdentifier("settings-check-status")
@@ -142,13 +142,11 @@ struct SettingsView: View {
     }
 }
 
-/// This product is private to this Mac, so setup deliberately opens the local,
-/// reviewable installer instead of downloading code or silently escalating.
-/// Terminal presents the administrator-password prompt and keeps the complete
-/// install/repair log visible to the owner.
+/// The installer ships inside the app. It opens in Terminal instead of silently
+/// escalating: Terminal shows the administrator prompt and the complete log.
 enum ControlSetupLauncher {
     static func openInstallerInTerminal(replacingCompetingController: Bool = false) -> Bool {
-        guard let installer = installerURL else { return false }
+        guard let installer = Bundle.main.url(forResource: "install-helper", withExtension: "sh", subdirectory: "Installer") else { return false }
         let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app", isDirectory: true)
         guard FileManager.default.fileExists(atPath: terminal.path) else { return false }
         let arguments = InstallerCommand.arguments(replacingCompetingController: replacingCompetingController)
@@ -172,20 +170,5 @@ enum ControlSetupLauncher {
 
     private static func shellQuote(_ value: String) -> String {
         "'\(value.replacingOccurrences(of: "'", with: "'\\''"))'"
-    }
-
-    private static var installerURL: URL? {
-        let fileManager = FileManager.default
-        var roots: [URL] = []
-        if let override = ProcessInfo.processInfo.environment["MACFAN_SOURCE_ROOT"], !override.isEmpty {
-            roots.append(URL(fileURLWithPath: override, isDirectory: true))
-        }
-        if let built = Bundle.main.object(forInfoDictionaryKey: "MacFanSourceRoot") as? String, !built.isEmpty {
-            roots.append(URL(fileURLWithPath: built, isDirectory: true))
-        }
-        roots.append(fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Documents/MacFan", isDirectory: true))
-        return roots
-            .map { $0.appendingPathComponent("Scripts/install-local.sh", isDirectory: false) }
-            .first { fileManager.fileExists(atPath: $0.path) }
     }
 }

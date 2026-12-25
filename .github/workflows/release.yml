@@ -1,0 +1,46 @@
+name: Release
+
+# Builds the files people download. The release stays a draft until the owner
+# has tried it on a real Mac and publishes it.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  draft:
+    name: Draft release
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag, the app and the changelog agree
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "CFBundleShortVersionString: \"$version\"" project.yml
+          grep -q "static let current = \"$version\"" MacFan/Domain/MacFanMCP.swift
+          awk -v v="$version" '/^## \[/ { on = index($0, "[" v "]") > 0; next } on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md
+      - name: Release build
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project MacFan.xcodeproj -scheme MacFan -configuration Release \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath build/DerivedData \
+            build
+      - name: Package
+        run: zsh Scripts/package-release.sh build/DerivedData/Build/Products/Release build/release
+      # Lets anyone check that a download was built here, from this commit:
+      # gh attestation verify MacFan.zip --repo ivxnszn/MacFan
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: build/release/MacFan.zip
+      - name: Draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "MacFan ${GITHUB_REF_NAME#v}" --notes-file notes.md build/release/*

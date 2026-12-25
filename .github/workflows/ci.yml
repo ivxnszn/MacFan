@@ -63,13 +63,16 @@ jobs:
             -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath build/DerivedData \
             build
-      - name: Check signatures
+      - name: Check signatures and package
         run: |
           products=build/DerivedData/Build/Products/Release
-          zsh Scripts/check-signing.sh "$products/MacFan.app" "$products/MacFanHelper" "$products/MacFan.app/Contents/Helpers/macfan"
-          codesign --verify --deep --strict --verbose=2 "$products/MacFan.app"
           codesign -dvvv "$products/MacFan.app" 2>&1 | grep -E '^CDHash=[0-9a-f]{40}$'
+          zsh Scripts/package-release.sh "$products" build/release
           du -sh "$products/MacFan.app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MacFan
+          path: build/release
       - name: Processor and memory cost
         env:
           MAX_REST: 1
@@ -83,6 +86,19 @@ jobs:
           path: |
             MacFan.xcodeproj
             MacFan/Resources/Info.plist
+
+  macos-install:
+    name: Download, install and remove
+    needs: macos-release
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MacFan
+          path: build/release
+      - name: On a Mac that never saw MacFan
+        run: zsh Scripts/test-install.sh build/release
 
   macos-ui:
     name: UI tests and screenshots

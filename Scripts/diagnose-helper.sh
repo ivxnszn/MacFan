@@ -21,7 +21,7 @@ if [[ -d "$APP" && -e "$CONFIG" ]]; then
   if [[ -n "$EXPECTED" && "$INSTALLED" == "$EXPECTED" ]]; then
     print "App signature: matches the helper"
   else
-    print "App signature: does not match the helper. Run Scripts/install-local.sh again."
+    print "App signature: does not match the helper. Open Settings in MacFan and repair the helper."
   fi
 fi
 

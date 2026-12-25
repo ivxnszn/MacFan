@@ -3009,6 +3009,38 @@
         }
       }
     },
+    "Copied. Paste it on the GitHub page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied. Paste it on the GitHub page"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié. Collez-le sur la page GitHub"
+          }
+        }
+      }
+    },
+    "Copies the list of this Mac’s sensors, without any personal data, and opens MacFan’s page on GitHub. Nothing is sent until you do it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies the list of this Mac’s sensors, without any personal data, and opens MacFan’s page on GitHub. Nothing is sent until you do it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copie la liste des capteurs de ce Mac, sans donnée personnelle, et ouvre la page de MacFan sur GitHub. Rien n’est envoyé sans vous."
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "en": {
@@ -3533,22 +3565,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contrôle expérimental vérifié."
-          }
-        }
-      }
-    },
-    "Export Mac profile": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Export Mac profile"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exporter le profil du Mac"
           }
         }
       }
@@ -4141,22 +4157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le contrôle matériel est déjà vérifié pour cette session du service."
-          }
-        }
-      }
-    },
-    "Hardware profile saved": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hardware profile saved"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profil matériel enregistré"
           }
         }
       }
@@ -5473,22 +5473,6 @@
         }
       }
     },
-    "MacFan’s source folder has moved since this app was built. Open Terminal in that folder and run: zsh Scripts/install-local.sh": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacFan’s source folder has moved since this app was built. Open Terminal in that folder and run: zsh Scripts/install-local.sh"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le dossier source de MacFan a été déplacé depuis la création de cette app. Ouvrez le Terminal dans ce dossier et lancez : zsh Scripts/install-local.sh"
-          }
-        }
-      }
-    },
     "Machine": {
       "localizations": {
         "en": {
@@ -6045,6 +6029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nom"
+          }
+        }
+      }
+    },
+    "Name this Mac’s sensors": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name this Mac’s sensors"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nommer les capteurs de ce Mac"
           }
         }
       }
@@ -6689,18 +6689,18 @@
         }
       }
     },
-    "Opens the local installer in Terminal. It builds and installs the helper that changes fan speeds, and asks for your password once.": {
+    "Opens the installer in Terminal. It installs the helper that changes fan speeds, and asks for your password once.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens the local installer in Terminal. It builds and installs the helper that changes fan speeds, and asks for your password once."
+            "value": "Opens the installer in Terminal. It installs the helper that changes fan speeds, and asks for your password once."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvre l’installateur local dans le Terminal. Il compile et installe le service qui change la vitesse des ventilateurs, et demande votre mot de passe une seule fois."
+            "value": "Ouvre l’installateur dans le Terminal. Il installe le service qui change la vitesse des ventilateurs, et demande votre mot de passe une seule fois."
           }
         }
       }
@@ -9697,6 +9697,22 @@
         }
       }
     },
+    "This Mac has no readable sensor to name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac has no readable sensor to name"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac n’a aucun capteur lisible à nommer"
+          }
+        }
+      }
+    },
     "This Mac reports no fan.": {
       "localizations": {
         "en": {
@@ -9709,6 +9725,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce Mac n’a pas de ventilateur."
+          }
+        }
+      }
+    },
+    "This copy of MacFan is incomplete. Download it again from github.com/ivxnszn/MacFan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This copy of MacFan is incomplete. Download it again from github.com/ivxnszn/MacFan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette copie de MacFan est incomplète. Téléchargez-la de nouveau sur github.com/ivxnszn/MacFan."
           }
         }
       }

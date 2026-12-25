@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Refuses a build that another process of the same user could attach to.
-# Usage: zsh Scripts/check-signing.sh <MacFan.app> <MacFanHelper>
+# Usage: zsh Scripts/check-signing.sh <signed file>...
 set -euo pipefail
 
 for binary in "$@"; do

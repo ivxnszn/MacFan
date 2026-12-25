@@ -33,10 +33,7 @@ enum MacFanStatusStore {
     }
 
     static func saveProfile(_ profile: MacHardwareProfile) {
-        guard MacHardwareProfile.validate(profile) else { return }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(profile), data != (try? Data(contentsOf: profileURL)) else { return }
+        guard MacHardwareProfile.validate(profile), let data = profile.json else { return }
         try? FileManager.default.createDirectory(at: profileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: profileURL, options: .atomic)
     }

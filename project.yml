@@ -24,22 +24,39 @@ targets:
       - path: MacFan
         excludes:
           - Resources/Info.plist
+      # A folder reference, so adding a Mac takes one file and no project change.
+      - path: Profiles
+        type: folder
+        buildPhase: resources
+      # Settings installs and removes fan control from here, without the sources.
+      - path: Scripts
+        includes: [install-helper.sh, uninstall.sh, check-signing.sh, local.macfan.helper.plist]
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: Installer
     info:
       path: MacFan/Resources/Info.plist
       properties:
         LSUIElement: true
-        CFBundleShortVersionString: "0.1.2"
+        CFBundleShortVersionString: "0.9.0"
         CFBundleVersion: "1"
         CFBundleLocalizations:
           - en
           - fr
         ATSApplicationFontsPath: Fonts
-        # Lets Settings find the installer wherever this copy was cloned.
-        MacFanSourceRoot: $(SRCROOT)
     dependencies:
       # Not Contents/MacOS: "macfan" and "MacFan" are one name on a
       # case-insensitive disk.
       - target: MacFanCLI
+        embed: true
+        link: false
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+      # Carried by the app, and copied out of it only by the installer.
+      - target: MacFanHelper
         embed: true
         link: false
         codeSign: true

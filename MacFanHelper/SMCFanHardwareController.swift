@@ -340,7 +340,7 @@ final class SMCFanHardwareController {
 
     init() throws {
         let connection = try HelperSMCConnection()
-        let count = Int(try connection.readUInt8("FNum"))
+        let count = Int((try? connection.readUInt8("FNum")) ?? 0)
         guard (1...8).contains(count) else { throw HelperSMCError.noFans }
 
         let modeSuffix: String

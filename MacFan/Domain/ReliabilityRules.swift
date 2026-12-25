@@ -111,6 +111,7 @@ enum SensorKeySelection {
 
     static func dynamicTemperatureKeys(
         enumerated: [String],
+        limit: Int = dynamicLimit,
         typeOf: (String) -> String?
     ) -> [String] {
         enumerated
@@ -120,7 +121,7 @@ enum SensorKeySelection {
                 guard let type = typeOf(key) else { return false }
                 return temperatureTypes.contains(type)
             }
-            .prefix(dynamicLimit)
+            .prefix(limit)
             .map { $0 }
     }
 }

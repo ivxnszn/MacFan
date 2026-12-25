@@ -8,7 +8,7 @@ struct CoderDiagnosticsView: View {
     let ports: [ListeningPort]
     let systemWatts: Double?
     let onTerminate: (ListeningPort) -> Void
-    let onExportProfile: () -> Void
+    let onAddMac: () -> Void
     @State private var pendingPort: ListeningPort?
     @State private var copiedConnection = false
 
@@ -24,8 +24,9 @@ struct CoderDiagnosticsView: View {
             HStack {
                 Text(LocalizedCopy.text("Coder diagnostics")).macFanTitle2().foregroundStyle(Color.macFanPrimary)
                 Spacer()
-                MacFanSmallButton(LocalizedCopy.text("Export Mac profile"), action: onExportProfile)
-                    .accessibilityIdentifier("coder-export-profile")
+                MacFanSmallButton(LocalizedCopy.text("Name this Mac’s sensors"), action: onAddMac)
+                    .accessibilityIdentifier("coder-add-mac")
+                    .help(LocalizedCopy.text("Copies the list of this Mac’s sensors, without any personal data, and opens MacFan’s page on GitHub. Nothing is sent until you do it."))
             }
             Text(journal.summary)
                 .macFanCallout()

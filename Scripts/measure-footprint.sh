@@ -25,7 +25,8 @@ processor_seconds() {
 
 measure() {
   local label=$1 limit=$2; shift 2
-  env "$@" "$binary" >/dev/null 2>&1 &
+  # Without the argument, a first launch opens the popover.
+  env "$@" "$binary" -macfan.introduced YES >/dev/null 2>&1 &
   pid=$!
   sleep 10 # launch, first sample and first history read
   local before=$(processor_seconds $pid)

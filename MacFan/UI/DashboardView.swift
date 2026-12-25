@@ -269,20 +269,20 @@ struct DashboardView: View {
         }
     }
 
-    private func exportProfile() {
-        let profile = model.exportHardwareProfile()
-        guard MacHardwareProfile.validate(profile) else { return }
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "MacFan-\(profile.modelIdentifier).json"
-        panel.allowedContentTypes = [.json]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        do {
-            try encoder.encode(profile).write(to: url, options: .atomic)
-            model.presentToast(LocalizedCopy.text("Hardware profile saved"))
-        } catch {
-            model.presentToast(LocalizedCopy.text("Export failed"))
+    /// Copies this Mac's profile and opens the page where it is proposed to MacFan.
+    private func addMac() {
+        Task {
+            let profile = await model.hardwareProfile()
+            guard MacHardwareProfile.validate(profile), !profile.sensors.isEmpty,
+                  let text = profile.json.flatMap({ String(data: $0, encoding: .utf8) }),
+                  let page = profile.contributionURL(alreadyNamed: MacHardwareProfile.ofThisMac != nil) else {
+                model.presentToast(LocalizedCopy.text("This Mac has no readable sensor to name"))
+                return
+            }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            model.presentToast(LocalizedCopy.text("Copied. Paste it on the GitHub page"))
+            NSWorkspace.shared.open(page)
         }
     }
 
@@ -399,7 +399,7 @@ struct DashboardView: View {
                     ports: coder.listeningPorts,
                     systemWatts: coder.systemWatts,
                     onTerminate: { model.terminateListeningPort($0) },
-                    onExportProfile: exportProfile
+                    onAddMac: addMac
                 )
             }
         }

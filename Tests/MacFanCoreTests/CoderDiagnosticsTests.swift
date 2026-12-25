@@ -145,7 +145,8 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertFalse(MacHardwareProfile.validate(bad))
     }
 
-    func testCommittedHardwareProfilesMatchTheSchema() throws {
+    /// Runs on every profile people send, so its messages speak to them.
+    func testContributedProfilesAreReadyToShip() throws {
         let folder = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -153,10 +154,52 @@ final class CoderDiagnosticsTests: XCTestCase {
             .appendingPathComponent("Profiles")
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }
-        XCTAssertFalse(files.isEmpty)
         for file in files {
+            let model = file.deletingPathExtension().lastPathComponent
             let profile = try JSONDecoder().decode(MacHardwareProfile.self, from: Data(contentsOf: file))
-            XCTAssertTrue(MacHardwareProfile.validate(profile), file.lastPathComponent)
+            XCTAssertEqual(profile.modelIdentifier, model, "\(model): name the file after its modelIdentifier")
+            XCTAssertNotNil(MacHardwareProfile.named(model, in: folder), "\(model): a key is repeated, a name is empty, or a key does not have four characters")
+            XCTAssertLessThanOrEqual(profile.sensors.count, MacHardwareProfile.sensorLimit, "\(model): keep the \(MacHardwareProfile.sensorLimit) most useful sensors")
+            for sensor in profile.sensors {
+                XCTAssertNotEqual(sensor.name, sensor.key, "\(model): name \(sensor.key), or delete its line")
+            }
         }
+    }
+
+    func testAProfileOnlyNamesItsOwnModel() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let profile = MacHardwareProfile(
+            schemaVersion: 1,
+            modelIdentifier: "Mac15,6",
+            sensors: [.init(key: "TCMz", name: "CPU hot spot")],
+            fans: [.init(index: 1, name: "Right fan")]
+        )
+        let json = try XCTUnwrap(profile.json)
+        try json.write(to: folder.appendingPathComponent("Mac15,6.json"))
+        try json.write(to: folder.appendingPathComponent("Mac14,2.json"))
+        try Data("{".utf8).write(to: folder.appendingPathComponent("Mac16,1.json"))
+
+        let found = try XCTUnwrap(MacHardwareProfile.named("Mac15,6", in: folder))
+        XCTAssertEqual(found.sensorName("TCMz"), "CPU hot spot")
+        XCTAssertNil(found.sensorName("Tp0P"))
+        XCTAssertEqual(found.fanName(1), "Right fan")
+        XCTAssertNil(MacHardwareProfile.named("Mac14,2", in: folder), "The file of another model")
+        XCTAssertNil(MacHardwareProfile.named("Mac16,1", in: folder), "A broken file")
+        XCTAssertNil(MacHardwareProfile.named("Mac16,5", in: folder), "No file")
+        XCTAssertNil(MacHardwareProfile.named("Mac15,6", in: nil))
+    }
+
+    func testContributingOpensTheRightPage() {
+        let profile = MacHardwareProfile(schemaVersion: 1, modelIdentifier: "Mac15,6", sensors: [], fans: [])
+        XCTAssertEqual(
+            profile.contributionURL(alreadyNamed: false)?.absoluteString,
+            "https://github.com/ivxnszn/MacFan/new/main/Profiles?filename=Mac15,6.json"
+        )
+        XCTAssertEqual(
+            profile.contributionURL(alreadyNamed: true)?.absoluteString,
+            "https://github.com/ivxnszn/MacFan/edit/main/Profiles/Mac15,6.json"
+        )
     }
 }

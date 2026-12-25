@@ -142,6 +142,7 @@ final class AppModel {
     private var coderSampleInFlight = false
     private var energyDelta = EnergyDelta()
     private var lastStatusWrite = Date.distantPast
+    private var hasSavedProfile = false
     private var thermalObserver: NSObjectProtocol?
 
     private let telemetry: any ThermalTelemetryProviding
@@ -450,12 +451,19 @@ final class AppModel {
         }
     }
 
-    func exportHardwareProfile() -> MacHardwareProfile {
-        MacHardwareProfile(
+    /// Every sensor of this Mac, in English. One that nobody has named yet
+    /// carries its own key as a name, ready to be replaced.
+    func hardwareProfile() async -> MacHardwareProfile {
+        let names = MacHardwareProfile.ofThisMac
+        let fans = snapshot.fans.map(\.id)
+        return MacHardwareProfile(
             schemaVersion: CoderDiagnostics.profileSchemaVersion,
-            modelIdentifier: Self.modelIdentifier(),
-            sensors: snapshot.sensors.map { .init(key: $0.key, name: $0.name) },
-            fans: snapshot.fans.map { .init(index: $0.id, name: $0.name) }
+            modelIdentifier: MacHardwareProfile.currentModel,
+            sensors: await telemetry.temperatureKeys().map { .init(key: $0, name: names?.sensorName($0) ?? $0) },
+            fans: fans.map { index in
+                let usual = fans.count == 2 ? (index == 0 ? "Left fan" : "Right fan") : "Fan \(index + 1)"
+                return .init(index: index, name: names?.fanName(index) ?? usual)
+            }
         )
     }
 
@@ -530,19 +538,10 @@ final class AppModel {
             ports: ports,
             builds: buildReplay.visibleBuilds
         )
-        let profile = exportHardwareProfile()
-        Task.detached(priority: .utility) {
-            MacFanStatusStore.save(report)
-            MacFanStatusStore.saveProfile(profile)
-        }
-    }
-
-    private static func modelIdentifier() -> String {
-        var size = 0
-        sysctlbyname("hw.model", nil, &size, nil, 0)
-        var buffer = [CChar](repeating: 0, count: max(size, 1))
-        sysctlbyname("hw.model", &buffer, &size, nil, 0)
-        return String(cString: buffer)
+        Task.detached(priority: .utility) { MacFanStatusStore.save(report) }
+        guard !hasSavedProfile else { return }
+        hasSavedProfile = true
+        Task(priority: .utility) { MacFanStatusStore.saveProfile(await hardwareProfile()) }
     }
 
     func activate(_ mode: FanMode) {

@@ -3,7 +3,13 @@ import IOKit
 
 protocol ThermalTelemetryProviding: Sendable {
     func snapshot() async -> ThermalSnapshot
+    /// Every temperature key that answers, for someone who can name them.
+    func temperatureKeys() async -> [String]
     func resetAfterWake() async
+}
+
+extension ThermalTelemetryProviding {
+    func temperatureKeys() async -> [String] { [] }
 }
 
 /// Read-only access to the Apple SMC user client. Fan writes intentionally do not exist in this type.
@@ -148,7 +154,7 @@ final class SMCConnection: @unchecked Sendable {
         return (bytes, info)
     }
 
-    func enumerateKeys(limit: Int = 1_600) -> [String] {
+    func enumerateKeys(limit: Int = 4_096) -> [String] {
         guard let count = try? readUInt32(key: "#KEY") else { return [] }
         let boundedCount = min(Int(count), limit)
         var result: [String] = []
@@ -243,15 +249,14 @@ private struct SMCDiscovery: Sendable {
         let maximumRPM: Double
     }
 
-    struct SensorDescriptor: Sendable {
-        let key: String
-        let name: String
-    }
-
     let fans: [FanDescriptor]
-    let sensors: [SensorDescriptor]
+    /// The keys MacFan knows. Only these decide how hot the Mac is.
+    let sensorKeys: [String]
+    /// Keys that only the model's profile names. They are shown, and never
+    /// drive an alert or a fan.
+    let extraKeys: [String]
 
-    static func make(using connection: SMCConnection) -> SMCDiscovery {
+    static func make(using connection: SMCConnection, profile: MacHardwareProfile?) -> SMCDiscovery {
         let fanCount = min(Int((try? connection.readUInt8(key: "FNum")) ?? 0), 8)
         let fanIndices: [Int]
         if fanCount > 0 {
@@ -274,7 +279,7 @@ private struct SMCDiscovery: Sendable {
         // temperature keys are needed.
         var selected = preferred.filter { key in
             guard let info = try? connection.keyInfo(for: key) else { return false }
-            return info.type == "sp78" || info.type == "flt " || info.type == "flt"
+            return SensorKeySelection.temperatureTypes.contains(info.type)
         }
 
         if selected.count < 2 {
@@ -293,10 +298,11 @@ private struct SMCDiscovery: Sendable {
                 .flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? max(minimum + 1, 1)
             return FanDescriptor(index: index, minimumRPM: minimum, maximumRPM: max(maximum, minimum + 1))
         }
-        return SMCDiscovery(
-            fans: fans,
-            sensors: selected.map { SensorDescriptor(key: $0, name: sensorName(for: $0)) }
-        )
+        let extra = (profile?.sensors ?? []).prefix(MacHardwareProfile.sensorLimit).map(\.key).filter { key in
+            !selected.contains(key)
+                && (try? connection.keyInfo(for: key)).map { SensorKeySelection.temperatureTypes.contains($0.type) } == true
+        }
+        return SMCDiscovery(fans: fans, sensorKeys: selected, extraKeys: extra)
     }
 
     static func sensorName(for key: String) -> String {
@@ -309,13 +315,10 @@ private struct SMCDiscovery: Sendable {
 
 actor AppleSMCTelemetryService: ThermalTelemetryProviding {
     private var connection: SMCConnection?
+    /// Kept until the Mac wakes: probing every key on each tick would be slow.
     private var discovery: SMCDiscovery?
     private var unavailableReason: String?
-
-    // Cache the expensive discovery results across snapshots (only invalidated on wake/error).
-    // This avoids re-probing fan min/max and sensor key lists on every 2-15s tick.
-    private var cachedFanDescriptors: [SMCDiscovery.FanDescriptor]?
-    private var cachedSensorDescriptors: [SMCDiscovery.SensorDescriptor]?
+    private let profile = MacHardwareProfile.ofThisMac
 
     init() {
         do {
@@ -341,33 +344,21 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
             )
         }
 
-        // Use cached discovery (populated once) to avoid repeated fan/sensor probing.
-        if discovery == nil {
-            discovery = SMCDiscovery.make(using: connection)
-            cachedFanDescriptors = discovery?.fans
-            cachedSensorDescriptors = discovery?.sensors
-        }
-        guard discovery != nil,
-              let fanDescs = cachedFanDescriptors,
-              let sensorDescs = cachedSensorDescriptors else { return .unavailable }
+        let discovery = discovery ?? SMCDiscovery.make(using: connection, profile: profile)
+        self.discovery = discovery
 
         // The fastest sampling tick is 2 s, so a sub-second value cache never
         // hits; every read goes straight to the SMC connection.
-        let sensors = sensorDescs.compactMap { descriptor -> SensorReading? in
-            guard let temperature = try? connection.readTemperature(key: descriptor.key),
-                  (-10...130).contains(temperature) else { return nil }
-            return SensorReading(key: descriptor.key, name: SMCDiscovery.sensorName(for: descriptor.key), celsius: temperature)
-        }
+        let known = readings(of: discovery.sensorKeys, using: connection)
+        let sensors = known + readings(of: discovery.extraKeys, using: connection)
 
-        let fans = fanDescs.compactMap { descriptor -> FanReading? in
+        let fans = discovery.fans.compactMap { descriptor -> FanReading? in
             guard let actual = try? connection.readFloat(key: "F\(descriptor.index)Ac"), actual.isFinite, actual >= 0 else { return nil }
             let target = (try? connection.readFloat(key: "F\(descriptor.index)Tg"))
                 .flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             return FanReading(
                 id: descriptor.index,
-                name: fanDescs.count == 2
-                    ? LocalizedCopy.text(descriptor.index == 0 ? "Left fan" : "Right fan")
-                    : LocalizedCopy.format("Fan %d", descriptor.index + 1),
+                name: fanName(descriptor.index, of: discovery.fans.count),
                 actualRPM: actual,
                 minimumRPM: descriptor.minimumRPM,
                 maximumRPM: descriptor.maximumRPM,
@@ -375,10 +366,10 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
             )
         }
 
-        let cpu = sensors.filter { Self.isCPUSensor($0.key) }.max { $0.celsius < $1.celsius }
-        let gpu = sensors.filter { Self.isGPUSensor($0.key) }.max { $0.celsius < $1.celsius }
+        let cpu = known.filter { Self.isCPUSensor($0.key) }.max { $0.celsius < $1.celsius }
+        let gpu = known.filter { Self.isGPUSensor($0.key) }.max { $0.celsius < $1.celsius }
         let hottest = [cpu, gpu].compactMap { $0 }.max { $0.celsius < $1.celsius }
-            ?? sensors.max { $0.celsius < $1.celsius }
+            ?? known.max { $0.celsius < $1.celsius }
         let status = sensors.isEmpty
             ? LocalizedCopy.text("Apple SMC opened, but no readable thermal sensors were found.")
             : LocalizedCopy.format("Live Apple SMC · %d sensors · %d fans", sensors.count, fans.count)
@@ -405,9 +396,33 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
     func resetAfterWake() {
         connection = nil
         discovery = nil
-        cachedFanDescriptors = nil
-        cachedSensorDescriptors = nil
         reconnect()
+    }
+
+    func temperatureKeys() -> [String] {
+        guard let connection else { return [] }
+        return SensorKeySelection.dynamicTemperatureKeys(enumerated: connection.enumerateKeys(), limit: .max) { key in
+            try? connection.keyInfo(for: key).type
+        }.filter { key in
+            // Unused keys answer zero or nonsense.
+            (try? connection.readTemperature(key: key)).flatMap { $0 }.map((5...130).contains) == true
+        }
+    }
+
+    private func readings(of keys: [String], using connection: SMCConnection) -> [SensorReading] {
+        keys.compactMap { key in
+            guard let temperature = try? connection.readTemperature(key: key),
+                  (-10...130).contains(temperature) else { return nil }
+            let name = profile?.sensorName(key).map(LocalizedCopy.text) ?? SMCDiscovery.sensorName(for: key)
+            return SensorReading(key: key, name: name, celsius: temperature)
+        }
+    }
+
+    private func fanName(_ index: Int, of count: Int) -> String {
+        if let name = profile?.fanName(index) { return LocalizedCopy.text(name) }
+        return count == 2
+            ? LocalizedCopy.text(index == 0 ? "Left fan" : "Right fan")
+            : LocalizedCopy.format("Fan %d", index + 1)
     }
 
     private static func isCPUSensor(_ key: String) -> Bool {

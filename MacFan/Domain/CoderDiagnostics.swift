@@ -252,4 +252,49 @@ struct MacHardwareProfile: Equatable, Sendable, Codable {
         guard profile.fans.allSatisfy({ $0.index >= 0 && !$0.name.isEmpty }) else { return false }
         return true
     }
+
+    /// Reading a sensor is not free, so one model names the useful ones only.
+    static let sensorLimit = 64
+
+    /// The names somebody contributed for this Mac's model, if anyone did.
+    static let ofThisMac = named(currentModel, in: Bundle.main.resourceURL?.appendingPathComponent("Profiles"))
+
+    static func named(_ model: String, in folder: URL?) -> MacHardwareProfile? {
+        guard let file = folder?.appendingPathComponent("\(model).json"),
+              let data = try? Data(contentsOf: file),
+              let profile = try? JSONDecoder().decode(Self.self, from: data),
+              validate(profile), profile.modelIdentifier == model else { return nil }
+        return profile
+    }
+
+    func sensorName(_ key: String) -> String? { sensors.first { $0.key == key }?.name }
+    func fanName(_ index: Int) -> String? { fans.first { $0.index == index }?.name }
+
+    var json: Data? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try? encoder.encode(self)
+    }
+
+    /// Where this Mac's names are written: the page that adds the file, or the
+    /// one that edits it. GitHub offers the change as a pull request.
+    func contributionURL(alreadyNamed: Bool) -> URL? {
+        let project = "https://github.com/ivxnszn/MacFan"
+        return URL(string: alreadyNamed
+            ? "\(project)/edit/main/Profiles/\(modelIdentifier).json"
+            : "\(project)/new/main/Profiles?filename=\(modelIdentifier).json")
+    }
+
+    /// Such as "Mac15,6". Empty when the system does not say.
+    static let currentModel: String = {
+        #if canImport(Darwin)
+        var size = 0
+        sysctlbyname("hw.model", nil, &size, nil, 0)
+        var buffer = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("hw.model", &buffer, &size, nil, 0)
+        return String(cString: buffer)
+        #else
+        return ""
+        #endif
+    }()
 }

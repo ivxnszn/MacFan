@@ -25,6 +25,19 @@ final class StatusItemController: NSObject {
         observeModel()
     }
 
+    /// A menu-bar app opens without a window. The first time, it shows where it lives.
+    func introduceOnce() {
+        let key = "macfan.introduced"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard !popover.isShown else { return }
+            NSApp.activate()
+            showPopover()
+        }
+    }
+
     @objc private func togglePopover(_ sender: Any?) {
         if NSEvent.modifierFlags.contains(.option) {
             model.startCoolBurst()

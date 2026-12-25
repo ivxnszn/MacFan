@@ -113,12 +113,9 @@ func fetchMacSpecs() -> MacSpecs {
     }
     if let cached = Cache.specs { return cached }
 
-    var size = 0
-    sysctlbyname("hw.model", nil, &size, nil, 0)
-    var model = [CChar](repeating: 0, count: size)
-    sysctlbyname("hw.model", &model, &size, nil, 0)
-    let modelStr = String(cString: model)
+    let modelStr = MacHardwareProfile.currentModel
 
+    var size = 0
     sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
     var brand = [CChar](repeating: 0, count: size)
     sysctlbyname("machdep.cpu.brand_string", &brand, &size, nil, 0)

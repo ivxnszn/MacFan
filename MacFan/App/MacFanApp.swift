@@ -79,6 +79,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if !UITestScenario.isActive {
             alertCoordinator = AlertCoordinator(model: model, settings: settings)
             feedbackCoordinator = FeedbackCoordinator(model: model)
+            // Unit tests run inside the app.
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+                statusController?.introduceOnce()
+            }
         }
         model.start()
         if UITestScenario.isActive {

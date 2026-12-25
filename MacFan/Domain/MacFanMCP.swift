@@ -77,7 +77,7 @@ enum AgentConnection {
 }
 
 enum MacFanVersion {
-    static let current = "0.1.2"
+    static let current = "0.9.0"
 }
 
 /// English one-liners for terminals, the status line, and the MCP tool.
