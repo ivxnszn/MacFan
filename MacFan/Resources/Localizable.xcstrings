@@ -2529,6 +2529,22 @@
         }
       }
     },
+    "Claude Code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        }
+      }
+    },
     "Clear all local history?": {
       "localizations": {
         "en": {
@@ -3169,6 +3185,22 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié"
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "en": {
@@ -3181,6 +3213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copier"
+          }
+        }
+      }
+    },
+    "Copy command": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy command"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier la commande"
           }
         }
       }
@@ -5245,6 +5293,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Moins de détails"
+          }
+        }
+      }
+    },
+    "Let your coding agent read temperature, power and throttling before it starts a heavy build. It can read, never change a fan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let your coding agent read temperature, power and throttling before it starts a heavy build. It can read, never change a fan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laissez votre agent de code lire la température, la puissance et le bridage avant de lancer une grosse compilation. Il peut lire, jamais changer un ventilateur."
           }
         }
       }

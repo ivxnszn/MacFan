@@ -36,6 +36,16 @@ targets:
         ATSApplicationFontsPath: Fonts
         # Lets Settings find the installer wherever this copy was cloned.
         MacFanSourceRoot: $(SRCROOT)
+    dependencies:
+      # Not Contents/MacOS: "macfan" and "MacFan" are one name on a
+      # case-insensitive disk.
+      - target: MacFanCLI
+        embed: true
+        link: false
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.macfan
@@ -66,8 +76,12 @@ targets:
         PRODUCT_NAME: macfan
         PRODUCT_MODULE_NAME: MacFanCLI
         ARCHS: arm64
+        ENABLE_HARDENED_RUNTIME: YES
         GENERATE_INFOPLIST_FILE: YES
         SKIP_INSTALL: YES
+      configs:
+        Release:
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
   MacFanHelper:
     type: tool
     platform: macOS

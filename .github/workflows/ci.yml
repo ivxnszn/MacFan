@@ -45,7 +45,7 @@ jobs:
       - name: CLI and read-only MCP
         run: |
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
-            | build/DerivedData/Build/Products/Debug/macfan mcp \
+            | build/DerivedData/Build/Products/Debug/MacFan.app/Contents/Helpers/macfan mcp \
             | grep '"name":"macfan"'
 
   macos-release:
@@ -66,7 +66,8 @@ jobs:
       - name: Check signatures
         run: |
           products=build/DerivedData/Build/Products/Release
-          zsh Scripts/check-signing.sh "$products/MacFan.app" "$products/MacFanHelper"
+          zsh Scripts/check-signing.sh "$products/MacFan.app" "$products/MacFanHelper" "$products/MacFan.app/Contents/Helpers/macfan"
+          codesign --verify --deep --strict --verbose=2 "$products/MacFan.app"
           codesign -dvvv "$products/MacFan.app" 2>&1 | grep -E '^CDHash=[0-9a-f]{40}$'
           du -sh "$products/MacFan.app"
       - uses: actions/upload-artifact@v4

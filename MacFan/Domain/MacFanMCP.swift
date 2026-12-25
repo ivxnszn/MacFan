@@ -65,6 +65,17 @@ enum MacFanMCP {
     }
 }
 
+/// How a coding agent is told about the read-only server.
+enum AgentConnection {
+    /// The tool shipped inside the app, so the command works without a PATH entry.
+    static let toolPath = "Contents/Helpers/macfan"
+
+    static func claudeCodeCommand(tool path: String) -> String {
+        let quoted = "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        return "claude mcp add --scope user macfan -- \(quoted) mcp"
+    }
+}
+
 enum MacFanVersion {
     static let current = "0.1.2"
 }

@@ -10,6 +10,14 @@ struct CoderDiagnosticsView: View {
     let onTerminate: (ListeningPort) -> Void
     let onExportProfile: () -> Void
     @State private var pendingPort: ListeningPort?
+    @State private var copiedConnection = false
+
+    /// Nil when this copy of the app was built without its command-line tool.
+    private var connectionCommand: String? {
+        let tool = Bundle.main.bundleURL.appendingPathComponent(AgentConnection.toolPath).path
+        guard FileManager.default.isExecutableFile(atPath: tool) else { return nil }
+        return AgentConnection.claudeCodeCommand(tool: tool)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
@@ -98,6 +106,8 @@ struct CoderDiagnosticsView: View {
                 }
             }
             .macFanCard(padding: 14, radius: 14)
+
+            if let connectionCommand { agentCard(connectionCommand) }
         }
         .confirmationDialog(
             LocalizedCopy.text("Stop this process?"),
@@ -111,6 +121,38 @@ struct CoderDiagnosticsView: View {
             Button(LocalizedCopy.text("Keep running"), role: .cancel) { pendingPort = nil }
         } message: {
             Text(LocalizedCopy.text("MacFan sends SIGTERM only to a process you own, and only if its start time still matches."))
+        }
+    }
+
+    private func agentCard(_ command: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(LocalizedCopy.text("Claude Code")).macFanSectionLabel()
+            Text(LocalizedCopy.text("Let your coding agent read temperature, power and throttling before it starts a heavy build. It can read, never change a fan."))
+                .macFanCallout()
+                .foregroundStyle(Color.macFanSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Text(verbatim: command)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Color.macFanPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                Spacer(minLength: 8)
+                Button(copiedConnection ? LocalizedCopy.text("Copied") : LocalizedCopy.text("Copy command")) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(command, forType: .string)
+                    copiedConnection = true
+                    MacFanHaptics.success()
+                }
+                .accessibilityIdentifier("coder-copy-agent-command")
+            }
+        }
+        .macFanCard(padding: 14, radius: 14)
+        .task(id: copiedConnection) {
+            guard copiedConnection else { return }
+            try? await Task.sleep(for: .seconds(2))
+            copiedConnection = false
         }
     }
 

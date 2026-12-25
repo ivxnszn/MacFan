@@ -40,4 +40,15 @@ final class MacFanMCPTests: XCTestCase {
         XCTAssertEqual(try code("not json"), -32700)
         XCTAssertEqual(try code("[]"), -32600)
     }
+
+    func testTheConnectionCommandSurvivesAnyFolderName() {
+        XCTAssertEqual(
+            AgentConnection.claudeCodeCommand(tool: "/Applications/MacFan.app/Contents/Helpers/macfan"),
+            "claude mcp add --scope user macfan -- '/Applications/MacFan.app/Contents/Helpers/macfan' mcp"
+        )
+        XCTAssertEqual(
+            AgentConnection.claudeCodeCommand(tool: "/Users/me/It's mine/macfan"),
+            "claude mcp add --scope user macfan -- '/Users/me/It'\\''s mine/macfan' mcp"
+        )
+    }
 }

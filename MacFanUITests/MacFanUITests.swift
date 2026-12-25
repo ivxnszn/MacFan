@@ -111,6 +111,8 @@ final class MacFanUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Power flow"].waitForNonExistence(timeout: 2))
 
         reveal(app.buttons["coder-export-profile"], in: page)
+        // The tool ships inside the app, so the connection command must work.
+        reveal(app.buttons["coder-copy-agent-command"], in: page)
 
         capture(app, "MacFan Battery and tab navigation")
         app.terminate()

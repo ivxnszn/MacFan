@@ -44,7 +44,12 @@ if /usr/bin/sudo /bin/launchctl print system/local.macfan.helper >/dev/null 2>&1
 fi
 /usr/bin/sudo /bin/rm -f "$HELPER" "$PLIST"
 /usr/bin/sudo /bin/rm -f "/Library/Application Support/MacFan/helper-config.plist"
-/bin/rm -rf "${MACFAN_INSTALL_DIR:-/Applications}/MacFan.app"
+APP="${MACFAN_INSTALL_DIR:-/Applications}/MacFan.app"
+CLI_LINK="/usr/local/bin/macfan"
+if [[ -L "$CLI_LINK" && "$(/usr/bin/readlink "$CLI_LINK")" == "$APP/"* ]]; then
+  /usr/bin/sudo /bin/rm -f "$CLI_LINK"
+fi
+/bin/rm -rf "$APP"
 
 if [[ "$PURGE_HISTORY" -eq 1 ]]; then
   /bin/rm -rf "$HOME/Library/Application Support/MacFan"

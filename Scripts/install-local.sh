@@ -62,6 +62,7 @@ xcodebuild \
 
 APP="$DERIVED_DATA/Build/Products/$CONFIGURATION/MacFan.app"
 HELPER="$DERIVED_DATA/Build/Products/$CONFIGURATION/MacFanHelper"
+CLI_IN_APP="Contents/Helpers/macfan"
 if [[ ! -d "$APP" ]]; then
   print -u2 "MacFan.app was not produced at $APP"
   exit 1
@@ -81,7 +82,7 @@ if [[ "$INSTALL_HELPER" -eq 1 ]]; then
   fi
   /usr/bin/codesign --verify --strict --verbose=2 "$HELPER"
   /usr/bin/file "$HELPER" | /usr/bin/grep -q 'arm64'
-  zsh "$ROOT/Scripts/check-signing.sh" "$APP" "$HELPER"
+  zsh "$ROOT/Scripts/check-signing.sh" "$APP" "$HELPER" "$APP/$CLI_IN_APP"
 fi
 
 INSTALL_REQUIRES_ROOT=0
@@ -117,6 +118,17 @@ else
   /usr/bin/ditto --rsrc --extattr "$APP" "$INSTALL_DIR/MacFan.app"
 fi
 print "Installed app at $INSTALL_DIR/MacFan.app"
+
+# The command-line tool lives in the app. A link puts it on the default PATH;
+# a file that is not our link is left alone.
+CLI_LINK="/usr/local/bin/macfan"
+if [[ "$INSTALL_REQUIRES_ROOT" -eq 1 && ( -L "$CLI_LINK" || ! -e "$CLI_LINK" ) ]]; then
+  /usr/bin/sudo /bin/mkdir -p "${CLI_LINK:h}"
+  /usr/bin/sudo /bin/ln -sfn "$INSTALL_DIR/MacFan.app/$CLI_IN_APP" "$CLI_LINK"
+  print "Command-line tool ready: macfan --help"
+else
+  print "Command-line tool: $INSTALL_DIR/MacFan.app/$CLI_IN_APP"
+fi
 
 # Keep one canonical binary. A stale per-user copy can be opened from Finder
 # and will not match the helper's pinned path/hash.
