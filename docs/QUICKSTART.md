@@ -1,6 +1,6 @@
 # MacFan quick start
 
-MacFan lives in the menu bar. Click the island icon to open the compact control surface, or open the dashboard for **Now**, **History**, and **Machine**.
+MacFan lives in the menu bar. Click the fan to open the island, or open the dashboard for **Now**, **History**, and **Machine**.
 
 ## A safe first run
 
@@ -17,11 +17,11 @@ MacFan lives in the menu bar. Click the island icon to open the compact control 
 - **Max** — requests the discovered hardware maximum for every fan.
 - **Manual** — exposes a bounded target for each fan. The slider never exceeds the hardware limits reported by the helper.
 
-If a mode is dimmed or says setup is required, the app is still monitoring normally; control has simply not passed its hardware check. A helper that has not been asked to run that check yet can still accept an explicit Max, Smart, Manual, or Cool Burst request. Checking status only re-reads the helper. It does not spin the fans.
+If a mode is dimmed or says setup is required, the app is still monitoring normally; control has simply not passed its hardware check. A helper that has not been asked to run that check yet can still accept an explicit Max, Smart, Manual, or Cool Burst request. That check runs the fans at full speed for a few seconds. Checking status only re-reads the helper and does not spin them.
 
 ## Reading the charts
 
-The temperature chart uses cooler blue/purple tones for normal readings and amber/red markers for genuinely hot periods. The fan chart keeps actual RPM separate from MacFan’s requested target and the macOS target, so a firmware refusal is visible instead of being hidden behind a misleading “active” state.
+The fan chart keeps actual RPM separate from MacFan’s requested target and the macOS target, so a firmware refusal is visible instead of being hidden behind a misleading “active” state.
 
 Click an evidence card, peak, or sensor to reveal the supporting interval and technical detail. Change the range in the upper-right to compare a recent episode with the last day, week, or month.
 
@@ -31,7 +31,7 @@ Option-click the menu-bar icon, or use the Cool Burst shortcut, to start a ten-m
 
 ## Local tools
 
-`macfan --json` reads the status file the app writes. `macfan mcp` is a read-only stdio server. Neither command can change fan speeds.
+The installer adds the `macfan` command. `macfan --json` reads the status file the app writes, and `macfan mcp` is a read-only stdio server for a coding agent. **Machine → Claude Code** has the command that connects it. None of these can change fan speeds.
 
 ## Troubleshooting
 

@@ -13,7 +13,8 @@ A battery temperature near 20 °C should read about 2930 if MacFan's scaling is 
 
 ## Hardware
 
-- With the helper installed and the Mac under 80 °C, fans stay at rest. Opening MacFan must not spin them to maximum.
+- With the helper installed and Keep cool on, open MacFan on a cool Mac. The fans must stay at rest: the hardware check waits for heat or for a mode you choose.
+- Rebuild the app without running the installer. The helper must refuse it, and MacFan must say that control needs the installer.
 - Keep-cool re-arms after sleep and wake.
 - Settings opens in its own window.
 - Battery health appears on this macOS version, including the `BatteryData.DesignCapacity` fallback.
@@ -23,7 +24,8 @@ A battery temperature near 20 °C should read about 2930 if MacFan's scaling is 
 ## Coder tools
 
 - Start a real build (`xcodebuild`, `swift build`, or `cargo build`) and confirm Machine shows that project, a build replay, and any thermal slowdown.
-- Confirm `macfan --json` matches the running app.
+- Confirm `macfan --json` matches the running app, from a new Terminal window.
+- Run the command from **Machine → Claude Code**, then ask Claude Code for the temperature.
 - Confirm `macfan mcp` answers `thermal_status` and never offers fan control.
 - Run the Cool Burst shortcut once. It should ask for authentication, then start the burst in the running app. A `defaults write` of `macfan.coolBurstRequestedAt` must not start a burst.
 - Stop a local development server from Machine only after the confirmation dialog.

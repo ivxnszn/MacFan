@@ -4,16 +4,38 @@ All notable changes to MacFan are documented here.
 
 ## [Unreleased]
 
-Work toward 1.0 stays on review branches. It is not a published release.
+Work toward 1.0. It is not a published release.
 
-- Reliability fixes for preflight, keep-cool, history junctions, memory, network counters, and battery capacity.
-- Pixel island in the menu bar and popover.
-- Dashboard reduced to Now, History, and Machine, with English and French copy.
-- Local coder diagnostics, `macfan --json`, a read-only MCP server, and App Intents.
-- Quiet island secrets that never cover a live temperature.
-- Cool Burst from Shortcuts requires authentication and no longer starts from a preference or a distributed notification.
-- French copy now follows the in-app language on the live metric cards, and unverified fan control is no longer labeled as read-only.
-- Remaining screens, alerts, and control messages follow the in-app language. Smart Boost, keep-cool, and history findings use the selected temperature unit. Sensor categories follow the SMC key when the displayed name is French.
+### The island
+
+- The popover is now a volcanic island drawn from live readings, with five moods and one sentence that says how the Mac is doing and why. The same pixels run through the dashboard, the charts, the settings and the menu-bar icon.
+- When a reading is missing, the scene goes grey instead of guessing.
+- A few secrets. None of them ever covers a live temperature.
+
+### Fans
+
+- MacFan no longer runs the fans at full speed on a cool Mac. The hardware check waits for heat, or for you to choose a mode.
+- The helper answers only the exact build it was installed with, and Release builds refuse debuggers.
+- Cool Burst from Shortcuts asks for authentication.
+
+### For coders
+
+- Energy is measured in watts per project.
+- Build replay, a journal of macOS slowdowns, and listening ports you can open or stop.
+- The `macfan` command and its read-only MCP server ship inside the app. The dashboard shows the command that connects Claude Code.
+
+### Fixed
+
+- The Memory, Network and Disk pages drew the CPU temperature. Each one now draws its own readings, or its capacity for the disk.
+- On the Machine page two sampling loops cut each other off, and on Now none was running. One loop now serves the whole dashboard.
+- The 24-hour recap no longer suggests cleaning the vents whenever the Mac gets hot, and its cool share is the real share of recorded time.
+- Reading a day of history is about ten times faster.
+- History junctions, memory, network counters and battery capacity.
+- Network speeds no longer mix kilobytes with a megabyte unit.
+
+### Languages
+
+- English and French everywhere, including alerts, units and decimal separators, switchable without a restart.
 
 ## [0.1.2] — 2026-07-15
 
