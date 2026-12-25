@@ -45,6 +45,20 @@ struct UITestScenario: Sendable {
         }
     }
 
+    /// Two finished builds, replayed through the real detector.
+    @MainActor
+    func replayBuilds(into detector: BuildReplayDetector, now: Date = .now) {
+        guard detector.builds.isEmpty, projects.contains(where: { $0.process == "swift-frontend" }) else { return }
+        for (minutesAgo, seconds, peak) in [(47.0, 206.0, 88.0), (12.0, 94.0, 81.0)] {
+            let start = now.addingTimeInterval(-minutesAgo * 60)
+            for offset in stride(from: 0, through: seconds, by: 2) {
+                let compiler = ProcessEnergySample(pid: 900, name: "swift-frontend", energyNanojoules: 24_000_000_000, measured: true)
+                detector.observe(samples: [compiler], cpuCelsius: peak, slowedSeconds: 0, at: start.addingTimeInterval(offset))
+            }
+            detector.observe(samples: [], cpuCelsius: nil, slowedSeconds: 0, at: start.addingTimeInterval(seconds + BuildReplayRules.quietSpell))
+        }
+    }
+
     @MainActor
     func populate(_ coder: CoderLiveState) {
         guard coder.listeningPorts.isEmpty, coder.projectEnergy.isEmpty else { return }

@@ -165,7 +165,7 @@ private struct ThermalSummaryCard: View {
                         .foregroundStyle(Color.macFanMuted)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 108, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 108, maxHeight: .infinity, alignment: .topLeading)
             .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
         }
@@ -320,6 +320,7 @@ struct InlineOverviewInsights: View {
                 }
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 10) { insightChips }
+                        .fixedSize(horizontal: false, vertical: true)
                     VStack(spacing: 8) { insightChips }
                 }
             }
@@ -392,16 +393,19 @@ private struct OverviewInsightChip: View {
                     .frame(width: 30, height: 30)
                     .background(tint.opacity(0.12), in: PixelRect(9))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).macFanHeadline().foregroundStyle(Color.macFanPrimary)
+                    Text(title).macFanSubhead().foregroundStyle(Color.macFanPrimary)
                     Text(detail).macFanCallout().foregroundStyle(Color.macFanSecondary)
                 }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .macFanChartTick()
                     .foregroundStyle(Color.macFanMuted)
             }
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
             .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radius))
             .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.065), lineWidth: 1) }
         }
@@ -440,6 +444,7 @@ struct SupportingAnalyticsRow: View, Equatable {
                     }
                 })
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, MacFanMetrics.spacingS)
     }
@@ -461,7 +466,7 @@ private struct AnalyticsCard<Content: View>: View {
                 .foregroundStyle(Color.macFanMuted)
             content()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .macFanCard(padding: 14, radius: 12)
     }
 }
@@ -500,7 +505,7 @@ private struct BandDistributionView: View {
                     if fraction >= 0.01 {
                         HStack(spacing: 4) {
                             band.color.frame(width: 6, height: 6)
-                            Text("\(band.label) \(Int((fraction * 100).rounded()))%")
+                            Text("\(band.label) \(Readout.percent(fraction * 100))")
                                 .macFanChartTick()
                                 .foregroundStyle(Color.macFanSecondary)
                         }
@@ -542,7 +547,7 @@ private struct ModeBreakdownView: View {
                 ForEach([FanMode.system, .smartBoost, .max, .expert], id: \.self) { mode in
                     let fraction = total > 0 ? (durations[mode] ?? 0) / total : 0
                     if fraction >= 0.01 {
-                        Text("\(mode.uiTitle) \(Int((fraction * 100).rounded()))%")
+                        Text("\(mode.uiTitle) \(Readout.percent(fraction * 100))")
                             .macFanChartTick()
                             .foregroundStyle(Color.macFanSecondary)
                     }

@@ -225,7 +225,7 @@ private struct ThermalBriefCard: View {
                 )
                 RecapMetric(
                     label: LocalizedCopy.format("Under %@", unit.degrees(ThermalPalette.violetMinimum)),
-                    value: coolShare.map { "\(Int(($0 * 100).rounded()))%" } ?? "—",
+                    value: coolShare.map { Readout.percent($0 * 100) } ?? "—",
                     tint: .macFanMint
                 )
             }

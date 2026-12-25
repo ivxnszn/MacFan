@@ -14,7 +14,6 @@ enum MacFanMetrics {
     static let radius: CGFloat = 12
     static let radiusL: CGFloat = 16
 
-    static let animationFast: TimeInterval = 0.18
     static let animation: TimeInterval = 0.3
 
     // Short, highly damped motion keeps feedback immediate on a trackpad.
@@ -98,7 +97,6 @@ extension Font {
     static let macFanChartAxis = Font.system(size: 10, weight: .medium, design: .default)
     static let macFanChartTick = Font.system(size: 10, weight: .regular, design: .default)
     static let macFanChartValue = Font.system(size: 11, weight: .semibold, design: .default)
-    static let macFanInspection = Font.system(size: 11, weight: .medium, design: .default)
 }
 
 extension View {
@@ -140,13 +138,6 @@ extension View {
     /// Avoid on static or Canvas-drawn numbers.
     func macFanLiveNumberTransition() -> some View {
         self.contentTransition(.numericText())
-    }
-
-    /// Dedicated for chart axis, tick labels, legends. Crisp on dark HUDs.
-    func macFanChartLabel() -> some View {
-        font(.macFanChartAxis)
-            .foregroundStyle(Color.macFanMuted)
-            .kerning(0.25)
     }
 
     /// Chart/HUD value or inspection label (e.g. hovered point values).
@@ -277,7 +268,6 @@ extension View {
 /// little luminance, which reads as contact without forcing a new render layer.
 struct MacFanPressableStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var thermalBand: ThermalBand? = nil
     /// Icon-only buttons may pass about 0.97; rows should keep the default.
     var pressedScale: CGFloat = MacFanMetrics.pressScale
 

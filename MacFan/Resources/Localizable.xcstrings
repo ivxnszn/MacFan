@@ -220,7 +220,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ prend %d %% de la puissance."
+            "value": "%@ prend %d %% de la puissance."
           }
         }
       }
@@ -349,6 +349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · durée de marche %@"
+          }
+        }
+      }
+    },
+    "%@%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%%"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %%"
           }
         }
       }
@@ -641,22 +657,6 @@
         }
       }
     },
-    "%d sensors": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d sensors"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d capteurs"
-          }
-        }
-      }
-    },
     "%d sensors · %d fans": {
       "localizations": {
         "en": {
@@ -700,7 +700,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% d’effort · %d ventilateurs"
+            "value": "%d %% d’effort · %d ventilateurs"
           }
         }
       }
@@ -716,7 +716,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% de la plage"
+            "value": "%d %% de la plage"
           }
         }
       }
@@ -732,7 +732,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% de la plage sélectionnée"
+            "value": "%d %% de la plage sélectionnée"
           }
         }
       }
@@ -748,7 +748,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% de la journée"
+            "value": "%d %% de la journée"
           }
         }
       }
@@ -764,7 +764,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% du temps enregistré sous %@."
+            "value": "%d %% du temps enregistré sous %@."
           }
         }
       }
@@ -780,7 +780,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% enregistré · %@"
+            "value": "%d %% enregistré · %@"
           }
         }
       }
@@ -796,7 +796,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% utilisés"
+            "value": "%d %% utilisés"
           }
         }
       }
@@ -813,22 +813,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "GPU %d cœurs"
-          }
-        }
-      }
-    },
-    "%d:%02d remaining": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d:%02d remaining"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d:%02d restantes"
           }
         }
       }
@@ -1148,7 +1132,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adaptateur branché ; la batterie ne charge pas"
+            "value": "Adaptateur branché ; la batterie ne charge pas"
           }
         }
       }
@@ -2076,7 +2060,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le CPU a dépassé %@, mais la vitesse enregistrée des ventilateurs est restée sous 90 %% du maximum. Un épisode bref peut ne pas nécessiter le plein régime."
+            "value": "Le CPU a dépassé %@, mais la vitesse enregistrée des ventilateurs est restée sous 90 %% du maximum. Un épisode bref peut ne pas nécessiter le plein régime."
           }
         }
       }
@@ -2412,7 +2396,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer tout l’historique local ?"
+            "value": "Effacer tout l’historique local ?"
           }
         }
       }
@@ -3244,7 +3228,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Délai entre le premier dépassement de %@ et les ventilateurs à 90 %% de leur maximum."
+            "value": "Délai entre le premier dépassement de %@ et les ventilateurs à 90 %% de leur maximum."
           }
         }
       }
@@ -3633,22 +3617,6 @@
         }
       }
     },
-    "Fallback thermal sensor": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fallback thermal sensor"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Capteur thermique de repli"
-          }
-        }
-      }
-    },
     "Fan %d": {
       "localizations": {
         "en": {
@@ -3740,7 +3708,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les limites des ventilateurs sont devenues invalides ; MacFan a rendu la main à macOS."
+            "value": "Les limites des ventilateurs sont devenues invalides ; MacFan a rendu la main à macOS."
           }
         }
       }
@@ -3901,22 +3869,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ventilateurs pas encore testés"
-          }
-        }
-      }
-    },
-    "Fans reached 90%% max within %@ of heat": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fans reached 90%% max within %@ of heat"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les ventilateurs ont atteint 90 %% du maximum en %@ après la chaleur"
           }
         }
       }
@@ -4732,7 +4684,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garder mes genoux au frais"
+            "value": "Genoux au frais"
           }
         }
       }
@@ -4748,7 +4700,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garder mes genoux au frais, désactivé"
+            "value": "Genoux au frais, désactivé"
           }
         }
       }
@@ -4764,7 +4716,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garder mes genoux au frais, activé"
+            "value": "Genoux au frais, activé"
           }
         }
       }
@@ -5004,7 +4956,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compteurs en direct de macOS. La mesure s’arrête à la fermeture du tableau de bord ; rien ne quitte ce Mac."
+            "value": "Compteurs en direct de macOS. La mesure s’arrête à la fermeture du tableau de bord ; rien ne quitte ce Mac."
           }
         }
       }
@@ -5532,7 +5484,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le dossier source de MacFan a été déplacé depuis la création de cette app. Ouvrez le Terminal dans ce dossier et lancez : zsh Scripts/install-local.sh"
+            "value": "Le dossier source de MacFan a été déplacé depuis la création de cette app. Ouvrez le Terminal dans ce dossier et lancez : zsh Scripts/install-local.sh"
           }
         }
       }
@@ -5724,7 +5676,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demande du mode manuel refusée par le service : %@"
+            "value": "Demande du mode manuel refusée par le service : %@"
           }
         }
       }
@@ -5804,7 +5756,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demande Max refusée par le service : %@"
+            "value": "Demande Max refusée par le service : %@"
           }
         }
       }
@@ -5820,7 +5772,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La confirmation de la cible Max ou manuelle a échoué ; le contrôle des ventilateurs est revenu à macOS."
+            "value": "La confirmation de la cible Max ou manuelle a échoué ; le contrôle des ventilateurs est revenu à macOS."
           }
         }
       }
@@ -7788,7 +7740,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher des capteurs ou des clés SMC"
+            "value": "Capteur ou clé SMC"
           }
         }
       }
@@ -8556,7 +8508,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrêter ce processus ?"
+            "value": "Arrêter ce processus ?"
           }
         }
       }
@@ -9212,7 +9164,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le service est devenu indisponible ; MacFan a relâché son contrôle."
+            "value": "Le service est devenu indisponible ; MacFan a relâché son contrôle."
           }
         }
       }
@@ -9516,7 +9468,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le système limite les performances en ce moment (état : %@)."
+            "value": "Le système limite les performances en ce moment (état : %@)."
           }
         }
       }
@@ -10044,7 +9996,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déverrouiller les contrôles Manuel ?"
+            "value": "Déverrouiller les contrôles Manuel ?"
           }
         }
       }
@@ -10753,22 +10705,6 @@
         }
       }
     },
-    "keep my lap cool": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "keep my lap cool"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "garder mes genoux au frais"
-          }
-        }
-      }
-    },
     "macOS Auto control restored.": {
       "localizations": {
         "en": {
@@ -10924,7 +10860,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS signale un état thermique correct ; les performances ne sont pas encore limitées."
+            "value": "macOS signale un état thermique correct ; les performances ne sont pas encore limitées."
           }
         }
       }

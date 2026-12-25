@@ -463,6 +463,7 @@ final class AppModel {
         if let scenario = uiTestScenario {
             throttleJournal.observe(thermalStateRaw: scenario.thermalStateRaw)
             scenario.populate(coder)
+            scenario.replayBuilds(into: buildReplay)
             return
         }
         guard !usesTestFixture else { return }
@@ -851,11 +852,6 @@ final class AppModel {
         }
     }
 
-    func reloadHistory() async {
-        requestDashboardHistoryReload(force: true, allowHidden: true)
-        await dashboardHistoryReloadTask?.value
-    }
-
     /// Public hook for Settings / status UI to force an immediate capability
     /// probe (bypasses the normal throttle). Efficient: only one task at a time.
     func forceCapabilityRefresh() {
@@ -915,8 +911,8 @@ final class AppModel {
         }
     }
 
-    private func requestDashboardHistoryReload(force: Bool, allowHidden: Bool = false) {
-        guard allowHidden || visibleSurfaces.contains(.dashboard) else { return }
+    private func requestDashboardHistoryReload(force: Bool) {
+        guard visibleSurfaces.contains(.dashboard) else { return }
         guard force || Date.now.timeIntervalSince(lastDashboardHistoryRefresh) >= 30 else { return }
         if dashboardHistoryReloadTask != nil, !force { return }
 
@@ -933,7 +929,7 @@ final class AppModel {
             guard !Task.isCancelled, let self,
                   token == dashboardHistoryRequestToken,
                   range == selectedRange,
-                  allowHidden || visibleSurfaces.contains(.dashboard) else { return }
+                  visibleSurfaces.contains(.dashboard) else { return }
             if history != nextHistory { history = nextHistory }
             lastDashboardHistoryRefresh = .now
             dashboardHistoryReloadTask = nil
@@ -1013,12 +1009,6 @@ final class AppModel {
         sinceLastRecord: TimeInterval
     ) -> Bool {
         tempDelta > 0.1 || rpmDelta > 10 || mode != .system || sinceLastRecord >= 30
-    }
-
-    var coolBurstRemaining: String? {
-        guard let coolBurstUntil else { return nil }
-        let remaining = max(0, Int(coolBurstUntil.timeIntervalSinceNow.rounded(.up)))
-        return LocalizedCopy.format("%d:%02d remaining", remaining / 60, remaining % 60)
     }
 
     /// Fraction of the Cool Burst window still remaining (1 → 0), for the
@@ -1282,7 +1272,7 @@ final class AppModel {
                     averageFirmwareTargetRPM: nil,
                     averageMacFanTargetRPM: nil,
                     mode: .system,
-                    capability: .externalController
+                    capability: uiTestScenario?.capability ?? .helperUnavailable
                 )
             )
         }

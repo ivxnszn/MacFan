@@ -175,7 +175,7 @@ struct CoderDiagnosticsView: View {
     private func buildLine(_ build: BuildReplay) -> String {
         let duration = Readout.duration((build.endedAt ?? .now).timeIntervalSince(build.startedAt), showsSeconds: true)
         let peak = build.peakCelsius.map { TemperatureUnit.current.degreesWithUnit($0) } ?? "—"
-        return LocalizedCopy.format("%@ · %@ · peak %@", build.processNames.joined(separator: ", "), duration, peak)
+        return Readout.time(build.startedAt) + " · " + LocalizedCopy.format("%@ · %@ · peak %@", build.processNames.joined(separator: ", "), duration, peak)
     }
 
     private func open(_ port: ListeningPort) {

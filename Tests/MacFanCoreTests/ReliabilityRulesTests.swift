@@ -2,23 +2,9 @@ import XCTest
 @testable import MacFanCore
 
 final class ReliabilityRulesTests: XCTestCase {
-    func testCapabilityPollNeverStartsPreflight() {
-        XCTAssertFalse(
-            PreflightPolicy.shouldStart(
-                trigger: .capabilityPoll,
-                preflightPassed: false,
-                inProgress: false,
-                consecutiveFailures: 0,
-                lastAttempt: nil,
-                now: Date(timeIntervalSince1970: 1_700_000_000)
-            )
-        )
-    }
-
     func testExplicitRequestStartsPreflightWhenIdle() {
         XCTAssertTrue(
             PreflightPolicy.shouldStart(
-                trigger: .explicitControlRequest,
                 preflightPassed: false,
                 inProgress: false,
                 consecutiveFailures: 0,
@@ -36,7 +22,6 @@ final class ReliabilityRulesTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
         XCTAssertFalse(
             PreflightPolicy.shouldStart(
-                trigger: .explicitControlRequest,
                 preflightPassed: false,
                 inProgress: false,
                 consecutiveFailures: 1,
@@ -46,7 +31,6 @@ final class ReliabilityRulesTests: XCTestCase {
         )
         XCTAssertFalse(
             PreflightPolicy.shouldStart(
-                trigger: .explicitControlRequest,
                 preflightPassed: false,
                 inProgress: false,
                 consecutiveFailures: PreflightPolicy.maximumAttempts,
@@ -138,14 +122,6 @@ final class ReliabilityRulesTests: XCTestCase {
         types["Tp0P"] = "flt "
         let selected = SensorKeySelection.dynamicTemperatureKeys(enumerated: keys) { types[$0] }
         XCTAssertEqual(selected, ["Tp0P"])
-    }
-
-    func testHistoryJunctionBelongsToRawWindowOnly() {
-        let now = Date(timeIntervalSince1970: 1_700_000_000)
-        let rawStart = HistoryQueryBounds.rawWindowStart(now: now, rawRetention: 24 * 60 * 60)
-        XCTAssertFalse(HistoryQueryBounds.tierIncludes(bucket: rawStart, rawWindowStart: rawStart))
-        XCTAssertTrue(HistoryQueryBounds.rawIncludes(timestamp: rawStart, rangeStart: now.addingTimeInterval(-7 * 24 * 60 * 60), rawWindowStart: rawStart))
-        XCTAssertTrue(HistoryQueryBounds.tierIncludes(bucket: rawStart.addingTimeInterval(-60), rawWindowStart: rawStart))
     }
 
     func testFahrenheitDeltaDoesNotAddThirtyTwo() {

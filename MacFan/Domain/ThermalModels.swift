@@ -246,10 +246,6 @@ struct ThermalSnapshot: Sendable {
         }
     }
 
-    var headlineTitle: String {
-        cpu != nil ? LocalizedCopy.text("CPU temperature") : LocalizedCopy.text("Fallback thermal sensor")
-    }
-
     // Centralized lightweight averages to avoid repeated map/reduce across UI + history
     var averageActualRPM: Double? {
         fans.isEmpty ? nil : fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)

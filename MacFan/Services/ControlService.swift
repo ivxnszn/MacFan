@@ -381,7 +381,6 @@ actor LocalHelperControlBackend: FanControlBackend {
     private func runExplicitPreflightIfNeeded() async -> ControlCapability {
         let now = Date.now
         guard PreflightPolicy.shouldStart(
-            trigger: .explicitControlRequest,
             preflightPassed: cachedCapabilities?.preflightPassed == true,
             inProgress: preflightInProgress,
             consecutiveFailures: consecutivePreflightFailures,

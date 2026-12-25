@@ -40,11 +40,11 @@ final class LocalizationAndContrastTests: XCTestCase {
             LocalizedCopy.text("Every fan returns to Auto when MacFan quits or loses its connection."),
             "Chaque ventilateur revient en Auto si MacFan se ferme ou perd sa connexion."
         )
-        XCTAssertEqual(LocalizedCopy.format("%d sensors", 3), "3 capteurs")
         XCTAssertEqual(LocalizedCopy.format("%d cores active", 8), "8 cœurs actifs")
+        XCTAssertEqual(Readout.percent(78.4), "78\u{00A0}%")
         XCTAssertEqual(
-            LocalizedCopy.format("Fans reached 90%% max within %@ of heat", "12 s"),
-            "Les ventilateurs ont atteint 90 % du maximum en 12 s après la chaleur"
+            LocalizedCopy.format("%d%% of the day", 17),
+            "17\u{00A0}% de la journée"
         )
     }
 

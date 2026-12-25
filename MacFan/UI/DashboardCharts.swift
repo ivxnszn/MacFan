@@ -177,10 +177,10 @@ struct DashboardHistoryCharts: View, Equatable {
             }
             Spacer(minLength: 8)
             thermalDistributionStrip
+            styleToggle
             if let average = data.averageTemperature {
                 headerMetric(LocalizedCopy.text("Average"), value: temperatureUnit.degrees(average))
             }
-            styleToggle
             peakButton
         }
     }
@@ -431,8 +431,10 @@ struct ChartData: Equatable {
         chartAxisTicks(lower: 0, upper: rpmCeiling, step: rpmTickStep)
     }
 
-    var xAxisFormat: Date.FormatStyle {
-        (usesCalendarDates ? Date.FormatStyle.dateTime.month(.abbreviated).day() : .dateTime.hour().minute()).locale(LocalizedCopy.locale)
+    func axisLabel(for date: Date) -> String {
+        usesCalendarDates
+            ? date.formatted(Date.FormatStyle.dateTime.month(.abbreviated).day().locale(LocalizedCopy.locale))
+            : Readout.time(date)
     }
 
     var coverageLabel: String {
@@ -905,7 +907,7 @@ struct ThermalCanvas: View {
     }
 
     private func drawTimeLabels(_ context: inout GraphicsContext, plot: CGRect) {
-        drawChartTimeAxis(&context, plot: plot, domainStart: data.domainStart, domainEnd: data.domainEnd, format: data.xAxisFormat)
+        drawChartTimeAxis(&context, plot: plot, domainStart: data.domainStart, domainEnd: data.domainEnd, label: data.axisLabel)
     }
 
     private func drawEmptyState(_ context: inout GraphicsContext, size: CGSize, plot: CGRect) {
@@ -990,7 +992,8 @@ struct RPMCanvas: View {
 
     private var inspectedSample: TelemetrySample? { hoveredSample ?? pinnedSample }
 
-    private let left: CGFloat = 48
+    // Same margins as the temperature chart, so the two crosshairs line up.
+    private let left: CGFloat = 42
     private let right: CGFloat = 12
     private let top: CGFloat = 10
     private let bottom: CGFloat = 28
@@ -1059,7 +1062,7 @@ struct RPMCanvas: View {
                 anchor: .trailing
             )
         }
-        drawChartTimeAxis(&context, plot: plot, domainStart: data.domainStart, domainEnd: data.domainEnd, format: data.xAxisFormat)
+        drawChartTimeAxis(&context, plot: plot, domainStart: data.domainStart, domainEnd: data.domainEnd, label: data.axisLabel)
 
         let entries = data.samples
         guard !entries.isEmpty else {
@@ -1170,7 +1173,7 @@ private func drawChartTimeAxis(
     plot: CGRect,
     domainStart: Date,
     domainEnd: Date,
-    format: Date.FormatStyle
+    label: (Date) -> String
 ) {
     let span = domainEnd.timeIntervalSince(domainStart)
     let skipInterior = plot.width < 420
@@ -1186,7 +1189,7 @@ private func drawChartTimeAxis(
         }
         let date = domainStart.addingTimeInterval(span * Double(index) / 4)
         context.draw(
-            Text(date.formatted(format)).font(.macFanChartAxis).foregroundStyle(Color.macFanMuted.opacity(0.92)),
+            Text(label(date)).font(.macFanChartAxis).foregroundStyle(Color.macFanMuted.opacity(0.92)),
             at: CGPoint(x: x, y: plot.maxY + 18),
             anchor: index == 0 ? .leading : (index == 4 ? .trailing : .center)
         )

@@ -28,7 +28,7 @@ enum SystemChartMetric: String {
     }
 
     func text(_ value: Double) -> String {
-        self == .network ? Readout.rate(kilobytesPerSecond: value).text : "\(Int(value.rounded()))%"
+        self == .network ? Readout.rate(kilobytesPerSecond: value).text : Readout.percent(value)
     }
 
     func ceiling(for values: [Double]) -> Double {
@@ -105,7 +105,7 @@ struct SystemSessionChart: View {
                 }
                 if let inspectedDate,
                    let value = nearestSystemPoint(to: inspectedDate, in: data.values, tolerance: data.hoverTolerance) {
-                    Text("\(value.timestamp.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(LocalizedCopy.locale))) · \(metric.text(value.value))")
+                    Text("\(Readout.time(value.timestamp)) · \(metric.text(value.value))")
                         .macFanInspectionPill()
                         .foregroundStyle(Color.macFanPrimary)
                         .padding(7)
@@ -191,7 +191,7 @@ private struct SystemSessionLines: View, Equatable {
                 context.fill(.pixelLine(segment), with: .color(metric.color))
             }
 
-            context.draw(Text(data.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(LocalizedCopy.locale))).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX, y: plot.maxY + 16), anchor: .leading)
+            context.draw(Text(Readout.time(data.start)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX, y: plot.maxY + 16), anchor: .leading)
             context.draw(Text(LocalizedCopy.text("Now")).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.maxX, y: plot.maxY + 16), anchor: .trailing)
         }
     }

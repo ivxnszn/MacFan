@@ -141,7 +141,7 @@ struct SystemUsageView: View {
                 SecondarySystemCard(
                     title: LocalizedCopy.text("Battery"),
                     icon: "battery.100",
-                    primary: "\(Int(percent.rounded()))%",
+                    primary: Readout.percent(percent),
                     detail: batteryFlow,
                     color: .macFanMint
                 )
@@ -195,11 +195,11 @@ struct SystemUsageView: View {
                     technicalMetric(LocalizedCopy.text("Upload"), Readout.rate(kilobytesPerSecond: usage.networkSentKBps ?? 0).text)
                     technicalMetric(LocalizedCopy.text("Uptime"), Readout.duration(usage.uptime))
                     technicalMetric(LocalizedCopy.text("Thermal state"), usage.thermalStateTitle)
-                    if let bp = usage.batteryPercent { technicalMetric(LocalizedCopy.text("Battery level"), "\(Int(bp.rounded()))%") }
+                    if let bp = usage.batteryPercent { technicalMetric(LocalizedCopy.text("Battery level"), Readout.percent(bp)) }
                     if let bw = usage.batteryWatts { technicalMetric(LocalizedCopy.text("Battery power"), Readout.watts(bw)) }
                     if let bc = usage.batteryCurrentMA { technicalMetric(LocalizedCopy.text("Current"), "\(Int(bc.rounded())) mA") }
                     if let bv = usage.batteryVoltageMV { technicalMetric(LocalizedCopy.text("Voltage"), "\(Readout.decimal(bv / 1_000, digits: 2)) V") }
-                    if let bh = usage.batteryHealthPercent { technicalMetric(LocalizedCopy.text("Battery health"), "\(Int(bh.rounded()))%") }
+                    if let bh = usage.batteryHealthPercent { technicalMetric(LocalizedCopy.text("Battery health"), Readout.percent(bh)) }
                     if let bc = usage.batteryCycleCount { technicalMetric(LocalizedCopy.text("Battery cycles"), "\(bc)") }
                     if let ba = usage.batteryAdapterWatts { technicalMetric(LocalizedCopy.text("Adapter power"), "\(Int(ba)) W") }
                 }
@@ -464,7 +464,7 @@ struct CPUCoresGrid: View, Equatable {
                             }
                             .frame(height: 24)
                             .clipShape(PixelRect(3))
-                            Text("\(Int(pct))%")
+                            Text(Readout.percent(pct))
                                 .macFanCaption()
                                 .foregroundStyle(pct > 80 ? Color.macFanCoral : Color.macFanPrimary)
                         }

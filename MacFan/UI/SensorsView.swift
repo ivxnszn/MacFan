@@ -447,11 +447,10 @@ private struct SensorTile: View {
                     Color.clear.frame(width: 24, height: 22)
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
-                    Text("\(Int(unit.convert(sensor.celsius).rounded()))")
+                    Text(unit.degrees(sensor.celsius))
                         .macFanNumber(28, weight: .semibold)
                         .foregroundStyle(Color.macFanPrimary)
                         .macFanLiveNumberTransition()
-                    Text("°").macFanNumber(15, weight: .medium).foregroundStyle(Color.macFanSecondary)
                     if let delta = trail.delta, abs(delta) >= 1 {
                         Image(systemName: delta > 0 ? "arrow.up.right" : "arrow.down.right")
                             .font(.system(size: 9, weight: .semibold)) // SF Symbol tuned for the compact tile.

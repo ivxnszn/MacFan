@@ -1,22 +1,19 @@
 import Foundation
 
-/// When a hardware preflight (fans to maximum) may run.
-/// Capability polls never start a preflight: that would spin the fans without
-/// an explicit owner action. Explicit Smart / Max / Manual / Cool Burst may.
+/// When the hardware check (fans to maximum) may run again after the owner
+/// asked for a mode. Reading the capability never comes through here.
 enum PreflightPolicy {
     static let initialBackoff: TimeInterval = 30
     static let maximumBackoff: TimeInterval = 15 * 60
     static let maximumAttempts = 5
 
     static func shouldStart(
-        trigger: Trigger,
         preflightPassed: Bool,
         inProgress: Bool,
         consecutiveFailures: Int,
         lastAttempt: Date?,
         now: Date
     ) -> Bool {
-        guard trigger == .explicitControlRequest else { return false }
         guard !preflightPassed, !inProgress else { return false }
         guard consecutiveFailures < maximumAttempts else { return false }
         guard let lastAttempt else { return true }
@@ -27,11 +24,6 @@ enum PreflightPolicy {
         guard failures > 0 else { return 0 }
         let scaled = initialBackoff * pow(2, Double(failures - 1))
         return min(maximumBackoff, scaled)
-    }
-
-    enum Trigger: Equatable, Sendable {
-        case capabilityPoll
-        case explicitControlRequest
     }
 }
 
@@ -130,22 +122,6 @@ enum SensorKeySelection {
             }
             .prefix(dynamicLimit)
             .map { $0 }
-    }
-}
-
-/// Long-range history stitches rolled-up buckets with the still-raw 24 h
-/// window. The junction bucket must come from exactly one side.
-enum HistoryQueryBounds {
-    static func rawWindowStart(now: Date, rawRetention: TimeInterval) -> Date {
-        now.addingTimeInterval(-rawRetention)
-    }
-
-    static func tierIncludes(bucket: Date, rawWindowStart: Date) -> Bool {
-        bucket < rawWindowStart
-    }
-
-    static func rawIncludes(timestamp: Date, rangeStart: Date, rawWindowStart: Date) -> Bool {
-        timestamp >= max(rangeStart, rawWindowStart)
     }
 }
 

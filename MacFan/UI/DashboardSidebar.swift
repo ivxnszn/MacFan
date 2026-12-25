@@ -513,7 +513,7 @@ struct DashboardSidebar: View {
                     .foregroundStyle(Color.macFanMuted)
                 Spacer()
                 ForEach([0.5, 0.75, 1.0], id: \.self) { fraction in
-                    ManualPresetButton(title: fraction == 1 ? "Max" : "\(Int(fraction * 100))%") {
+                    ManualPresetButton(title: fraction == 1 ? "Max" : Readout.percent(fraction * 100)) {
                         setExpertTarget(fan: fan, fraction: fraction)
                     }
                 }

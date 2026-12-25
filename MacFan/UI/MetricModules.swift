@@ -54,7 +54,8 @@ enum SensorModule: String {
             return LocalizedCopy.format("%@ of %@", Readout.bytes(usage.memoryUsedBytes).text, Readout.bytes(usage.memoryTotalBytes).text)
         case .network:
             guard let down = usage.networkReceivedKBps, let up = usage.networkSentKBps else { return LocalizedCopy.text("measuring…") }
-            return "↓ \(Readout.rate(kilobytesPerSecond: down).text) · ↑ \(Readout.rate(kilobytesPerSecond: up).text)"
+            // Each arrow stays with its value: a narrow card breaks between them.
+            return "↓\u{00A0}\(Readout.rate(kilobytesPerSecond: down).text) ↑\u{00A0}\(Readout.rate(kilobytesPerSecond: up).text)"
         case .disk:
             guard usage.diskTotalBytes > 0 else { return LocalizedCopy.text("capacity unavailable") }
             return LocalizedCopy.format("%@ of %@", Readout.storage(usage.diskUsedBytes).text, Readout.storage(usage.diskTotalBytes).text)

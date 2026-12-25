@@ -2,8 +2,6 @@ import Foundation
 
 enum MacFanHelperConstants {
     static let machServiceName = "local.macfan.helper"
-    static let helperPath = "/Library/PrivilegedHelperTools/local.macfan.helper"
-    static let launchDaemonPath = "/Library/LaunchDaemons/local.macfan.helper.plist"
     static let configurationPath = "/Library/Application Support/MacFan/helper-config.plist"
     static let appBundleIdentifier = "local.macfan"
     static let protocolVersion = 1

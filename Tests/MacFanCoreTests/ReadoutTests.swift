@@ -47,6 +47,18 @@ final class ReadoutTests: XCTestCase {
         XCTAssertEqual(Readout.duration(.infinity), "0 s")
     }
 
+    /// Every clock in the app goes through this one function, so an axis and the
+    /// sentence next to it cannot disagree about "4:30" and "04:30".
+    func testClockKeepsTwoDigitHoursInFrench() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: 9, hour: 4, minute: 30)))
+        XCTAssertEqual(Readout.time(date, locale: french), "04:30")
+        XCTAssertTrue(Readout.time(date, locale: english).hasPrefix("4:30"))
+        XCTAssertTrue(Readout.time(date, showsDay: true, locale: french).hasSuffix("04:30"))
+        XCTAssertTrue(Readout.time(date, showsDay: true, locale: french).contains("9"))
+    }
+
     func testRateAxisEndsOnARoundNumberAboveThePeak() {
         XCTAssertEqual(ChartScale.rateCeiling(peakKilobytesPerSecond: 0), 10)
         XCTAssertEqual(ChartScale.rateCeiling(peakKilobytesPerSecond: 278), 500)

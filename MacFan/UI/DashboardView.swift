@@ -692,7 +692,7 @@ private struct DashboardInspector: View {
         if let sample {
             let temperature = sample.displayMaximumTemperatureCelsius
             VStack(alignment: .leading, spacing: 12) {
-                InspectorSectionTitle(LocalizedCopy.text("Observed evidence"), detail: sample.timestamp.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(LocalizedCopy.locale)))
+                InspectorSectionTitle(LocalizedCopy.text("Observed evidence"), detail: Readout.time(sample.timestamp, showsDay: true))
                 InspectorEvidenceRow(label: LocalizedCopy.text("CPU peak"), value: temperature.map(temperatureUnit.degreesWithUnit) ?? LocalizedCopy.text("Unavailable"), tint: temperature.map { ThermalPalette.band(for: $0).color } ?? .macFanMuted)
                 InspectorEvidenceRow(label: LocalizedCopy.text("Average fan speed"), value: sample.averageActualRPM.map { Readout.rpm($0) } ?? LocalizedCopy.text("Unavailable"), tint: .macFanVioletLight)
                 InspectorEvidenceRow(label: LocalizedCopy.text("Cooling mode"), value: sample.mode.uiTitle, tint: sample.mode.uiAccent)
@@ -895,10 +895,11 @@ private struct InspectorEvidenceRow: View {
             Text(label).macFanCallout().foregroundStyle(Color.macFanSecondary)
             Spacer(minLength: 10)
             Text(value)
-                .macFanNumber(13, weight: .medium)
-                .lineLimit(2)
+                .font(.macFanNumeric(size: 13, weight: .medium))
+                .monospacedDigit()
                 .foregroundStyle(tint)
                 .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
                 .macFanLiveNumberTransition()
         }
         .animation(.easeOut(duration: 0.18), value: value)
@@ -1176,7 +1177,7 @@ private struct BatteryWorkspace: View, Equatable {
             HStack {
                 BatteryTechnicalMetric(title: LocalizedCopy.text("Capacity health"), value: healthText)
                 BatteryTechnicalMetric(title: LocalizedCopy.text("Cycle count"), value: battery.cycleCount.map(String.init) ?? LocalizedCopy.text("Not reported"))
-                BatteryTechnicalMetric(title: LocalizedCopy.text("Charge level"), value: "\(displayPercent)%")
+                BatteryTechnicalMetric(title: LocalizedCopy.text("Charge level"), value: Readout.percent(Double(displayPercent)))
                 BatteryTechnicalMetric(title: LocalizedCopy.text("Source"), value: battery.healthPercent == nil ? LocalizedCopy.text("Not reported") : LocalizedCopy.text("Capacity vs design"))
             }
             Text(LocalizedCopy.text("MacFan never substitutes charge level for battery health. If macOS does not expose capacity data, health remains unreported."))
@@ -1236,7 +1237,7 @@ private struct BatteryWorkspace: View, Equatable {
         case .unknown: LocalizedCopy.text("Direction unavailable")
         }
     }
-    private var healthText: String { battery.healthPercent.map { "\(Int($0.rounded()))%" } ?? "—" }
+    private var healthText: String { battery.healthPercent.map { Readout.percent($0) } ?? "—" }
     private var healthDetail: String { battery.healthPercent == nil ? LocalizedCopy.text("Not reported") : LocalizedCopy.text("Compared with new") }
     private var healthTint: Color {
         guard let health = battery.healthPercent else { return .macFanMuted }
@@ -1272,13 +1273,13 @@ private struct BatteryWorkspace: View, Equatable {
     }
     private var sessionChange: String {
         guard let first = history.first?.percent, let last = history.last?.percent else { return "—" }
-        return "\(Readout.signed(last - first))%"
+        return Readout.percent(text: Readout.signed(last - first))
     }
     private var sessionRate: String {
         guard let first = history.first, let last = history.last else { return LocalizedCopy.text("Stabilizing") }
         let elapsed = last.timestamp.timeIntervalSince(first.timestamp)
         guard elapsed >= 600 else { return LocalizedCopy.text("Stabilizing") }
-        return "\(Readout.signed((last.percent - first.percent) / elapsed * 3_600))%/h"
+        return Readout.percent(text: Readout.signed((last.percent - first.percent) / elapsed * 3_600)) + "/h"
     }
     private var sessionMinimumTemperature: String { history.compactMap(\.temperatureCelsius).min().map { temperatureUnit.degreesWithUnit($0) } ?? "—" }
     private var sessionMaximumTemperature: String { history.compactMap(\.temperatureCelsius).max().map { temperatureUnit.degreesWithUnit($0) } ?? "—" }
@@ -1332,8 +1333,8 @@ private struct BatterySessionChart: View {
 
     private var minimumPercent: Double { points.map(\.percent).min() ?? 0 }
     private var maximumPercent: Double { points.map(\.percent).max() ?? 0 }
-    private var startLabel: String { points.first?.timestamp.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(LocalizedCopy.locale)) ?? "—" }
-    private var endLabel: String { points.last?.timestamp.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(LocalizedCopy.locale)) ?? "—" }
+    private var startLabel: String { points.first.map { Readout.time($0.timestamp) } ?? "—" }
+    private var endLabel: String { points.last.map { Readout.time($0.timestamp) } ?? "—" }
     private var accessibilitySummary: String {
         guard let first = points.first, let last = points.last else { return LocalizedCopy.text("Collecting samples") }
         let change = last.percent - first.percent
@@ -1393,7 +1394,7 @@ private struct BatterySessionChart: View {
             HStack {
                 Text(LocalizedCopy.text("Charge level"))
                 Spacer()
-                Text("\(Int(minimumPercent.rounded(.down)))–\(Int(maximumPercent.rounded(.up)))%")
+                Text(Readout.percent(text: "\(Int(minimumPercent.rounded(.down)))–\(Int(maximumPercent.rounded(.up)))"))
             }
             .macFanChartTick()
             .foregroundStyle(Color.macFanMuted)

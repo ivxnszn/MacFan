@@ -25,6 +25,15 @@ enum Readout {
         "\(decimal(value, digits: digits, locale: locale))\u{00A0}W"
     }
 
+    /// "78%" in English, "78 %" in French, where the sign keeps its space.
+    static func percent(_ value: Double) -> String {
+        percent(text: "\(Int(value.rounded()))")
+    }
+
+    static func percent(text: String) -> String {
+        LocalizedCopy.format("%@%%", text)
+    }
+
     static func rpm(_ value: Double) -> String {
         LocalizedCopy.format("%d RPM", Int(value.rounded()))
     }
@@ -66,10 +75,10 @@ enum Readout {
         return "\(rest) s"
     }
 
-    static func time(_ date: Date, showsDay: Bool = false) -> String {
-        date.formatted(
-            Date.FormatStyle(date: showsDay ? .abbreviated : .omitted, time: .shortened).locale(LocalizedCopy.locale)
-        )
+    /// The one clock format of the app: "4:30 AM" in English, "04:30" in French.
+    static func time(_ date: Date, showsDay: Bool = false, locale: Locale = LocalizedCopy.locale) -> String {
+        let clock = Date.FormatStyle.dateTime.hour().minute()
+        return date.formatted((showsDay ? clock.month(.abbreviated).day() : clock).locale(locale))
     }
 }
 
