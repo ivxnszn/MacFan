@@ -100,24 +100,17 @@ final class MacFanUITests: XCTestCase {
         XCTAssertTrue(app.textFields["sensors-search"].waitForExistence(timeout: 4))
         capture(app, "MacFan sensors")
         XCTAssertTrue(app.staticTexts["Session activity"].waitForExistence(timeout: 5))
-        let exportProfile = app.buttons["coder-export-profile"]
-        if !exportProfile.waitForExistence(timeout: 1) {
-            app.scrollViews.firstMatch.swipeUp()
-        }
-        XCTAssertTrue(exportProfile.waitForExistence(timeout: 4))
-
+        let page = app.scrollViews["dashboard-page"]
         let powerMetric = app.buttons["battery-metric-power"]
-        let emptyBattery = app.staticTexts["No battery data yet"]
-        if powerMetric.waitForExistence(timeout: 5) {
-            powerMetric.tap()
-            XCTAssertTrue(app.staticTexts["Power flow"].waitForExistence(timeout: 2))
-            XCTAssertTrue(app.buttons["Done"].isHittable)
-            app.buttons["Done"].tap()
-            XCTAssertFalse(app.staticTexts["Power flow"].exists)
-        } else {
-            XCTAssertTrue(emptyBattery.waitForExistence(timeout: 2),
-                          "A Mac without battery telemetry must show the empty battery state")
-        }
+        reveal(powerMetric, in: page)
+        powerMetric.click()
+        XCTAssertTrue(app.staticTexts["Power flow"].waitForExistence(timeout: 2))
+        let done = app.buttons["Done"]
+        reveal(done, in: page)
+        done.click()
+        XCTAssertTrue(app.staticTexts["Power flow"].waitForNonExistence(timeout: 2))
+
+        reveal(app.buttons["coder-export-profile"], in: page)
 
         capture(app, "MacFan Battery and tab navigation")
         app.terminate()
@@ -130,8 +123,7 @@ final class MacFanUITests: XCTestCase {
         app.activate()
         for module in ["processor", "memory", "network", "disk"] {
             let card = app.buttons["module-\(module)"]
-            XCTAssertTrue(card.waitForExistence(timeout: 5), module)
-            for _ in 0..<8 where !card.isHittable { page.scroll(byDeltaX: 0, deltaY: -120) }
+            reveal(card, in: page)
             card.click()
             let back = app.buttons["live-module-back"]
             XCTAssertTrue(back.waitForExistence(timeout: 3), module)
@@ -142,6 +134,13 @@ final class MacFanUITests: XCTestCase {
             XCTAssertTrue(card.waitForExistence(timeout: 3), "\(module): Escape should return to the cards")
         }
         app.terminate()
+    }
+
+    /// Scrolls down until the element can be clicked, as a person would.
+    private func reveal(_ element: XCUIElement, in page: XCUIElement, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "\(element) is missing", line: line)
+        for _ in 0..<30 where !element.isHittable { page.scroll(byDeltaX: 0, deltaY: -120) }
+        XCTAssertTrue(element.isHittable, "\(element) cannot be reached by scrolling", line: line)
     }
 
     // MARK: - Every state, for review

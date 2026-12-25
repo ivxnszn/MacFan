@@ -180,7 +180,7 @@ struct PopoverView: View {
                     .foregroundStyle(theme.soft)
             }
             ForEach(thermal.snapshot.fans) { fan in
-                let speed = fan.actualRPM < 1 ? LocalizedCopy.text("Stopped") : LocalizedCopy.format("%d RPM", Int(fan.actualRPM.rounded()))
+                let speed = fan.actualRPM < 1 ? LocalizedCopy.text("Stopped") : Readout.rpm(fan.actualRPM)
                 HStack(spacing: 8) {
                     Text(fan.name)
                         .foregroundStyle(theme.bright)

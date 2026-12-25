@@ -1,17 +1,13 @@
 import SwiftUI
 
-/// One live metric in depth: its value, how it moved since the page opened, and
-/// what to look at next to it.
+/// One live metric in depth: its value, and how it moved since the dashboard
+/// opened.
 struct LiveModuleDetailPage: View {
     let module: SensorModule
-    /// The reading the dashboard already holds, shown until this page has its own.
-    let initialUsage: SystemUsage?
-    let isActive: Bool
+    @ObservedObject var live: SystemUsageViewModel
     let onClose: () -> Void
 
-    @StateObject private var live = SystemUsageViewModel()
-
-    private var usage: SystemUsage? { live.usage ?? initialUsage }
+    private var usage: SystemUsage? { live.usage }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
@@ -33,10 +29,6 @@ struct LiveModuleDetailPage: View {
         .overlay { PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("live-module-detail")
-        .task(id: isActive) {
-            guard isActive else { return }
-            await live.run()
-        }
     }
 
     private var header: some View {
@@ -96,7 +88,7 @@ struct LiveModuleDetailPage: View {
                 figure(LocalizedCopy.text("AVG"), average.map(metric.text))
                 figure(LocalizedCopy.text("MAX"), values.max().map(metric.text))
             }
-            Text(LocalizedCopy.text("Measured since you opened this page."))
+            Text(LocalizedCopy.text("Measured since the dashboard opened."))
                 .macFanCallout()
                 .foregroundStyle(Color.macFanMuted)
         }

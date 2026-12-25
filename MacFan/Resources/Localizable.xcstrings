@@ -321,18 +321,18 @@
         }
       }
     },
-    "%@ · timestamped while System is visible": {
+    "%@ · since the dashboard opened": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · timestamped while System is visible"
+            "value": "%@ · since the dashboard opened"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · horodaté tant que Système est visible"
+            "value": "%@ · depuis l’ouverture du tableau de bord"
           }
         }
       }
@@ -893,22 +893,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "0 watt"
-          }
-        }
-      }
-    },
-    "0.0 W": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "0.0 W"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "0,0 W"
           }
         }
       }
@@ -4545,6 +4529,22 @@
         }
       }
     },
+    "Hardware profile saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware profile saved"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil matériel enregistré"
+          }
+        }
+      }
+    },
     "Hardware specifications for this Mac": {
       "localizations": {
         "en": {
@@ -5281,6 +5281,22 @@
         }
       }
     },
+    "Live": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En direct"
+          }
+        }
+      }
+    },
     "Live Apple SMC · %d sensors · %d fans": {
       "localizations": {
         "en": {
@@ -5313,18 +5329,18 @@
         }
       }
     },
-    "Live host counters from macOS. Sampling stops when this tab closes; nothing leaves this Mac.": {
+    "Live host counters from macOS. Sampling stops when the dashboard closes; nothing leaves this Mac.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Live host counters from macOS. Sampling stops when this tab closes; nothing leaves this Mac."
+            "value": "Live host counters from macOS. Sampling stops when the dashboard closes; nothing leaves this Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compteurs locaux de macOS. L’échantillonnage s’arrête à la fermeture de cet onglet ; rien ne quitte ce Mac."
+            "value": "Compteurs en direct de macOS. La mesure s’arrête à la fermeture du tableau de bord ; rien ne quitte ce Mac."
           }
         }
       }
@@ -5373,22 +5389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Capteurs en direct"
-          }
-        }
-      }
-    },
-    "Live · 5 sec": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live · 5 sec"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Direct · 5 s"
           }
         }
       }
@@ -6257,34 +6257,34 @@
         }
       }
     },
-    "Measured locally from macOS. Battery sampling and charging motion stop when this page closes.": {
+    "Measured locally from macOS. Battery sampling stops when the dashboard closes.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Measured locally from macOS. Battery sampling and charging motion stop when this page closes."
+            "value": "Measured locally from macOS. Battery sampling stops when the dashboard closes."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mesuré localement depuis macOS. L’échantillonnage batterie s’arrête à la fermeture de cette page."
+            "value": "Mesuré localement par macOS. La mesure de la batterie s’arrête à la fermeture du tableau de bord."
           }
         }
       }
     },
-    "Measured since you opened this page.": {
+    "Measured since the dashboard opened.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Measured since you opened this page."
+            "value": "Measured since the dashboard opened."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mesuré depuis l’ouverture de cette page."
+            "value": "Mesuré depuis l’ouverture du tableau de bord."
           }
         }
       }
@@ -7708,7 +7708,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "TR/MIN"
+            "value": "tr/min"
           }
         }
       }

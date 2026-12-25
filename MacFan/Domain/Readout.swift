@@ -24,6 +24,10 @@ enum Readout {
         "\(decimal(value, digits: digits, locale: locale)) W"
     }
 
+    static func rpm(_ value: Double) -> String {
+        LocalizedCopy.format("%d RPM", Int(value.rounded()))
+    }
+
     static func rate(kilobytesPerSecond value: Double, locale: Locale = LocalizedCopy.locale) -> Quantity {
         guard value >= 1_024 else {
             return Quantity(value: decimal(max(0, value), digits: 0, locale: locale), unit: LocalizedCopy.text("KB/s"))

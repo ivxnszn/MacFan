@@ -344,7 +344,7 @@ struct DashboardSidebar: View {
         let canAttempt = control.capability.canAttemptControl
         let healthTint: Color = ready ? .macFanMint : .macFanAmberLight
         let avgRPM = thermal.snapshot.averageActualRPM
-        let fanActivity = avgRPM.map { $0 < 1 ? LocalizedCopy.text("idle") : "\(Int($0.rounded())) RPM" } ?? LocalizedCopy.text("waiting")
+        let fanActivity = avgRPM.map { $0 < 1 ? LocalizedCopy.text("idle") : Readout.rpm($0) } ?? LocalizedCopy.text("waiting")
 
         return HStack(spacing: 7) {
             Image(systemName: ready ? "checkmark.shield.fill" : (canAttempt ? "shield" : "lock.slash"))
@@ -678,7 +678,7 @@ struct DashboardSidebar: View {
             HStack {
                 Text(fan.name).macFanLabel(tracking: 0.8).foregroundStyle(Color.macFanPrimary)
                 Spacer()
-                Text("\(Int((control.expertRPM[fan.id] ?? fan.actualRPM).rounded())) RPM")
+                Text(Readout.rpm(control.expertRPM[fan.id] ?? fan.actualRPM))
                     .macFanNumber(11, weight: .bold)
                     .foregroundStyle(Color.macFanAmberLight)
             }
@@ -743,7 +743,7 @@ struct DashboardSidebar: View {
                                     )
                                     .tint(.macFanAmber)
                                     .accessibilityLabel(LocalizedCopy.text("Curve fan speed"))
-                                    .accessibilityValue(LocalizedCopy.format("%d RPM", Int(point.rpm.rounded())))
+                                    .accessibilityValue(Readout.rpm(point.rpm))
                                 }
                             }
                         }

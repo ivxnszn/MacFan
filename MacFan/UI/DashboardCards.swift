@@ -601,67 +601,62 @@ private func recordedHistoryDurations<Key: Hashable>(
 struct OverviewContextStrip: View, Equatable {
     let snapshot: ThermalSnapshot
     let usage: SystemUsage?
-    let rangeTitle: String
 
     private var specs: MacSpecs { fetchMacSpecs() }
 
     var body: some View {
         HStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    Image(systemName: "laptopcomputer")
-                        .macFanCallout()
-                        .foregroundStyle(Color.macFanVioletLight)
-                    Text(specs.name)
-                        .macFanSubhead()
-                        .foregroundStyle(Color.macFanPrimary)
-                        .lineLimit(1)
+            HStack(spacing: 8) {
+                Image(systemName: "laptopcomputer")
+                    .macFanCallout()
+                    .foregroundStyle(Color.macFanVioletLight)
+                Text(specs.name)
+                    .macFanSubhead()
+                    .foregroundStyle(Color.macFanPrimary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.macFanSurface, in: PixelRect(4))
+
+            HStack(spacing: 10) {
+                let cLabel: String = (specs.cpuPCores > 0 && specs.cpuECores > 0)
+                    ? "\(specs.cpuPCores)P+\(specs.cpuECores)E"
+                    : "\(specs.physicalCores)P/\(specs.logicalCores)L"
+                Statlet(value: cLabel, label: LocalizedCopy.text("cores"), icon: "cpu")
+                Statlet(value: "\(specs.memoryGB) \(LocalizedCopy.text("GB"))", label: LocalizedCopy.text("RAM"), icon: "memorychip")
+                if let gc = specs.gpuCores, gc > 0 {
+                    Statlet(value: "\(gc)c", label: LocalizedCopy.text("GPU"), icon: "rectangle.3.group")
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Color.macFanSurface, in: PixelRect(4))
-
-                // GHz formatting fixed; max freq omitted when unavailable (Apple silicon).
-                HStack(spacing: 10) {
-                    let cLabel: String = (specs.cpuPCores > 0 && specs.cpuECores > 0)
-                        ? "\(specs.cpuPCores)P+\(specs.cpuECores)E"
-                        : "\(specs.physicalCores)P/\(specs.logicalCores)L"
-                    Statlet(value: cLabel, label: LocalizedCopy.text("cores"), icon: "cpu")
-                    Statlet(value: "\(specs.memoryGB) \(LocalizedCopy.text("GB"))", label: LocalizedCopy.text("RAM"), icon: "memorychip")
-                    if let gc = specs.gpuCores, gc > 0 {
-                        Statlet(value: "\(gc)c", label: LocalizedCopy.text("GPU"), icon: "rectangle.3.group")
-                    }
-                    if let mhz = specs.maxCPUMHz, mhz > 500 {
-                        let ghz = Double(mhz) / 1000.0
-                        let f = Readout.decimal(ghz)
-                        Statlet(value: "\(f) GHz", label: LocalizedCopy.text("max"), icon: "gauge")
-                    }
+                if let mhz = specs.maxCPUMHz, mhz > 500 {
+                    Statlet(value: "\(Readout.decimal(Double(mhz) / 1_000)) GHz", label: LocalizedCopy.text("max"), icon: "gauge")
                 }
+            }
 
-                Spacer(minLength: 8)
+            Spacer(minLength: 8)
 
-                // Health + discovery (right, calm)
-                HStack(spacing: 8) {
-                    let pColor: Color = {
-                        switch ThermalStatusCopy.healthDot(thermalStateRaw: usage?.thermalStateRaw) {
-                        case .unknown: return Color.macFanMuted
-                        case .nominal: return Color.macFanMint
-                        case .fair: return Color.macFanAmberLight
-                        case .serious: return Color.macFanCoral
-                        }
-                    }()
-                    pColor.frame(width: 6, height: 6)
-                    Text(LocalizedCopy.format("%d sensors · %d fans", snapshot.sensors.count, snapshot.fans.count))
+            HStack(spacing: 8) {
+                let pColor: Color = {
+                    switch ThermalStatusCopy.healthDot(thermalStateRaw: usage?.thermalStateRaw) {
+                    case .unknown: return Color.macFanMuted
+                    case .nominal: return Color.macFanMint
+                    case .fair: return Color.macFanAmberLight
+                    case .serious: return Color.macFanCoral
+                    }
+                }()
+                pColor.frame(width: 6, height: 6)
+                Text(LocalizedCopy.format("%d sensors · %d fans", snapshot.sensors.count, snapshot.fans.count))
+                    .macFanChartTick()
+                    .foregroundStyle(Color.macFanSecondary)
+                if let u = usage, u.uptime > 3600 {
+                    Text(SystemUsageView.uptimeText(u.uptime))
                         .macFanChartTick()
-                        .foregroundStyle(Color.macFanSecondary)
-                    if let u = usage, u.uptime > 3600 {
-                        Text(SystemUsageView.uptimeText(u.uptime))
-                            .macFanChartTick()
-                            .foregroundStyle(Color.macFanMuted)
-                    }
+                        .foregroundStyle(Color.macFanMuted)
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.white.opacity(0.025), in: PixelRect(4))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.white.opacity(0.025), in: PixelRect(4))
         }
         .padding(.horizontal, 2)
     }
@@ -671,11 +666,9 @@ struct OverviewContextStrip: View, Equatable {
         lhs.snapshot.sensors.count == rhs.snapshot.sensors.count &&
         lhs.snapshot.fans.count == rhs.snapshot.fans.count &&
         lhs.usage?.thermalStateRaw == rhs.usage?.thermalStateRaw &&
-        lhs.rangeTitle == rhs.rangeTitle
+        lhs.usage.map { SystemUsageView.uptimeText($0.uptime) } == rhs.usage.map { SystemUsageView.uptimeText($0.uptime) }
     }
 }
-
-
 
 private struct Statlet: View {
     let value: String

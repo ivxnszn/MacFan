@@ -103,6 +103,9 @@ jobs:
           for test in json.load(open("build/attachments/manifest.json")):
               for item in test["attachments"]:
                   name = re.sub(r"_\d+_[0-9A-F-]{36}", "", item["suggestedHumanReadableName"])
+                  if not name.endswith(".png"):
+                      continue
+                  name = re.sub(r"[^\w .+-]", "-", name)
                   shutil.copy("build/attachments/" + item["exportedFileName"], "build/screenshots/" + name)
           PY
           ls build/screenshots

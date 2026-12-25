@@ -283,7 +283,7 @@ struct DashboardHistoryCharts: View, Equatable {
     }
 
     private var rpmSummary: String {
-        let peak = history.compactMap(\.averageActualRPM).max().map { "\(Int($0.rounded())) RPM" } ?? LocalizedCopy.text("unavailable")
+        let peak = history.compactMap(\.averageActualRPM).max().map { Readout.rpm($0) } ?? LocalizedCopy.text("unavailable")
         return LocalizedCopy.format("%d fan samples. Peak actual fan speed %@.", history.count, peak)
     }
 
@@ -804,7 +804,7 @@ struct ThermalCanvas: View {
            high - low >= 0.5 {
             valueString += LocalizedCopy.format("  ·  %@–%@ range", temperatureUnit.degrees(low), temperatureUnit.degrees(high))
         }
-        if let rpm = sample.averageActualRPM { valueString += "  ·  \(Int(rpm.rounded())) RPM" }
+        if let rpm = sample.averageActualRPM { valueString += "  ·  \(Readout.rpm(rpm))" }
         let valueText = context.resolve(
             Text(valueString)
                 .font(.system(size: 13, weight: .semibold))
@@ -1119,7 +1119,7 @@ struct RPMCanvas: View {
         // Compact value tag beside the dot — the RPM chart's half of the
         // synchronized crosshair, flipping sides near the trailing edge.
         let tag = context.resolve(
-            Text("\(Int(rpm.rounded())) RPM")
+            Text(Readout.rpm(rpm))
                 .font(.macFanChartValue)
                 .monospacedDigit()
                 .foregroundStyle(Color.macFanVioletLight)

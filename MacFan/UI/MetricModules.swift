@@ -62,15 +62,12 @@ enum SensorModule: String {
     }
 }
 
-/// The live metrics of the Now page. Owns its sampler, so nothing polls while
-/// the page is hidden.
+/// The live metrics of the Now page.
 struct OverviewModules: View {
-    @State private var usage: SystemUsage?
-    /// Recent (received, sent) rates for the network mirror bars.
-    @State private var networkTrail: [(down: Double, up: Double)] = []
-    private let sampler = SystemUsageScheduler.shared
-    let isActive: Bool
+    @ObservedObject var live: SystemUsageViewModel
     let onSelectModule: (SensorModule) -> Void
+
+    private var usage: SystemUsage? { live.usage }
 
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: 210, maximum: 340), spacing: 12)]
@@ -97,21 +94,6 @@ struct OverviewModules: View {
                 memoryModule
                 networkModule
                 diskModule
-            }
-        }
-        .task(id: isActive) {
-            guard isActive else { return }
-            usage = await sampler.primedSample()
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2))
-                guard !Task.isCancelled else { return }
-                let next = await sampler.sample()
-                guard next != usage else { continue }
-                usage = next
-                if let down = next.networkReceivedKBps, let up = next.networkSentKBps {
-                    networkTrail.append((down, up))
-                    if networkTrail.count > 12 { networkTrail.removeFirst(networkTrail.count - 12) }
-                }
             }
         }
     }
@@ -161,7 +143,12 @@ struct OverviewModules: View {
     }
 
     private var networkModule: some View {
-        card(.network, badge: LocalizedCopy.text("All interfaces")) { MirrorBars(pairs: networkTrail) }
+        card(.network, badge: LocalizedCopy.text("All interfaces")) {
+            MirrorBars(pairs: live.history.suffix(12).compactMap { point -> (down: Double, up: Double)? in
+                guard let down = point.networkDown, let up = point.networkUp else { return nil }
+                return (down, up)
+            })
+        }
     }
 
     private var diskModule: some View {
