@@ -81,6 +81,7 @@ if [[ "$INSTALL_HELPER" -eq 1 ]]; then
   fi
   /usr/bin/codesign --verify --strict --verbose=2 "$HELPER"
   /usr/bin/file "$HELPER" | /usr/bin/grep -q 'arm64'
+  zsh "$ROOT/Scripts/check-signing.sh" "$APP" "$HELPER"
 fi
 
 INSTALL_REQUIRES_ROOT=0
@@ -169,9 +170,15 @@ if [[ "$INSTALL_HELPER" -eq 1 ]]; then
   CONFIG_TMP="$(/usr/bin/mktemp -t macfan-helper-config)"
   trap '/bin/rm -f "$CONFIG_TMP"' EXIT
   APP_DIGEST="$(/usr/bin/shasum -a 256 "$INSTALL_DIR/MacFan.app/Contents/MacOS/MacFan" | /usr/bin/awk '{print $1}')"
+  APP_CDHASH="$(/usr/bin/codesign -dvvv "$INSTALL_DIR/MacFan.app" 2>&1 | /usr/bin/awk -F= '/^CDHash=/{print $2}')"
+  if [[ ! "$APP_CDHASH" =~ '^[0-9a-f]{40}$' ]]; then
+    print -u2 "The installed app has no readable code signature. The helper was not installed."
+    exit 1
+  fi
   /usr/bin/plutil -create xml1 "$CONFIG_TMP"
   /usr/bin/plutil -insert AllowedUID -integer "$UID" "$CONFIG_TMP"
   /usr/bin/plutil -insert ExecutableSHA256 -string "$APP_DIGEST" "$CONFIG_TMP"
+  /usr/bin/plutil -insert AppCDHash -string "$APP_CDHASH" "$CONFIG_TMP"
   /usr/bin/plutil -insert AppExecutablePath -string "$INSTALL_DIR/MacFan.app/Contents/MacOS/MacFan" "$CONFIG_TMP"
   /usr/bin/plutil -insert ProtocolVersion -integer 1 "$CONFIG_TMP"
 

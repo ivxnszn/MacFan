@@ -128,9 +128,9 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
         }
         connection.exportedInterface = interface
         connection.exportedObject = session
-        if #available(macOS 13.0, *) {
-            connection.setCodeSigningRequirement("identifier \"local.macfan\"")
-        }
+        // `validate` looks the caller up by process identifier, which can be
+        // recycled. This requirement is checked on every message instead.
+        connection.setCodeSigningRequirement(authenticator.clientRequirement)
         connection.invalidationHandler = { [weak self] in self?.sessionEnded(sessionID) }
         connection.interruptionHandler = { [weak self] in self?.sessionEnded(sessionID) }
         controlQueue.sync { connections[sessionID] = connection }

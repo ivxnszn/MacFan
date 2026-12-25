@@ -22,7 +22,8 @@ let package = Package(
             ],
             sources: [
                 "Domain",
-                "Shared/FanControlSafety.swift"
+                "Shared/FanControlSafety.swift",
+                "Shared/HelperClientRequirement.swift"
             ]
         ),
         .testTarget(

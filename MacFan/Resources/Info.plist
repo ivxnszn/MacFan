@@ -23,6 +23,8 @@
 	<string>0.1.2</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>MacFanSourceRoot</key>
+	<string>$(SRCROOT)</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>ATSApplicationFontsPath</key>
