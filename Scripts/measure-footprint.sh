@@ -1,12 +1,13 @@
 #!/bin/zsh
 # Measures what MacFan costs: processor time and memory, first with only the
-# menu-bar item, then with the popover open and the island moving.
+# menu-bar item, then with the popover open, then with the dashboard open.
 #
 #   zsh Scripts/measure-footprint.sh [path/to/MacFan.app] [seconds]
 #
-# Quit MacFan first. The second pass uses sample readings, so it measures the
-# drawing alone. MAX_REST and MAX_OPEN turn the report into a check: the script
-# fails when an average share of one core goes above them, in percent.
+# Quit MacFan first. The open windows use sample readings, so those passes
+# measure the drawing alone. MAX_REST, MAX_OPEN and MAX_DASHBOARD turn the
+# report into a check: the script fails when an average share of one core goes
+# above them, in percent.
 set -euo pipefail
 
 app=${1:-/Applications/MacFan.app}
@@ -46,3 +47,5 @@ measure() {
 measure "Menu bar only" "${MAX_REST:-}"
 measure "Popover open, island moving" "${MAX_OPEN:-}" \
   MACFAN_UI_TEST_MODE=1 MACFAN_UI_TEST_POPOVER=1 MACFAN_UI_TEST_MOTION=1 MACFAN_UI_TEST_SCENARIO=build
+measure "Dashboard open, island moving" "${MAX_DASHBOARD:-}" \
+  MACFAN_UI_TEST_MODE=1 MACFAN_UI_TEST_MOTION=1 MACFAN_UI_TEST_SCENARIO=build
