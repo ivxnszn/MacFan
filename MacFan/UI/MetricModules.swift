@@ -65,7 +65,7 @@ enum SensorModule: String {
 
 /// The live metrics of the Now page.
 struct OverviewModules: View {
-    @ObservedObject var live: SystemUsageViewModel
+    let live: SystemUsageViewModel
     let onSelectModule: (SensorModule) -> Void
 
     private var usage: SystemUsage? { live.usage }

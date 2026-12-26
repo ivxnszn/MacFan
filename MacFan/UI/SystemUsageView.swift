@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SystemUsageView: View {
-    @ObservedObject private var viewModel: SystemUsageViewModel
+    private let viewModel: SystemUsageViewModel
     @State private var chartMetric: SystemChartMetric = .cpu
     @State private var showsTechnicalDetails = false
 
@@ -72,7 +72,7 @@ struct SystemUsageView: View {
                 detail: usage.map { LocalizedCopy.format("%d cores · load %.2f", $0.perCorePercent.count, $0.loadAverage) } ?? LocalizedCopy.text("Sampling…"),
                 fraction: (usage?.cpuTotalPercent ?? 0) / 100,
                 color: .macFanBlue,
-                sparkValues: viewModel.cpuSpark,
+                sparkValues: viewModel.history.map(\.cpu),
                 isSelected: chartMetric == .cpu,
                 action: { selectMetric(.cpu) }
             )
@@ -84,7 +84,7 @@ struct SystemUsageView: View {
                 detail: usage.map { LocalizedCopy.format("%@ of %@", Readout.bytes($0.memoryUsedBytes).text, Readout.bytes($0.memoryTotalBytes).text) } ?? LocalizedCopy.text("Sampling…"),
                 fraction: (usage?.memoryPercent ?? 0) / 100,
                 color: .macFanCyan,
-                sparkValues: viewModel.memorySpark,
+                sparkValues: viewModel.history.map(\.memory),
                 isSelected: chartMetric == .memory,
                 action: { selectMetric(.memory) }
             )
@@ -97,7 +97,7 @@ struct SystemUsageView: View {
                     detail: LocalizedCopy.text("Apple GPU utilization"),
                     fraction: (usage?.gpuPercent ?? 0) / 100,
                     color: .macFanVioletLight,
-                    sparkValues: viewModel.gpuSpark,
+                    sparkValues: viewModel.history.compactMap(\.gpu),
                     isSelected: chartMetric == .gpu,
                     action: { selectMetric(.gpu) }
                 )
@@ -360,9 +360,10 @@ private struct SecondarySystemCard: View {
 }
 
 struct SpecsTeaserCard: View, Equatable {
-    private let specs = fetchMacSpecs()
+    private let specs = MacSpecs.current
 
-    static func == (lhs: SpecsTeaserCard, rhs: SpecsTeaserCard) -> Bool { true } // static cached content; identity is global
+    /// What this Mac is made of never changes.
+    nonisolated static func == (lhs: SpecsTeaserCard, rhs: SpecsTeaserCard) -> Bool { true }
 
     var body: some View {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacingS) {
@@ -442,7 +443,7 @@ struct SpecsTeaserCard: View, Equatable {
 struct CPUCoresGrid: View, Equatable {
     let perCore: [Double]
 
-    static func == (lhs: CPUCoresGrid, rhs: CPUCoresGrid) -> Bool {
+    nonisolated static func == (lhs: CPUCoresGrid, rhs: CPUCoresGrid) -> Bool {
         // Bucket to 1% to avoid micro jitter causing redraws at high refresh.
         func b(_ v: Double) -> Int { Int(v.rounded()) }
         return lhs.perCore.count == rhs.perCore.count &&

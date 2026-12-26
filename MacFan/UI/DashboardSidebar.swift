@@ -4,11 +4,10 @@ import SwiftUI
 /// Navigation, control state, modes and fans. Everything that changes a fan
 /// lives here.
 struct DashboardSidebar: View {
-    @EnvironmentObject private var session: AppSession
-    @EnvironmentObject private var thermal: ThermalLiveState
-    @EnvironmentObject private var control: ControlLiveState
-    private var model: AppModel { session.model }
-    @EnvironmentObject private var settings: AppSettings
+    @Environment(AppModel.self) private var model
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(ControlLiveState.self) private var control
+    @Environment(AppSettings.self) private var settings
     @Binding var selectedTab: DashboardTab
     @Binding var showExpertConfirmation: Bool
     @Binding var showClearHistoryConfirmation: Bool
@@ -338,7 +337,8 @@ struct DashboardSidebar: View {
     }
 
     private var smartBoostCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        @Bindable var control = control
+        return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(LocalizedCopy.text("Smart Boost")).macFanSectionLabel()
                 Spacer()
@@ -424,6 +424,7 @@ struct DashboardSidebar: View {
 
     @ViewBuilder
     private var expertControls: some View {
+        @Bindable var control = control
         if thermal.snapshot.fans.isEmpty {
             Text(LocalizedCopy.text("Fan telemetry is required before targets can be edited."))
                 .macFanCallout()

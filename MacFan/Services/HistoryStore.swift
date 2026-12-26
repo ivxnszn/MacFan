@@ -52,147 +52,63 @@ enum HistoryRange: String, CaseIterable, Identifiable, Sendable {
 /// Raw rows older than 24 hours cascade into both tiers and are deleted, so the
 /// database stays bounded while long ranges keep genuine peaks and troughs.
 actor HistoryStore {
-    private var database: OpaquePointer?
-    private var lastRollup = Date.distantPast
-
-    // Prepared statement cache to avoid repeated sqlite3_prepare_v2 + finalize
-    // on the hot path (record + range queries). Big win for efficiency.
-    private var statementCache: [String: OpaquePointer] = [:]
+    private var database: SQLiteConnection?
+    /// End of the last rollup. The next one has nothing to do before it moves.
+    private var rolledUpTo: TimeInterval = 0
 
     init(fileURL: URL? = nil, inMemory: Bool = false) {
-        let defaultURL = Self.defaultDatabaseURL()
-        let url = fileURL ?? defaultURL
-        do {
-            if !inMemory {
-                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            }
-            var openedDatabase: OpaquePointer?
-            let databasePath = inMemory ? ":memory:" : url.path
-            let result = sqlite3_open_v2(databasePath, &openedDatabase, SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil)
-            guard result == SQLITE_OK, let openedDatabase else {
-                self.database = nil
-                return
-            }
-            self.database = openedDatabase
-            Self.execute("PRAGMA journal_mode=WAL;", on: openedDatabase)
-            Self.execute("PRAGMA synchronous=NORMAL;", on: openedDatabase)
-            Self.execute("""
-                CREATE TABLE IF NOT EXISTS samples (
-                    timestamp REAL PRIMARY KEY NOT NULL,
-                    hottest REAL,
-                    cpu REAL,
-                    gpu REAL,
-                    actual_rpm REAL,
-                    requested_rpm REAL,
-                    firmware_target_rpm REAL,
-                    macfan_target_rpm REAL,
-                    mode TEXT,
-                    capability TEXT
-                );
-            """, on: openedDatabase)
-            for tier in Self.tiers {
-                Self.execute("""
-                    CREATE TABLE IF NOT EXISTS \(tier.table) (
-                        bucket REAL PRIMARY KEY NOT NULL,
-                        sample_count INTEGER,
-                        temp_min REAL,
-                        temp_avg REAL,
-                        temp_max REAL,
-                        temp_last REAL,
-                        cpu_min REAL,
-                        cpu_avg REAL,
-                        cpu_max REAL,
-                        cpu_sample_count INTEGER,
-                        gpu_avg REAL,
-                        rpm_min REAL,
-                        rpm_avg REAL,
-                        rpm_max REAL,
-                        rpm_last REAL,
-                        rpm_sample_count INTEGER,
-                        firmware_target_avg REAL,
-                        firmware_target_sample_count INTEGER,
-                        macfan_target_avg REAL,
-                        macfan_target_sample_count INTEGER,
-                        mode TEXT,
-                        capability TEXT,
-                        coverage_seconds REAL,
-                        mode_system_seconds REAL,
-                        mode_smart_boost_seconds REAL,
-                        mode_max_seconds REAL,
-                        mode_expert_seconds REAL,
-                        band_muted_seconds REAL,
-                        band_cool_seconds REAL,
-                        band_indigo_seconds REAL,
-                        band_violet_seconds REAL,
-                        band_amber_seconds REAL,
-                        band_hot_seconds REAL
-                    );
-                """, on: openedDatabase)
-            }
-            // Keep existing local history readable after a schema update. The
-            // legacy requested columns contain firmware telemetry, never an app command.
-            for column in [
-                SchemaColumn(name: "hottest", definition: "REAL"),
-                SchemaColumn(name: "cpu", definition: "REAL"),
-                SchemaColumn(name: "gpu", definition: "REAL"),
-                SchemaColumn(name: "actual_rpm", definition: "REAL"),
-                SchemaColumn(name: "requested_rpm", definition: "REAL"),
-                SchemaColumn(name: "firmware_target_rpm", definition: "REAL"),
-                SchemaColumn(name: "macfan_target_rpm", definition: "REAL"),
-                SchemaColumn(name: "mode", definition: "TEXT"),
-                SchemaColumn(name: "capability", definition: "TEXT")
-            ] {
-                Self.ensureColumn(column.name, definition: column.definition, in: "samples", on: openedDatabase)
-            }
-            for tier in Self.tiers {
-                for column in Self.tierColumns {
-                    Self.ensureColumn(column.name, definition: column.definition, in: tier.table, on: openedDatabase)
-                }
-            }
-            Self.execute("CREATE INDEX IF NOT EXISTS samples_timestamp_idx ON samples(timestamp);", on: openedDatabase)
-            Self.migrateLegacyHourly(on: openedDatabase)
+        let url = fileURL ?? Self.defaultDatabaseURL()
+        if !inMemory {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        }
+        database = Self.open(path: inMemory ? ":memory:" : url.path)
+    }
+
+    private static func open(path: String) -> SQLiteConnection? {
+        guard let database = SQLiteConnection(path: path) else { return nil }
+        database.execute("PRAGMA journal_mode=WAL;")
+        database.execute("PRAGMA synchronous=NORMAL;")
+        createTable("samples", key: "timestamp", columns: sampleColumns, on: database)
+        // The primary key already is this index. Earlier versions kept both.
+        database.execute("DROP INDEX IF EXISTS samples_timestamp_idx;")
+        for tier in tiers { createTable(tier.table, key: "bucket", columns: tierColumns, on: database) }
+        migrateLegacyHourly(on: database)
+        for tier in tiers {
             // Older aggregate tiers only carried CPU averages. They remain
             // readable after migration; unknown historical extrema fall back
             // to that average instead of being fabricated from hottest-die data.
-            for tier in Self.tiers {
-                Self.execute("UPDATE \(tier.table) SET cpu_min = cpu_avg WHERE cpu_min IS NULL AND cpu_avg IS NOT NULL;", on: openedDatabase)
-                Self.execute("UPDATE \(tier.table) SET cpu_max = cpu_avg WHERE cpu_max IS NULL AND cpu_avg IS NOT NULL;", on: openedDatabase)
-                Self.execute("UPDATE \(tier.table) SET cpu_sample_count = sample_count WHERE cpu_sample_count IS NULL AND cpu_avg IS NOT NULL;", on: openedDatabase)
-                // Pre-count schemas stored only averages. Preserve their best
-                // available weighting by treating a present metric as observed
-                // for the row's recorded sample count; a missing nullable
-                // target contributes zero observations rather than diluting a
-                // later non-null target average.
-                Self.execute("UPDATE \(tier.table) SET rpm_sample_count = CASE WHEN rpm_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE rpm_sample_count IS NULL;", on: openedDatabase)
-                Self.execute("UPDATE \(tier.table) SET firmware_target_sample_count = CASE WHEN firmware_target_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE firmware_target_sample_count IS NULL;", on: openedDatabase)
-                Self.execute("UPDATE \(tier.table) SET macfan_target_sample_count = CASE WHEN macfan_target_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE macfan_target_sample_count IS NULL;", on: openedDatabase)
+            database.execute("UPDATE \(tier.table) SET cpu_min = cpu_avg WHERE cpu_min IS NULL AND cpu_avg IS NOT NULL;")
+            database.execute("UPDATE \(tier.table) SET cpu_max = cpu_avg WHERE cpu_max IS NULL AND cpu_avg IS NOT NULL;")
+            database.execute("UPDATE \(tier.table) SET cpu_sample_count = sample_count WHERE cpu_sample_count IS NULL AND cpu_avg IS NOT NULL;")
+            // Pre-count schemas stored only averages. Preserve their best
+            // available weighting by treating a present metric as observed
+            // for the row's recorded sample count; a missing nullable
+            // target contributes zero observations rather than diluting a
+            // later non-null target average.
+            for metric in ["rpm", "firmware_target", "macfan_target"] {
+                database.execute("UPDATE \(tier.table) SET \(metric)_sample_count = CASE WHEN \(metric)_avg IS NULL THEN 0 ELSE COALESCE(sample_count, 1) END WHERE \(metric)_sample_count IS NULL;")
             }
-            // Record the schema after the additive migrations. Existing rows
-            // stay readable; the version only marks that this file has been opened.
-            Self.execute("PRAGMA user_version = 2;", on: openedDatabase)
-        } catch {
-            self.database = nil
         }
+        // Recorded after the additive migrations. Existing rows stay readable;
+        // the version only marks that this file has been opened.
+        database.execute("PRAGMA user_version = 3;")
+        return database
     }
 
-    deinit {
-        // Actor deinitializers already have exclusive access to stored state;
-        // finalize inline so this remains valid under Swift 6 isolation rules.
-        for statement in statementCache.values {
-            sqlite3_finalize(statement)
-        }
-        if let database { sqlite3_close(database) }
+    /// Creates the table, or adds what an earlier version of it lacks.
+    private static func createTable(_ table: String, key: String, columns: [SchemaColumn], on database: SQLiteConnection) {
+        let definitions = columns.map { "\($0.name) \($0.definition)" }.joined(separator: ", ")
+        database.execute("CREATE TABLE IF NOT EXISTS \(table) (\(key) REAL PRIMARY KEY NOT NULL, \(definitions));")
+        for column in columns { database.addColumnIfMissing(column.name, definition: column.definition, to: table) }
     }
 
     func record(_ sample: TelemetrySample) {
-        guard database != nil else { return }
         let sql = """
             INSERT OR REPLACE INTO samples
             (timestamp, hottest, cpu, gpu, actual_rpm, requested_rpm, firmware_target_rpm, macfan_target_rpm, mode, capability)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """
-        guard let statement = getOrPrepareStatement(sql) else { return }
-        sqlite3_reset(statement)
+        guard let statement = database?.statement(sql) else { return }
 
         sqlite3_bind_double(statement, 1, sample.timestamp.timeIntervalSince1970)
         bind(sample.hottestCelsius, statement, at: 2)
@@ -211,20 +127,20 @@ actor HistoryStore {
             }
         }
 
-        if sample.timestamp.timeIntervalSince(lastRollup) >= 60,
-           pruneAndRollup(now: sample.timestamp) {
-            lastRollup = sample.timestamp
-        }
+        let cutoff = Self.rawWindowStart(at: sample.timestamp)
+        if cutoff != rolledUpTo, pruneAndRollup(cutoff: cutoff, now: sample.timestamp) { rolledUpTo = cutoff }
+    }
+
+    /// Raw rows older than this belong to the tiers. Only completed buckets are
+    /// compacted: 300 is the least common multiple of both tier widths, so no
+    /// bucket is ever rolled from part of its samples and later replaced by the
+    /// remainder, which would silently lose history.
+    private static func rawWindowStart(at now: Date) -> TimeInterval {
+        floor(now.addingTimeInterval(-HistoryRange.day.interval).timeIntervalSince1970 / 300) * 300
     }
 
     func samples(for range: HistoryRange, now: Date = .now) -> [TelemetrySample] {
-        guard database != nil else { return [] }
         let lowerBound = now.addingTimeInterval(-range.interval).timeIntervalSince1970
-        // Rollup keeps raw rows until the 300 s aligned cutoff, which can sit
-        // before now-24h. The query split must follow that cutoff or those
-        // still-raw samples disappear from week and month charts.
-        let rawCutoff = now.addingTimeInterval(-HistoryRange.day.interval).timeIntervalSince1970
-        let rawWindowStart = floor(rawCutoff / 300) * 300
         let bucket = range.displayBucketSeconds
         let rawSQL = rawQuery(bucket: bucket)
         let tierTable: String? = switch range {
@@ -244,17 +160,15 @@ actor HistoryStore {
             sql = rawSQL + " ORDER BY timestamp ASC;"
         }
 
-        guard let statement = getOrPrepareStatement(sql) else { return [] }
-        sqlite3_reset(statement) // safe reuse
+        guard let statement = database?.statement(sql) else { return [] }
+        sqlite3_bind_double(statement, 1, lowerBound)
         if tierTable != nil {
-            sqlite3_bind_double(statement, 1, lowerBound)
-            sqlite3_bind_double(statement, 2, rawWindowStart)
+            // The split follows the rollup, which can sit before now-24h.
+            sqlite3_bind_double(statement, 2, Self.rawWindowStart(at: now))
             // Remaining raw rows are exactly the samples rollup has not deleted.
             // Starting the raw half at the query-time cutoff hides samples that
             // became older than 24 h before the next rollup ran.
             sqlite3_bind_double(statement, 3, lowerBound)
-        } else {
-            sqlite3_bind_double(statement, 1, lowerBound)
         }
 
         return mergeDuplicateBuckets(decodeSamples(from: statement))
@@ -354,26 +268,23 @@ actor HistoryStore {
     /// Returns exactly the most recent 90 minutes, bucketed into approximately
     /// sixty timestamped bars for the compact popover.
     func thermalTrail(now: Date = .now) -> [TelemetrySample] {
-        guard database != nil else { return [] }
         let lowerBound = now.addingTimeInterval(-90 * 60).timeIntervalSince1970
         let sql = rawQuery(bucket: 90) + " ORDER BY timestamp ASC;"
-        guard let statement = getOrPrepareStatement(sql) else { return [] }
-        sqlite3_reset(statement)
+        guard let statement = database?.statement(sql) else { return [] }
         sqlite3_bind_double(statement, 1, lowerBound)
         return decodeSamples(from: statement)
     }
 
     func purgeAll() {
-        execute("DELETE FROM samples;")
-        for tier in Self.tiers { execute("DELETE FROM \(tier.table);") }
+        database?.execute("DELETE FROM samples;")
+        for tier in Self.tiers { database?.execute("DELETE FROM \(tier.table);") }
+        // Deleted rows otherwise stay readable in the file.
+        database?.execute("VACUUM;")
+        database?.execute("PRAGMA wal_checkpoint(TRUNCATE);")
     }
 
     func close() {
-        finalizeAllCachedStatements()
-        if let database {
-            sqlite3_close(database)
-            self.database = nil
-        }
+        database = nil
     }
 
     private static func defaultDatabaseURL() -> URL {
@@ -394,29 +305,6 @@ actor HistoryStore {
         sqlite3_column_type(statement, index) == SQLITE_NULL ? nil : sqlite3_column_double(statement, index)
     }
 
-    // MARK: - Prepared statement cache & deferred rollup helpers
-
-    private func getOrPrepareStatement(_ sql: String) -> OpaquePointer? {
-        if let cached = statementCache[sql] {
-            return cached
-        }
-        var stmt: OpaquePointer?
-        guard let db = database,
-              sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK,
-              let statement = stmt else {
-            return nil
-        }
-        statementCache[sql] = statement
-        return statement
-    }
-
-    private func finalizeAllCachedStatements() {
-        for (_, stmt) in statementCache {
-            sqlite3_finalize(stmt)
-        }
-        statementCache.removeAll()
-    }
-
     private struct Tier {
         let table: String
         let seconds: Int
@@ -428,8 +316,19 @@ actor HistoryStore {
         let definition: String
     }
 
-    /// Columns are checked individually because `CREATE TABLE IF NOT EXISTS`
-    /// does not evolve an installation's existing aggregate tables.
+    /// `requested_rpm` is firmware telemetry under its old name, never a command.
+    private static let sampleColumns: [SchemaColumn] = [
+        .init(name: "hottest", definition: "REAL"),
+        .init(name: "cpu", definition: "REAL"),
+        .init(name: "gpu", definition: "REAL"),
+        .init(name: "actual_rpm", definition: "REAL"),
+        .init(name: "requested_rpm", definition: "REAL"),
+        .init(name: "firmware_target_rpm", definition: "REAL"),
+        .init(name: "macfan_target_rpm", definition: "REAL"),
+        .init(name: "mode", definition: "TEXT"),
+        .init(name: "capability", definition: "TEXT")
+    ]
+
     private static let tierColumns: [SchemaColumn] = [
         .init(name: "sample_count", definition: "INTEGER"),
         .init(name: "temp_min", definition: "REAL"),
@@ -479,50 +378,23 @@ actor HistoryStore {
     /// every aggregate tier and retention prune has succeeded. This prevents a
     /// transient SQLite error from turning a recoverable rollup into lost
     /// history.
-    @discardableResult
-    private func pruneAndRollup(now: Date) -> Bool {
-        guard let database else { return false }
-        let rawCutoff = now.addingTimeInterval(-HistoryRange.day.interval).timeIntervalSince1970
-        // Only compact fully completed buckets. 300 is the least common multiple
-        // of both tier widths, so aligning the cutoff to it guarantees no bucket
-        // is ever rolled from a partial set of its samples and later replaced
-        // using only the remainder, which would silently lose history.
-        let completedCutoff = floor(rawCutoff / 300) * 300
-        guard Self.executeChecked("BEGIN IMMEDIATE;", on: database) else { return false }
-
-        var succeeded = true
-        for tier in Self.tiers where succeeded {
-            succeeded = Self.executeChecked(
-                rollupSQL(tier: tier, cutoff: completedCutoff),
-                on: database
-            )
-        }
-
-        if succeeded {
-            succeeded = Self.executeChecked(
-                "DELETE FROM samples WHERE timestamp < \(completedCutoff);",
-                on: database
-            )
-        }
-        for tier in Self.tiers where succeeded {
-            let tierCutoff = now.addingTimeInterval(-tier.retention).timeIntervalSince1970
-            succeeded = Self.executeChecked(
-                "DELETE FROM \(tier.table) WHERE bucket < \(tierCutoff);",
-                on: database
-            )
-        }
-
-        if succeeded, Self.executeChecked("COMMIT;", on: database) {
-            return true
-        }
-        Self.execute("ROLLBACK;", on: database)
+    private func pruneAndRollup(cutoff: TimeInterval, now: Date) -> Bool {
+        guard let database, database.execute("BEGIN IMMEDIATE;") else { return false }
+        let steps = Self.tiers.map { rollupSQL(tier: $0, cutoff: cutoff) }
+            + ["DELETE FROM samples WHERE timestamp < \(cutoff);"]
+            + Self.tiers.map { "DELETE FROM \($0.table) WHERE bucket < \(now.addingTimeInterval(-$0.retention).timeIntervalSince1970);" }
+            + ["COMMIT;"]
+        if steps.allSatisfy(database.execute) { return true }
+        database.execute("ROLLBACK;")
         return false
     }
 
     private func rollupSQL(tier: Tier, cutoff: Double) -> String {
         let width = tier.seconds
+        let bucketEnd = "(CAST(observed.timestamp / \(width) AS INTEGER) + 1) * \(width)"
         // The correlated subqueries pick the newest row of each bucket so the
-        // aggregate keeps a true "latest" value alongside min/avg/max.
+        // aggregate keeps a true "latest" value alongside min/avg/max. They read
+        // one row through the primary key, never the whole bucket.
         return """
             INSERT OR REPLACE INTO \(tier.table) (
                    bucket, sample_count,
@@ -541,15 +413,13 @@ actor HistoryStore {
                    COUNT(*),
                    MIN(observed.hottest), AVG(observed.hottest), MAX(observed.hottest),
                    (SELECT s2.hottest FROM samples s2
-                     WHERE s2.timestamp < \(cutoff)
-                       AND CAST(s2.timestamp / \(width) AS INTEGER) = CAST(observed.timestamp / \(width) AS INTEGER)
+                     WHERE s2.timestamp < \(bucketEnd)
                      ORDER BY s2.timestamp DESC LIMIT 1),
                    MIN(observed.cpu), AVG(observed.cpu), MAX(observed.cpu), COUNT(observed.cpu),
                    AVG(observed.gpu),
                    MIN(observed.actual_rpm), AVG(observed.actual_rpm), MAX(observed.actual_rpm),
                    (SELECT s3.actual_rpm FROM samples s3
-                     WHERE s3.timestamp < \(cutoff)
-                       AND CAST(s3.timestamp / \(width) AS INTEGER) = CAST(observed.timestamp / \(width) AS INTEGER)
+                     WHERE s3.timestamp < \(bucketEnd)
                      ORDER BY s3.timestamp DESC LIMIT 1),
                    COUNT(observed.actual_rpm),
                    AVG(COALESCE(observed.firmware_target_rpm, observed.requested_rpm)),
@@ -557,22 +427,16 @@ actor HistoryStore {
                    AVG(observed.macfan_target_rpm),
                    COUNT(observed.macfan_target_rpm),
                    (SELECT latest.mode FROM samples latest
-                     WHERE latest.timestamp < \(cutoff)
-                       AND CAST(latest.timestamp / \(width) AS INTEGER) = CAST(observed.timestamp / \(width) AS INTEGER)
+                     WHERE latest.timestamp < \(bucketEnd)
                      ORDER BY latest.timestamp DESC LIMIT 1),
                    (SELECT latest.capability FROM samples latest
-                     WHERE latest.timestamp < \(cutoff)
-                       AND CAST(latest.timestamp / \(width) AS INTEGER) = CAST(observed.timestamp / \(width) AS INTEGER)
+                     WHERE latest.timestamp < \(bucketEnd)
                      ORDER BY latest.timestamp DESC LIMIT 1),
                    \(Self.durationAggregateSQL)
               FROM \(Self.observedSamplesSQL) AS observed
              WHERE observed.timestamp < \(cutoff)
              GROUP BY CAST(observed.timestamp / \(width) AS INTEGER);
         """
-    }
-
-    private func execute(_ sql: String) {
-        Self.execute(sql, on: database)
     }
 
     /// Adds a bounded observed duration to each raw row. The next timestamp is
@@ -750,18 +614,18 @@ actor HistoryStore {
     /// Copies the pre-tier `hourly` rollup table into both aggregate tiers so
     /// existing 30-day history stays visible, then drops it. The legacy schema
     /// only stored averages and a peak, so min falls back to the average.
-    private static func migrateLegacyHourly(on database: OpaquePointer) {
-        guard tableExists("hourly", on: database) else { return }
+    private static func migrateLegacyHourly(on database: SQLiteConnection) {
+        guard database.hasTable("hourly") else { return }
         for column in [
             ("average_cpu", "REAL"), ("average_gpu", "REAL"), ("peak_temp", "REAL"),
             ("average_requested_rpm", "REAL"), ("average_firmware_target_rpm", "REAL"),
             ("average_macfan_target_rpm", "REAL"), ("mode", "TEXT"), ("capability", "TEXT")
         ] {
-            ensureColumn(column.0, definition: column.1, in: "hourly", on: database)
+            database.addColumnIfMissing(column.0, definition: column.1, to: "hourly")
         }
         var migrated = true
         for table in ["agg60", "agg300"] {
-            let copied = executeChecked("""
+            let copied = database.execute("""
                 INSERT OR IGNORE INTO \(table) (
                        bucket, sample_count,
                        temp_min, temp_avg, temp_max, temp_last,
@@ -788,41 +652,70 @@ actor HistoryStore {
                        mode, capability,
                        NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
                   FROM hourly;
-            """, on: database)
+            """)
             migrated = migrated && copied
         }
         // Never drop the legacy data unless both copies definitely succeeded.
         if migrated {
-            execute("DROP TABLE hourly;", on: database)
+            database.execute("DROP TABLE hourly;")
         }
     }
+}
 
-    private static func tableExists(_ table: String, on database: OpaquePointer) -> Bool {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(database, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?;", -1, &statement, nil) == SQLITE_OK, let statement else { return false }
-        defer { sqlite3_finalize(statement) }
-        sqlite3_bind_text(statement, 1, table, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
-        return sqlite3_step(statement) == SQLITE_ROW
-    }
+/// One open SQLite file and its prepared statements. It stays inside the store
+/// that owns it, and closes with it.
+private final class SQLiteConnection {
+    private let handle: OpaquePointer
+    private var statements: [String: OpaquePointer] = [:]
 
-    private static func ensureColumn(_ column: String, definition: String, in table: String, on database: OpaquePointer) {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(database, "PRAGMA table_info(\(table));", -1, &statement, nil) == SQLITE_OK, let statement else { return }
-        defer { sqlite3_finalize(statement) }
-        while sqlite3_step(statement) == SQLITE_ROW {
-            guard let rawName = sqlite3_column_text(statement, 1) else { continue }
-            if String(cString: rawName) == column { return }
+    init?(path: String) {
+        var opened: OpaquePointer?
+        let flags = SQLITE_OPEN_CREATE | SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX
+        guard sqlite3_open_v2(path, &opened, flags, nil) == SQLITE_OK, let opened else {
+            sqlite3_close(opened)
+            return nil
         }
-        execute("ALTER TABLE \(table) ADD COLUMN \(column) \(definition);", on: database)
+        handle = opened
     }
 
-    private static func execute(_ sql: String, on database: OpaquePointer?) {
-        guard let database else { return }
-        sqlite3_exec(database, sql, nil, nil, nil)
+    deinit {
+        for statement in statements.values { sqlite3_finalize(statement) }
+        sqlite3_close(handle)
     }
 
     @discardableResult
-    private static func executeChecked(_ sql: String, on database: OpaquePointer) -> Bool {
-        sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK
+    func execute(_ sql: String) -> Bool {
+        sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK
+    }
+
+    /// Compiled once per text, and ready for new values.
+    func statement(_ sql: String) -> OpaquePointer? {
+        if let known = statements[sql] {
+            sqlite3_reset(known)
+            return known
+        }
+        var prepared: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, sql, -1, &prepared, nil) == SQLITE_OK, let prepared else { return nil }
+        statements[sql] = prepared
+        return prepared
+    }
+
+    func hasTable(_ table: String) -> Bool { !columns(of: table).isEmpty }
+
+    /// `CREATE TABLE IF NOT EXISTS` does not change a table that exists.
+    func addColumnIfMissing(_ column: String, definition: String, to table: String) {
+        guard !columns(of: table).contains(column) else { return }
+        execute("ALTER TABLE \(table) ADD COLUMN \(column) \(definition);")
+    }
+
+    private func columns(of table: String) -> Set<String> {
+        var prepared: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, "PRAGMA table_info(\(table));", -1, &prepared, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(prepared) }
+        var names: Set<String> = []
+        while sqlite3_step(prepared) == SQLITE_ROW {
+            if let name = sqlite3_column_text(prepared, 1) { names.insert(String(cString: name)) }
+        }
+        return names
     }
 }

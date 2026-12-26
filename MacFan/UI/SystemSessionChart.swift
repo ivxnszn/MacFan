@@ -150,7 +150,7 @@ private struct SystemSessionLines: View, Equatable {
     let metric: SystemChartMetric
 
     var body: some View {
-        Canvas(rendersAsynchronously: true) { context, size in
+        Canvas(rendersAsynchronously: true) { @Sendable context, size in
             let plot = metric.plot(in: size)
             let ceiling = data?.ceiling ?? 100
             for quarter in 0...4 {

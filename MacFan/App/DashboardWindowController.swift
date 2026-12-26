@@ -1,0 +1,65 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class DashboardWindowController: NSObject, NSWindowDelegate {
+    private let window: NSWindow
+    private let model: AppModel
+    private let settings: AppSettings
+    // NSWindow always vends a default contentView, so nil-checking it cannot
+    // tell us whether the SwiftUI hierarchy is attached.
+    private var isContentAttached = false
+    private let router = DashboardRouter()
+    nonisolated static let windowIdentifier = NSUserInterfaceItemIdentifier("macfan.dashboard")
+
+    init(model: AppModel, settings: AppSettings) {
+        self.model = model
+        self.settings = settings
+        window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: Self.initialSize),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.identifier = Self.windowIdentifier
+        window.title = "MacFan"
+        window.minSize = NSSize(width: 900, height: 560)
+        window.titlebarAppearsTransparent = true
+        window.isReleasedWhenClosed = false
+        window.center()
+        super.init()
+        window.delegate = self
+    }
+
+    /// As large as is useful, and never wider or taller than the screen.
+    private static var initialSize: NSSize {
+        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1_440, height: 900)
+        return NSSize(width: min(1_360, screen.width - 24), height: min(900, screen.height - 40))
+    }
+
+    private func attachContent() {
+        window.title = "MacFan"
+        window.contentView = NSHostingView(
+            rootView: DashboardView(router: router)
+                .macFanEnvironment(model: model, settings: settings)
+        )
+        isContentAttached = true
+    }
+
+    func show(tab: DashboardTab? = nil) {
+        if let tab { router.selectedTab = tab }
+        if !isContentAttached {
+            attachContent()
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        model.surfaceDidShow(.dashboard)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        window.contentView = nil
+        isContentAttached = false
+        model.surfaceDidHide(.dashboard)
+    }
+}

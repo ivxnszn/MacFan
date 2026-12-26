@@ -128,8 +128,6 @@ final class IslandView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    deinit { timer?.invalidate() }
-
     func apply(state: IslandEngine.State, isStill: Bool, celebratesUntil: Date) {
         let changed = state != self.state || celebratesUntil != self.celebratesUntil
         self.state = state
@@ -175,7 +173,8 @@ final class IslandView: NSView {
         updateTimer()
     }
 
-    /// Covered, minimized or closed windows cost nothing.
+    /// Covered, minimized or closed windows cost nothing. Leaving the window
+    /// also ends the timer.
     private func updateTimer() {
         let shouldRun = !isStill && window?.occlusionState.contains(.visible) == true
         guard shouldRun != (timer != nil) else { return }

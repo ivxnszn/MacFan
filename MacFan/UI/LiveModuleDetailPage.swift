@@ -4,7 +4,7 @@ import SwiftUI
 /// opened.
 struct LiveModuleDetailPage: View {
     let module: SensorModule
-    @ObservedObject var live: SystemUsageViewModel
+    let live: SystemUsageViewModel
     let onClose: () -> Void
 
     private var usage: SystemUsage? { live.usage }

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 enum ControlResult: Sendable {
     /// Targets are returned by the helper after it has accepted and verified the
@@ -50,7 +51,7 @@ actor LocalHelperControlBackend: FanControlBackend {
     private let shortRequestTimeout: TimeInterval
     private let heartbeatIntervalNanoseconds: UInt64
 
-    private var connection: NSXPCConnection?
+    private var connection: HelperConnection?
     private var connectionGeneration = UUID()
     private var cachedCapabilities: HelperCapabilities?
     // Stronger caching of last good capabilities to reduce XPC traffic on every tick.
@@ -75,12 +76,7 @@ actor LocalHelperControlBackend: FanControlBackend {
         self.heartbeatIntervalNanoseconds = heartbeatIntervalNanoseconds
     }
 
-    deinit {
-        heartbeatTask?.cancel()
-        connection?.invalidationHandler = nil
-        connection?.interruptionHandler = nil
-        connection?.invalidate()
-    }
+    deinit { heartbeatTask?.cancel() }
 
     func capability() async -> ControlCapability {
         await acquireCommand()
@@ -240,13 +236,13 @@ actor LocalHelperControlBackend: FanControlBackend {
         status: HelperCapabilities,
         expectedTargets: [Int: Double]
     ) async -> ControlResult {
-        guard let response: (Bool, [NSNumber], [NSNumber], String) = await call(timeout: 20, { finish in
+        guard let response: (accepted: Bool, ids: [Int], rpms: [Double], message: String) = await call(timeout: 20, { finish in
             guard let proxy = self.remoteProxy(onError: { _ in finish(nil) }) else {
                 finish(nil)
                 return
             }
             proxy.setMode(helperMode, fanIDs: fanIDs, rpms: rpms) { accepted, returnedIDs, returnedRPMs, message in
-                finish((accepted, returnedIDs, returnedRPMs, message))
+                finish((accepted, returnedIDs.map(\.intValue), returnedRPMs.map(\.doubleValue), message))
             }
         }) else {
             let message = LocalizedCopy.text("The root helper did not answer. Safety restore is returning the fans to macOS.")
@@ -254,10 +250,10 @@ actor LocalHelperControlBackend: FanControlBackend {
             return .unavailable(.helperUnavailable, message)
         }
 
-        guard response.0 else {
+        guard response.accepted else {
             _ = await requestRestore()
             finishOverrideLocally()
-            let detail = response.3.isEmpty ? ControlCapability.firmwareLimited.detail : HelperMessageCopy.localized(response.3)
+            let detail = response.message.isEmpty ? ControlCapability.firmwareLimited.detail : HelperMessageCopy.localized(response.message)
             let rejection = helperMode == "max"
                 ? LocalizedCopy.format("Max mode request rejected by helper: %@", detail)
                 : LocalizedCopy.format("Manual mode request rejected by helper: %@", detail)
@@ -288,8 +284,8 @@ actor LocalHelperControlBackend: FanControlBackend {
         }
 
         guard let confirmed = verifiedReplyTargets(
-            ids: response.1,
-            rpms: response.2,
+            ids: response.ids,
+            rpms: response.rpms,
             limits: status.limits,
             expected: expectedTargets
         ) else {
@@ -304,28 +300,25 @@ actor LocalHelperControlBackend: FanControlBackend {
     }
 
     private func verifiedReplyTargets(
-        ids: [NSNumber],
-        rpms: [NSNumber],
+        ids: [Int],
+        rpms: [Double],
         limits: [HelperFanLimit],
         expected: [Int: Double]
     ) -> [Int: Double]? {
-        guard ids.count == rpms.count, ids.count == limits.count else { return nil }
-        let returnedIDs = ids.map(\.intValue)
-        let returnedRPMs = rpms.map(\.doubleValue)
-        guard returnedRPMs.allSatisfy(\.isFinite) else { return nil }
+        guard ids.count == rpms.count, ids.count == limits.count, rpms.allSatisfy(\.isFinite) else { return nil }
 
         guard let validated = try? FanTargetValidator.validate(
             expected: limits,
-            fanIDs: returnedIDs,
-            rpms: returnedRPMs
+            fanIDs: ids,
+            rpms: rpms
         ), validated.count == expected.count else { return nil }
 
         var matchesExpected = true
         var matchesThermalMaximum = true
         let maximumByID = Dictionary(uniqueKeysWithValues: limits.map { ($0.id, $0.maximumRPM) })
         for (id, value) in validated {
-            guard let rawIndex = returnedIDs.firstIndex(of: id),
-                  abs(returnedRPMs[rawIndex] - value) < 0.5,
+            guard let rawIndex = ids.firstIndex(of: id),
+                  abs(rpms[rawIndex] - value) < 0.5,
                   let expectedValue = expected[id],
                   let maximum = maximumByID[id] else {
                 return nil
@@ -344,37 +337,37 @@ actor LocalHelperControlBackend: FanControlBackend {
     }
 
     private func fetchCapabilities() async -> HelperCapabilities? {
-        guard let response: (Bool, Bool, [NSNumber], [NSNumber], [NSNumber], [NSNumber], String) = await call(timeout: shortRequestTimeout, { finish in
+        guard let response: (available: Bool, preflight: Bool, ids: [Int], minimums: [Double], maximums: [Double], actuals: [Double], message: String) = await call(timeout: shortRequestTimeout, { finish in
             guard let proxy = self.remoteProxy(onError: { _ in finish(nil) }) else {
                 finish(nil)
                 return
             }
             proxy.capabilities { available, preflight, ids, minimums, maximums, actuals, message in
-                finish((available, preflight, ids, minimums, maximums, actuals, message))
+                finish((
+                    available, preflight, ids.map(\.intValue), minimums.map(\.doubleValue),
+                    maximums.map(\.doubleValue), actuals.map(\.doubleValue), message
+                ))
             }
         }) else { return nil }
 
-        let ids = response.2.map(\.intValue)
-        let minimums = response.3.map(\.doubleValue)
-        let maximums = response.4.map(\.doubleValue)
-        let actuals = response.5.map(\.doubleValue)
-        guard ids.count == minimums.count,
-              ids.count == maximums.count,
+        let ids = response.ids, actuals = response.actuals
+        guard ids.count == response.minimums.count,
+              ids.count == response.maximums.count,
               ids.count == actuals.count,
               Set(ids).count == ids.count else { return nil }
 
-        let limits = zip(ids, zip(minimums, maximums)).map { id, values in
+        let limits = zip(ids, zip(response.minimums, response.maximums)).map { id, values in
             HelperFanLimit(id: id, minimumRPM: values.0, maximumRPM: values.1)
         }
         guard limits.allSatisfy(\.isValid),
               actuals.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 20_000 }) else { return nil }
 
         return HelperCapabilities(
-            available: response.0,
-            preflightPassed: response.1,
+            available: response.available,
+            preflightPassed: response.preflight,
             limits: limits,
             actualRPM: Dictionary(uniqueKeysWithValues: zip(ids, actuals).map { ($0, $1) }),
-            message: response.6
+            message: response.message
         )
     }
 
@@ -533,16 +526,16 @@ actor LocalHelperControlBackend: FanControlBackend {
         await markControlLoss(message)
     }
 
-    private func remoteProxy(onError: @escaping (Error) -> Void) -> MacFanControlXPC? {
+    private func remoteProxy(onError: @escaping @Sendable (Error) -> Void) -> MacFanControlXPC? {
         let connection = connection ?? makeConnection()
         let generation = connectionGeneration
-        return connection.remoteObjectProxyWithErrorHandler { [weak self] error in
+        return connection.xpc.remoteObjectProxyWithErrorHandler { [weak self] error in
             onError(error)
             Task { await self?.connectionWasLost(generation: generation, message: error.localizedDescription) }
         } as? MacFanControlXPC
     }
 
-    private func makeConnection() -> NSXPCConnection {
+    private func makeConnection() -> HelperConnection {
         let newConnection = NSXPCConnection(
             machServiceName: MacFanHelperConstants.machServiceName,
             options: .privileged
@@ -568,12 +561,11 @@ actor LocalHelperControlBackend: FanControlBackend {
                 )
             }
         }
-        if #available(macOS 13.0, *) {
-            newConnection.setCodeSigningRequirement("identifier \"local.macfan.helper\"")
-        }
+        newConnection.setCodeSigningRequirement("identifier \"local.macfan.helper\"")
         newConnection.resume()
-        connection = newConnection
-        return newConnection
+        let owned = HelperConnection(newConnection)
+        connection = owned
+        return owned
     }
 
     private func configureAllowedNumberArrays(on interface: NSXPCInterface) {
@@ -607,36 +599,34 @@ actor LocalHelperControlBackend: FanControlBackend {
 
     /// Executes one XPC request with a bounded wait. Late replies are ignored,
     /// which prevents a wedged daemon from stalling telemetry or shutdown.
-    private func call<Value>(
+    private func call<Value: Sendable>(
         timeout: TimeInterval,
-        _ body: @escaping (@escaping (Value?) -> Void) -> Void
+        _ body: (@escaping @Sendable (Value?) -> Void) -> Void
     ) async -> Value? {
-        return await withCheckedContinuation { continuation in
-            let gate = XPCReplyGate<Value>(continuation: continuation)
-            body { value in gate.resolve(value) }
-            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) {
-                gate.resolve(nil)
+        await withCheckedContinuation { continuation in
+            let waiting = OSAllocatedUnfairLock<CheckedContinuation<Value?, Never>?>(initialState: continuation)
+            let finish: @Sendable (Value?) -> Void = { value in
+                let first = waiting.withLock { waiting in
+                    defer { waiting = nil }
+                    return waiting
+                }
+                first?.resume(returning: value)
             }
+            body(finish)
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) { finish(nil) }
         }
     }
 }
 
-private final class XPCReplyGate<Value>: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<Value?, Never>?
+/// Closes the connection when the backend lets go of it, without calling back.
+private final class HelperConnection {
+    let xpc: NSXPCConnection
 
-    init(continuation: CheckedContinuation<Value?, Never>) {
-        self.continuation = continuation
-    }
+    init(_ xpc: NSXPCConnection) { self.xpc = xpc }
 
-    func resolve(_ value: Value?) {
-        lock.lock()
-        guard let continuation else {
-            lock.unlock()
-            return
-        }
-        self.continuation = nil
-        lock.unlock()
-        continuation.resume(returning: value)
+    deinit {
+        xpc.invalidationHandler = nil
+        xpc.interruptionHandler = nil
+        xpc.invalidate()
     }
 }

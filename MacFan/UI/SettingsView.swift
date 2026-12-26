@@ -2,15 +2,15 @@ import AppKit
 import SwiftUI
 
 struct SettingsView: View {
-    @EnvironmentObject private var session: AppSession
-    @EnvironmentObject private var thermal: ThermalLiveState
-    @EnvironmentObject private var control: ControlLiveState
-    private var model: AppModel { session.model }
-    @EnvironmentObject private var settings: AppSettings
+    @Environment(AppModel.self) private var model
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(ControlLiveState.self) private var control
+    @Environment(AppSettings.self) private var settings
     @State private var showClearHistoryConfirmation = false
     @State private var showMissingInstallerAlert = false
 
     var body: some View {
+        @Bindable var settings = settings
         Form {
             section("General") {
                 Toggle(LocalizedCopy.text("Launch MacFan at login"), isOn: $settings.launchAtLogin)

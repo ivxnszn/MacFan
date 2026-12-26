@@ -37,29 +37,19 @@ struct SensorTrail: Equatable, Sendable {
 /// switches and dashboard closes. Data remains in memory and resets only when
 /// the MacFan process quits.
 @MainActor
-final class SensorSessionModel: ObservableObject {
-    struct Presentation: Equatable {
-        var readings: [SensorReading] = []
-        var stats: [String: SensorSessionStats] = [:]
-        var trails: [String: SensorTrail] = [:]
-        var timestamp: Date?
-    }
-
-    @Published private(set) var presentation = Presentation()
-    private var lastObservedTimestamp: Date?
-
-    var readings: [SensorReading] { presentation.readings }
-    var stats: [String: SensorSessionStats] { presentation.stats }
-    var trails: [String: SensorTrail] { presentation.trails }
-    var timestamp: Date? { presentation.timestamp }
+@Observable
+final class SensorSessionModel {
+    private(set) var readings: [SensorReading] = []
+    private(set) var stats: [String: SensorSessionStats] = [:]
+    private(set) var trails: [String: SensorTrail] = [:]
+    private(set) var timestamp: Date?
 
     func observe(_ sensors: [SensorReading], at timestamp: Date) {
         // A SwiftUI surface reopening can present the current snapshot again.
         // Only telemetry ticks with a newer timestamp contribute to statistics.
-        guard lastObservedTimestamp.map({ timestamp > $0 }) ?? true else { return }
-        lastObservedTimestamp = timestamp
-        var nextStats = presentation.stats
-        var nextTrails = presentation.trails
+        guard self.timestamp.map({ timestamp > $0 }) ?? true else { return }
+        var nextStats = stats
+        var nextTrails = trails
         for sensor in sensors {
             if var stat = nextStats[sensor.key] {
                 stat.observe(sensor.celsius)
@@ -71,13 +61,10 @@ final class SensorSessionModel: ObservableObject {
             trail.append(sensor.celsius, at: timestamp)
             nextTrails[sensor.key] = trail
         }
-        let next = Presentation(
-            readings: sensors.sorted { $0.key < $1.key },
-            stats: nextStats,
-            trails: nextTrails,
-            timestamp: timestamp
-        )
-        if next != presentation { presentation = next }
+        readings = sensors.sorted { $0.key < $1.key }
+        stats = nextStats
+        trails = nextTrails
+        self.timestamp = timestamp
     }
 }
 
@@ -90,12 +77,11 @@ enum SensorSort: String, CaseIterable, Identifiable {
 }
 
 struct SensorsView: View {
-    @EnvironmentObject private var appSession: AppSession
-    @EnvironmentObject private var thermal: ThermalLiveState
-    private var model: AppModel { appSession.model }
-    @EnvironmentObject private var settings: AppSettings
+    @Environment(AppModel.self) private var model
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject var session: SensorSessionModel
+    let session: SensorSessionModel
 
     @State private var query = ""
     @State private var category: SensorCategory = .all
@@ -790,7 +776,7 @@ private struct SensorLinesCanvas: View, Equatable {
     let unit: TemperatureUnit
 
     var body: some View {
-        Canvas(rendersAsynchronously: true) { context, size in
+        Canvas(rendersAsynchronously: true) { @Sendable context, size in
             let plot = CGRect(x: 38, y: 10, width: max(size.width - 50, 1), height: max(size.height - 34, 1))
             let domain = max(data.maximumCelsius - data.minimumCelsius, 1)
             let timeSpan = max(data.end.timeIntervalSince(data.start), 1)

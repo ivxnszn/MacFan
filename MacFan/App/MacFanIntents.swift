@@ -2,8 +2,8 @@ import AppIntents
 import Foundation
 
 struct ThermalStatusIntent: AppIntent {
-    static var title: LocalizedStringResource = "Mac thermal status"
-    static var description = IntentDescription("Reads the local MacFan thermal status. This never changes fan control.")
+    static let title: LocalizedStringResource = "Mac thermal status"
+    static let description = IntentDescription("Reads the local MacFan thermal status. This never changes fan control.")
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         guard let report = MacFanStatusStore.loadFresh() else {
@@ -16,10 +16,10 @@ struct ThermalStatusIntent: AppIntent {
 }
 
 struct CoolBurstIntent: AppIntent {
-    static var title: LocalizedStringResource = "Start Cool Burst"
-    static var description = IntentDescription("Asks the running MacFan app to start a 10-minute Cool Burst. Fan control still requires the verified helper.")
-    static var openAppWhenRun = true
-    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    static let title: LocalizedStringResource = "Start Cool Burst"
+    static let description = IntentDescription("Asks the running MacFan app to start a 10-minute Cool Burst. Fan control still requires the verified helper.")
+    static let openAppWhenRun = true
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     func perform() async throws -> some IntentResult {
         await MainActor.run {

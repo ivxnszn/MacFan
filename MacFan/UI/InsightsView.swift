@@ -3,11 +3,10 @@ import SwiftUI
 /// What the last 24 recorded hours say: a recap, then the findings with the
 /// sample that supports each one.
 struct InsightsView: View {
-    @EnvironmentObject private var session: AppSession
-    @EnvironmentObject private var thermal: ThermalLiveState
-    @EnvironmentObject private var control: ControlLiveState
-    private var model: AppModel { session.model }
-    @EnvironmentObject private var settings: AppSettings
+    @Environment(AppModel.self) private var model
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(ControlLiveState.self) private var control
+    @Environment(AppSettings.self) private var settings
     @State private var insights: [Insight] = []
     @State private var history: [TelemetrySample] = []
     @State private var isLoading = true

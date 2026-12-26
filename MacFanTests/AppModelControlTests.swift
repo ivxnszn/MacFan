@@ -5,19 +5,17 @@ import XCTest
 final class AppModelControlTests: XCTestCase {
     private var previousLanguage: String?
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
         previousLanguage = UserDefaults.standard.string(forKey: "macfan.language")
         UserDefaults.standard.set("english", forKey: "macfan.language")
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         if let previousLanguage {
             UserDefaults.standard.set(previousLanguage, forKey: "macfan.language")
         } else {
             UserDefaults.standard.removeObject(forKey: "macfan.language")
         }
-        super.tearDown()
     }
 
     func testSlowCapabilityNeverBlocksLiveTelemetryPublicationOrDuplicatesWork() async {

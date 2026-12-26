@@ -50,7 +50,7 @@ struct UITestScenario: Sendable {
     /// Two finished builds, replayed through the real detector.
     @MainActor
     func replayBuilds(into detector: BuildReplayDetector, now: Date = .now) {
-        guard detector.builds.isEmpty, projects.contains(where: { $0.process == "swift-frontend" }) else { return }
+        guard detector.visibleBuilds.isEmpty, projects.contains(where: { $0.process == "swift-frontend" }) else { return }
         for (minutesAgo, seconds, peak) in [(47.0, 206.0, 88.0), (12.0, 94.0, 81.0)] {
             let start = now.addingTimeInterval(-minutesAgo * 60)
             for offset in stride(from: 0, through: seconds, by: 2) {
@@ -77,10 +77,9 @@ struct UITestScenario: Sendable {
 extension MacSpecs {
     /// The Mac the scenarios describe: twelve cores, 32 GB and two fans.
     static let sample = MacSpecs(
-        model: "Mac14,10", name: MacModelCatalog.friendlyName(model: "Mac14,10", cpuBrand: "Apple M2 Pro"),
-        cpuBrand: "Apple M2 Pro", physicalCores: 12, logicalCores: 12, cpuPCores: 8, cpuECores: 4,
-        memoryGB: 32, gpu: "19-core GPU", gpuCores: 19, maxCPUMHz: nil, l2CacheMB: 36, l3CacheMB: nil,
-        smcVersion: nil, firmwareVersion: nil
+        name: MacModelCatalog.friendlyName(model: "Mac14,10", cpuBrand: "Apple M2 Pro"),
+        physicalCores: 12, logicalCores: 12, cpuPCores: 8, cpuECores: 4,
+        memoryGB: 32, gpuCores: 19, maxCPUMHz: nil, l2CacheMB: 36
     )
 }
 

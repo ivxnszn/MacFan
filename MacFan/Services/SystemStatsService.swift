@@ -1,4 +1,4 @@
-import Darwin
+@preconcurrency import Darwin
 import Foundation
 import IOKit
 import IOKit.ps
@@ -72,23 +72,22 @@ struct SystemUsage: Sendable, Equatable {
     }
 }
 
-/// What this Mac is made of.
+/// What this Mac is made of. It cannot change while MacFan runs.
 struct MacSpecs: Equatable {
-    let model: String          // raw identifier e.g. "Mac15,6" (for tech details only; hidden from primary UI)
-    let name: String           // friendly marketing name e.g. "MacBook Pro 14\" M3 Pro 2023"
-    let cpuBrand: String       // e.g. "Apple M3 Pro" (kept for reference)
+    static let current: MacSpecs = UITestScenario.isActive ? .sample : .read()
+
+    /// The marketing name, such as "MacBook Pro 14\" M3 Pro 2023".
+    let name: String
     let physicalCores: Int
     let logicalCores: Int
-    let cpuPCores: Int         // Performance cores (Apple silicon); falls back to physical on Intel
-    let cpuECores: Int         // Efficiency cores (0 on Intel)
+    /// Performance and efficiency cores. The second is zero on Intel.
+    let cpuPCores: Int
+    let cpuECores: Int
     let memoryGB: Int
-    let gpu: String?           // e.g. "14-core GPU" or "Apple GPU"; never raw SoC name
-    let gpuCores: Int?         // numeric count when available (e.g. 14)
+    let gpuCores: Int?
+    /// Only Intel Macs report one.
     let maxCPUMHz: Int?
     let l2CacheMB: Int?
-    let l3CacheMB: Int?
-    let smcVersion: String?
-    let firmwareVersion: String?
 
     /// "8P + 4E" on Apple silicon, physical and logical cores otherwise.
     var coreLabel: String {
@@ -100,141 +99,89 @@ struct MacSpecs: Equatable {
         if let gpuCores, gpuCores > 0 { parts.append(LocalizedCopy.format("%d-core GPU", gpuCores)) }
         return parts.joined(separator: " · ")
     }
-}
 
-private func friendlyModelName(model: String, cpuBrand: String) -> String {
-    MacModelCatalog.friendlyName(model: model, cpuBrand: cpuBrand)
-}
-
-func fetchMacSpecs() -> MacSpecs {
-    if UITestScenario.isActive { return .sample }
-    struct Cache {
-        static var specs: MacSpecs?
-    }
-    if let cached = Cache.specs { return cached }
-
-    let modelStr = MacHardwareProfile.currentModel
-
-    var size = 0
-    sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
-    var brand = [CChar](repeating: 0, count: size)
-    sysctlbyname("machdep.cpu.brand_string", &brand, &size, nil, 0)
-    let cpuStr = String(cString: brand)
-
-    let name = friendlyModelName(model: modelStr, cpuBrand: cpuStr)
-
-    var cores: Int32 = 0
-    var logical: Int32 = 0
-    var mem: UInt64 = 0
-    var freq: Int64 = 0
-    var l2: Int64 = 0
-    var l3: Int64 = 0
-    var len = MemoryLayout<Int32>.size
-    sysctlbyname("hw.physicalcpu", &cores, &len, nil, 0)
-    sysctlbyname("hw.logicalcpu", &logical, &len, nil, 0)
-    len = MemoryLayout<UInt64>.size
-    sysctlbyname("hw.memsize", &mem, &len, nil, 0)
-    len = MemoryLayout<Int64>.size
-    sysctlbyname("hw.cpufrequency_max", &freq, &len, nil, 0)
-    sysctlbyname("hw.l2cachesize", &l2, &len, nil, 0)
-    sysctlbyname("hw.l3cachesize", &l3, &len, nil, 0)
-
-    // Performance levels give the P/E core split.
-    var pCores: Int32 = 0
-    var eCores: Int32 = 0
-    var pL2: Int64 = 0
-    var eL2: Int64 = 0
-    var len32 = MemoryLayout<Int32>.size
-    var len64 = MemoryLayout<Int64>.size
-    _ = sysctlbyname("hw.perflevel0.physicalcpu", &pCores, &len32, nil, 0)
-    _ = sysctlbyname("hw.perflevel1.physicalcpu", &eCores, &len32, nil, 0)
-    _ = sysctlbyname("hw.perflevel0.l2cachesize", &pL2, &len64, nil, 0)
-    _ = sysctlbyname("hw.perflevel1.l2cachesize", &eL2, &len64, nil, 0)
-
-    let memGB = Int(mem / 1_073_741_824)
-    let maxMHz = freq > 0 ? Int(freq / 1_000_000) : nil
-    let l3MB = l3 > 0 ? Int(l3 / 1_048_576) : nil
-    let l2MB: Int? = (pL2 + eL2) > 0 ? Int((pL2 + eL2) / 1_048_576) : (l2 > 0 ? Int(l2 / 1_048_576) : nil)
-
-    let phys = Int(cores)
-    let pc = pCores > 0 ? Int(pCores) : phys
-    let ec = eCores > 0 ? Int(eCores) : 0
-
-    // GPU via IOKit (simple name). On Apple Silicon this is often the SoC name
-    // (same as cpuBrand); callers should not label it "GPU".
-    // Also read gpu-core-count for useful detail (e.g. 14 on M3 Pro).
-    var gpuStr: String? = nil
-    var gpuCoreCount: Int? = nil
-    if let service = IOServiceMatching("IOAccelerator") {
-        var iterator: io_iterator_t = 0
-        if IOServiceGetMatchingServices(kIOMainPortDefault, service, &iterator) == KERN_SUCCESS {
-            let obj = IOIteratorNext(iterator)
-            if obj != 0 {
-                if let name = IORegistryEntryCreateCFProperty(obj, "model" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String {
-                    gpuStr = name
-                }
-                if let n = IORegistryEntryCreateCFProperty(obj, "gpu-core-count" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber {
-                    gpuCoreCount = n.intValue
-                }
-                IOObjectRelease(obj)
-            }
-            IOObjectRelease(iterator)
+    private static func read() -> MacSpecs {
+        func number(_ name: String) -> Int {
+            // Some of these are 32 bits wide. The rest stays zero, and every Mac is little-endian.
+            var value: Int64 = 0
+            var size = MemoryLayout<Int64>.size
+            return sysctlbyname(name, &value, &size, nil, 0) == 0 ? Int(value) : 0
         }
-    }
-
-    // Fix GPU label: never expose SoC/CPU name (e.g. "Apple M3 Pro") as GPU.
-    if let g = gpuStr, g.trimmingCharacters(in: .whitespacesAndNewlines) == cpuStr.trimmingCharacters(in: .whitespacesAndNewlines) || g.hasPrefix("Apple ") {
-        if let gc = gpuCoreCount, gc > 0 {
-            gpuStr = "\(gc)-core GPU"
-        } else {
-            gpuStr = "Apple GPU"
+        func text(_ name: String) -> String {
+            var size = 0
+            guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return "" }
+            var buffer = [CChar](repeating: 0, count: size)
+            guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else { return "" }
+            return String(cString: buffer)
         }
-    } else if gpuStr == nil, let gc = gpuCoreCount, gc > 0 {
-        gpuStr = "\(gc)-core GPU"
+        let physical = number("hw.physicalcpu")
+        let performance = number("hw.perflevel0.physicalcpu")
+        let sharedCache = number("hw.perflevel0.l2cachesize") + number("hw.perflevel1.l2cachesize")
+        let cache = sharedCache > 0 ? sharedCache : number("hw.l2cachesize")
+        let frequency = number("hw.cpufrequency_max")
+        return MacSpecs(
+            name: MacModelCatalog.friendlyName(model: MacHardwareProfile.currentModel, cpuBrand: text("machdep.cpu.brand_string")),
+            physicalCores: physical,
+            logicalCores: number("hw.logicalcpu"),
+            cpuPCores: performance > 0 ? performance : physical,
+            cpuECores: number("hw.perflevel1.physicalcpu"),
+            memoryGB: Int(ProcessInfo.processInfo.physicalMemory / 1_073_741_824),
+            gpuCores: (RegistryEntry.first(of: "IOAccelerator")?["gpu-core-count"] as? NSNumber)?.intValue,
+            maxCPUMHz: frequency > 0 ? frequency / 1_000_000 : nil,
+            l2CacheMB: cache > 0 ? cache / 1_048_576 : nil
+        )
     }
-
-    // SMC revision and firmware (simple)
-    let smcVer: String? = nil // extend with SMC read if needed
-    let fwVer: String? = nil
-
-    let result = MacSpecs(
-        model: modelStr,
-        name: name,
-        cpuBrand: cpuStr,
-        physicalCores: phys,
-        logicalCores: Int(logical),
-        cpuPCores: pc,
-        cpuECores: ec,
-        memoryGB: memGB,
-        gpu: gpuStr,
-        gpuCores: gpuCoreCount,
-        maxCPUMHz: maxMHz,
-        l2CacheMB: l2MB,
-        l3CacheMB: l3MB,
-        smcVersion: smcVer,
-        firmwareVersion: fwVer
-    )
-    Cache.specs = result
-    return result
 }
 
-/// Host-level usage counters for the System tab. A stable instance preserves
-/// the short session trail, but its single sampling task only runs while that
-/// tab is visible.
-///
-/// Battery/power sampling: 5s interval for responsive Watts (especially charging power
-/// computed from IOPS current × SMC/AppleSmartBattery voltage). Still very lightweight
-/// (IOReg + IOPS are cheap); full health/cycles change slowly but we refresh together.
+/// One entry of the IOKit registry, released with its owner.
+private final class RegistryEntry {
+    private let entry: io_registry_entry_t
 
+    private init(_ entry: io_registry_entry_t) { self.entry = entry }
+
+    deinit { IOObjectRelease(entry) }
+
+    static func first(of service: String) -> RegistryEntry? {
+        let entry = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching(service))
+        return entry == 0 ? nil : RegistryEntry(entry)
+    }
+
+    subscript(key: String) -> Any? {
+        IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+    }
+}
+
+/// The battery as macOS describes it, and when it was read.
+private struct BatteryReading {
+    var percent: Double
+    var isCharging: Bool
+    var flowState: BatteryFlowState
+    var onExternalPower: Bool?
+    var sampledAt: Date
+    var minutesRemaining: Int?
+    var watts: Double?
+    var healthPercent: Double?
+    var cycleCount: Int?
+    var adapterWatts: Double?
+    var temperatureCelsius: Double?
+    var currentMilliamps: Double?
+    var voltageMillivolts: Double?
+}
+
+/// Host-level usage counters. The delta counters live here, so one instance
+/// serves every surface. Slow facts are kept between samples: the GPU for four
+/// seconds, the battery for five, the disk for a minute.
 actor SystemUsageSampler {
     private var previousTicks: [[UInt32]] = []
     private var previousNetworkTotals: (received: UInt64, sent: UInt64, at: Date)?
     private var cachedGPU: Double?
     private var lastGPURead = Date.distantPast
-    private var cachedBattery: (percent: Double, charging: Bool, flowState: BatteryFlowState, onExternalPower: Bool?, sampledAt: Date, minutesRemaining: Int?, watts: Double?, signedWatts: Double?, healthPercent: Double?, cycleCount: Int?, adapterWatts: Double?, tempC: Double?, currentMA: Double?, voltageMV: Double?)?
+    private var cachedBattery: BatteryReading?
     private var lastBatteryRead = Date.distantPast
     private var cachedDisk: (used: UInt64, total: UInt64) = (0, 0)
     private var lastDiskRead = Date.distantPast
+    /// Asking for the port takes a reference each time, and nothing returns it.
+    private let host = mach_host_self()
 
     /// Delta counters cannot report honest CPU/network activity from a single
     /// read. Prime them over a short interval so the first visible card never
@@ -298,19 +245,19 @@ actor SystemUsageSampler {
             uptime: ProcessInfo.processInfo.systemUptime,
             thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue,
             batteryPercent: cachedBattery?.percent,
-            batteryCharging: cachedBattery?.charging,
+            batteryCharging: cachedBattery?.isCharging,
             batteryFlowState: cachedBattery?.flowState ?? .unknown,
             batteryOnExternalPower: cachedBattery?.onExternalPower,
             batterySampledAt: cachedBattery?.sampledAt,
             batteryMinutesRemaining: cachedBattery?.minutesRemaining,
             batteryWatts: cachedBattery?.watts,
-            batterySignedWatts: cachedBattery?.signedWatts,
+            batterySignedWatts: cachedBattery.flatMap { BatteryTelemetryRules.signedWatts($0.watts, state: $0.flowState) },
             batteryHealthPercent: cachedBattery?.healthPercent,
             batteryCycleCount: cachedBattery?.cycleCount,
             batteryAdapterWatts: cachedBattery?.adapterWatts,
-            batteryTempC: cachedBattery?.tempC,
-            batteryCurrentMA: cachedBattery?.currentMA,
-            batteryVoltageMV: cachedBattery?.voltageMV,
+            batteryTempC: cachedBattery?.temperatureCelsius,
+            batteryCurrentMA: cachedBattery?.currentMilliamps,
+            batteryVoltageMV: cachedBattery?.voltageMillivolts,
             diskUsedBytes: cachedDisk.used,
             diskTotalBytes: cachedDisk.total,
             networkReceivedKBps: network?.receivedKBps,
@@ -318,139 +265,62 @@ actor SystemUsageSampler {
         )
     }
 
-    /// Internal battery via IOPowerSources + AppleSmartBattery IORegistry (SMC-backed) for rich data.
-    /// Returns nil on desktop Macs without internal battery. Lightweight: 5s for power (W) updates.
-    /// Power (W) = |current(mA)| × voltage(mV) / 1_000_000. Prioritizes IOPS "Current" + registry/SMC
-    /// "Voltage"/"AppleRawBatteryVoltage" (or IOPS "Voltage"). Falls back to Amperage (SMC). Always abs
-    /// so watts positive; emphasized for charging scenarios.
-    private func readBattery() -> (percent: Double, charging: Bool, flowState: BatteryFlowState, onExternalPower: Bool?, sampledAt: Date, minutesRemaining: Int?, watts: Double?, signedWatts: Double?, healthPercent: Double?, cycleCount: Int?, adapterWatts: Double?, tempC: Double?, currentMA: Double?, voltageMV: Double?)? {
+    /// Percentage, state and remaining time come from IOPowerSources; cycles,
+    /// capacity and temperature from the battery's own registry entry. Nil on a
+    /// Mac without a battery.
+    private func readBattery() -> BatteryReading? {
         guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let sources = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+              let sources = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef],
+              let description = sources.lazy
+                  .compactMap({ IOPSGetPowerSourceDescription(blob, $0)?.takeUnretainedValue() as? [String: Any] })
+                  .first(where: { $0[kIOPSTypeKey] as? String == kIOPSInternalBatteryType }),
+              let capacity = description[kIOPSCurrentCapacityKey] as? Int,
+              let maximum = description[kIOPSMaxCapacityKey] as? Int, maximum > 0 else { return nil }
 
-        var percent: Double?
-        var charging = false
-        var onExternalPower: Bool?
-        var minutes: Int?
-        var timeToFull: Int?
-        var timeToEmpty: Int?
-        var currentMA: Double?
-        var voltageFromIOPS: Double?
-
-        for source in sources {
-            guard let description = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: Any],
-                  (description[kIOPSTypeKey] as? String) == kIOPSInternalBatteryType else { continue }
-
-            if let cur = description[kIOPSCurrentCapacityKey] as? Int,
-               let maxc = description[kIOPSMaxCapacityKey] as? Int, maxc > 0 {
-                percent = Double(cur) / Double(maxc) * 100
-            }
-            charging = (description[kIOPSIsChargingKey] as? Bool) ?? false
-            if let powerSourceState = description[kIOPSPowerSourceStateKey] as? String {
-                if powerSourceState == kIOPSACPowerValue { onExternalPower = true }
-                else if powerSourceState == kIOPSBatteryPowerValue { onExternalPower = false }
-            }
-            if let curNum = description["Current"] as? NSNumber {
-                currentMA = curNum.doubleValue
-            }
-            if let vNum = description["Voltage"] as? NSNumber {
-                voltageFromIOPS = vNum.doubleValue
-            } else if let v = description["Voltage"] as? Int {
-                voltageFromIOPS = Double(v)
-            }
-            timeToFull = description[kIOPSTimeToFullChargeKey] as? Int
-            timeToEmpty = description[kIOPSTimeToEmptyKey] as? Int
-            break
+        let isCharging = description[kIOPSIsChargingKey] as? Bool ?? false
+        let onExternalPower: Bool? = switch description[kIOPSPowerSourceStateKey] as? String {
+        case kIOPSACPowerValue: true
+        case kIOPSBatteryPowerValue: false
+        default: nil
         }
+        let flowState = BatteryTelemetryRules.flowState(charging: isCharging, onExternalPower: onExternalPower)
+        let battery = RegistryEntry.first(of: "AppleSmartBattery")
 
-        guard percent != nil else { return nil }
-        let flowState = BatteryTelemetryRules.flowState(charging: charging, onExternalPower: onExternalPower)
-        minutes = BatteryTelemetryRules.remainingMinutes(
-            state: flowState,
-            timeToFull: timeToFull,
-            timeToEmpty: timeToEmpty
-        )
-
-        // Rich data via AppleSmartBattery registry entry (SMC data). Keys: Voltage, AppleRaw*, Amperage, etc.
-        var cycleCount: Int?
-        var voltageMV: Double?
-        var tempC: Double?
-        var nomCap: Int?
-        var desCap: Int?
-        var smcAmperage: Double?
-
-        var battIterator: io_iterator_t = 0
-        if IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"), &battIterator) == KERN_SUCCESS {
-            defer { IOObjectRelease(battIterator) }
-            let entry = IOIteratorNext(battIterator)
-            if entry != 0 {
-                defer { IOObjectRelease(entry) }
-                if let c = IORegistryEntryCreateCFProperty(entry, "CycleCount" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int {
-                    cycleCount = c
-                }
-                if let v = IORegistryEntryCreateCFProperty(entry, "Voltage" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int {
-                    voltageMV = Double(v)
-                } else if let v = IORegistryEntryCreateCFProperty(entry, "AppleRawBatteryVoltage" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int {
-                    voltageMV = Double(v)
-                }
-                if let t = IORegistryEntryCreateCFProperty(entry, "Temperature" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int {
-                    // 10th of a Kelvin (typical): 3077 -> ~34.55 °C
-                    tempC = Double(t) / 10.0 - 273.15
-                }
-                if let n = IORegistryEntryCreateCFProperty(entry, "NominalChargeCapacity" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int {
-                    nomCap = n
-                }
-                let topLevelDesign = IORegistryEntryCreateCFProperty(entry, "DesignCapacity" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int
-                var nestedDesign: Int?
-                if let batteryData = IORegistryEntryCreateCFProperty(entry, "BatteryData" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? [String: Any] {
-                    nestedDesign = batteryData["DesignCapacity"] as? Int
-                }
-                desCap = BatteryTelemetryRules.designCapacity(topLevel: topLevelDesign, nestedBatteryData: nestedDesign)
-                // SMC Amperage (signed mA, large uint64 often represents negative when discharging)
-                if let a = IORegistryEntryCreateCFProperty(entry, "Amperage" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int64 {
-                    smcAmperage = Double(a)
-                } else if let a = IORegistryEntryCreateCFProperty(entry, "Amperage" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int {
-                    smcAmperage = Double(a)
-                } else if let a = IORegistryEntryCreateCFProperty(entry, "InstantAmperage" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int64 {
-                    smcAmperage = Double(a)
-                }
-            }
-        }
-
-        // Prefer IOPS current; fallback to SMC Amperage if IOPS missing (rare).
-        if currentMA == nil, let sma = smcAmperage {
-            currentMA = sma
-        }
-        // Prefer registry/SMC voltage; fallback to IOPS voltage if present.
-        if voltageMV == nil, let vi = voltageFromIOPS {
-            voltageMV = vi
-        }
-
-        // Compute watts from IOPS or SMC sources: |mA| * mV / 1e6 . Positive always.
+        func number(_ value: Any?) -> Double? { (value as? NSNumber)?.doubleValue }
+        // Drawn current can arrive as an unsigned 64-bit pattern of a negative number.
+        func signed(_ value: Any?) -> Double? { (value as? NSNumber).map { Double($0.int64Value) } }
+        let current = number(description["Current"]) ?? signed(battery?["Amperage"]) ?? signed(battery?["InstantAmperage"])
+        let voltage = number(battery?["Voltage"]) ?? number(battery?["AppleRawBatteryVoltage"]) ?? number(description["Voltage"])
         var watts: Double?
-        var signedWatts: Double?
-        if let ma = currentMA, let mv = voltageMV, mv > 0 {
-            watts = abs(ma) * mv / 1_000_000.0
-        }
+        if let current, let voltage, voltage > 0 { watts = abs(current) * voltage / 1_000_000 }
+        let adapter = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any]
 
-        signedWatts = BatteryTelemetryRules.signedWatts(watts, state: flowState)
-
-        // Health is only shown when it is backed by actual capacity data or an
-        // explicit OS condition. Charge percentage is never a health proxy.
-        let healthPercent = BatteryTelemetryRules.healthPercent(nominalCapacity: nomCap, designCapacity: desCap)
-
-        // Adapter details (only present when AC/external connected). Provides direct Watts.
-        var adapterWatts: Double?
-        if let ad = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any] {
-            if let w = (ad["Watts"] as? NSNumber)?.doubleValue ?? (ad["Watts"] as? Int).map(Double.init) {
-                adapterWatts = w
-            }
-        }
-
-        let usedCycles = BatteryTelemetryRules.measuredCycleCount(cycleCount)
-        return (
-            percent!, charging, flowState, onExternalPower, .now, minutes,
-            watts, signedWatts, healthPercent, usedCycles, adapterWatts,
-            tempC, currentMA, voltageMV
+        return BatteryReading(
+            percent: Double(capacity) / Double(maximum) * 100,
+            isCharging: isCharging,
+            flowState: flowState,
+            onExternalPower: onExternalPower,
+            sampledAt: .now,
+            minutesRemaining: BatteryTelemetryRules.remainingMinutes(
+                state: flowState,
+                timeToFull: description[kIOPSTimeToFullChargeKey] as? Int,
+                timeToEmpty: description[kIOPSTimeToEmptyKey] as? Int
+            ),
+            watts: watts,
+            // Health needs a real capacity. The charge percentage never stands in for it.
+            healthPercent: BatteryTelemetryRules.healthPercent(
+                nominalCapacity: battery?["NominalChargeCapacity"] as? Int,
+                designCapacity: BatteryTelemetryRules.designCapacity(
+                    topLevel: battery?["DesignCapacity"] as? Int,
+                    nestedBatteryData: (battery?["BatteryData"] as? [String: Any])?["DesignCapacity"] as? Int
+                )
+            ),
+            cycleCount: BatteryTelemetryRules.measuredCycleCount(battery?["CycleCount"] as? Int),
+            adapterWatts: number(adapter?["Watts"]),
+            // Tenths of a kelvin: 3077 is 34.55 °C.
+            temperatureCelsius: number(battery?["Temperature"]).map { $0 / 10 - 273.15 },
+            currentMilliamps: current,
+            voltageMillivolts: voltage
         )
     }
 
@@ -525,7 +395,7 @@ actor SystemUsageSampler {
         var infoArray: processor_info_array_t?
         var infoCount: mach_msg_type_number_t = 0
         guard host_processor_info(
-            mach_host_self(),
+            host,
             PROCESSOR_CPU_LOAD_INFO,
             &processorCount,
             &infoArray,
@@ -550,7 +420,7 @@ actor SystemUsageSampler {
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64>.stride / MemoryLayout<integer_t>.stride)
         let result = withUnsafeMutablePointer(to: &statistics) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+                host_statistics64(host, HOST_VM_INFO64, $0, &count)
             }
         }
         guard result == KERN_SUCCESS else { return (0, 0) }

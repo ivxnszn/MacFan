@@ -1,27 +1,29 @@
-import Combine
 import Foundation
+import Observation
 
-/// Live thermal readings. Views that only draw temperatures observe this
-/// object, so a toast or a port list cannot redraw the chart.
+/// Live thermal readings. A view that reads one of these values is redrawn
+/// when that value changes, and only then.
 @MainActor
-final class ThermalLiveState: ObservableObject {
-    @Published var snapshot: ThermalSnapshot = .unavailable
-    @Published var measuredCPUCelsius: Double?
+@Observable
+final class ThermalLiveState {
+    var snapshot: ThermalSnapshot = .unavailable
+    var measuredCPUCelsius: Double?
     /// The colour of every surface, and whether macOS is slowing this Mac.
     /// One owner, so the menu bar, the popover and the window always agree.
-    @Published private(set) var mood: PixelMood = .silent
-    @Published private(set) var isUnderPressure = false
-    @Published var measurementSerial: UInt = 0
-    @Published var history: [TelemetrySample] = []
-    @Published var thermalTrail: [TelemetrySample] = []
-    @Published var selectedRange: HistoryRange = .hour {
+    private(set) var mood: PixelMood = .silent
+    private(set) var isUnderPressure = false
+    /// Counts readings. Two equal readings in a row still count as two.
+    var measurementSerial: UInt = 0
+    var history: [TelemetrySample] = []
+    var thermalTrail: [TelemetrySample] = []
+    var selectedRange: HistoryRange = .hour {
         didSet {
             guard selectedRange != oldValue else { return }
             onRangeChange?()
         }
     }
-    @Published var isDashboardVisible = false
-    var onRangeChange: (() -> Void)?
+    var isDashboardVisible = false
+    @ObservationIgnored var onRangeChange: (() -> Void)?
 
     func updateMood(thermalStateRaw: Int) {
         let pressure = ThermalStatusCopy.reportsPressure(thermalStateRaw: thermalStateRaw)
@@ -33,34 +35,34 @@ final class ThermalLiveState: ObservableObject {
 
 /// Fan-control state shown by the popover, sidebar, and Settings.
 @MainActor
-final class ControlLiveState: ObservableObject {
-    @Published var capability: ControlCapability = .monitoring
-    @Published var activeMode: FanMode = .system
-    @Published var pendingMode: FanMode?
-    @Published var smartBoostPolicy = SmartBoostPolicy() {
+@Observable
+final class ControlLiveState {
+    var capability: ControlCapability = .monitoring
+    var activeMode: FanMode = .system
+    var pendingMode: FanMode?
+    var smartBoostPolicy = SmartBoostPolicy() {
         didSet {
             guard smartBoostPolicy != oldValue else { return }
             onPolicyChange?()
         }
     }
-    @Published var smartBoostStatus: SmartBoostStatus = .inactive
-    @Published var isExpertUnlocked = false
-    @Published var expertRPM: [Int: Double] = [:]
-    @Published var expertCurves: [Int: FanCurve] = [:]
-    @Published var expertUsesCurve = false
-    @Published var toast: String?
-    @Published var coolBurstUntil: Date?
+    var smartBoostStatus: SmartBoostStatus = .inactive
+    var isExpertUnlocked = false
+    var expertRPM: [Int: Double] = [:]
+    var expertCurves: [Int: FanCurve] = [:]
+    var expertUsesCurve = false
+    var toast: String?
+    var coolBurstUntil: Date?
     /// The owner picked Auto by hand, which pauses keep-cool until re-engaged.
-    @Published var keepCoolIsPaused = false
-    @Published var keepCoolAtLaunch = false {
+    var keepCoolIsPaused = false
+    var keepCoolAtLaunch = false {
         didSet {
             guard keepCoolAtLaunch != oldValue else { return }
             onKeepCoolChange?(keepCoolAtLaunch)
         }
     }
-    var onPolicyChange: (() -> Void)?
-    var onKeepCoolChange: ((Bool) -> Void)?
-
+    @ObservationIgnored var onPolicyChange: (() -> Void)?
+    @ObservationIgnored var onKeepCoolChange: ((Bool) -> Void)?
 
     /// Keep-cool is on, but the fans have not been checked on this start and
     /// the Mac is not hot, so nothing runs yet.
@@ -69,21 +71,11 @@ final class ControlLiveState: ObservableObject {
     }
 }
 
-/// Coder diagnostics. A new port list must not redraw the thermal chart.
+/// What a developer looks for: who uses the power, and which ports are open.
 @MainActor
-final class CoderLiveState: ObservableObject {
-    @Published var projectEnergy: [ProjectEnergyGroup] = []
-    @Published var listeningPorts: [ListeningPort] = []
-    @Published var systemWatts: Double?
-}
-
-/// Holds the action model without publishing. SwiftUI views observe the
-/// narrower live states instead of one object that changes on every message.
-@MainActor
-final class AppSession: ObservableObject {
-    let model: AppModel
-
-    init(model: AppModel) {
-        self.model = model
-    }
+@Observable
+final class CoderLiveState {
+    var projectEnergy: [ProjectEnergyGroup] = []
+    var listeningPorts: [ListeningPort] = []
+    var systemWatts: Double?
 }

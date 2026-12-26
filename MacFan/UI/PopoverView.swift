@@ -22,11 +22,11 @@ struct PopoverView: View {
         NSSize(width: 388, height: min(664, (NSScreen.main?.visibleFrame.height ?? 700) - 32))
     }
 
-    @EnvironmentObject private var session: AppSession
-    @EnvironmentObject private var thermal: ThermalLiveState
-    @EnvironmentObject private var control: ControlLiveState
-    @EnvironmentObject private var coder: CoderLiveState
-    @EnvironmentObject private var settings: AppSettings
+    @Environment(AppModel.self) private var model
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(ControlLiveState.self) private var control
+    @Environment(CoderLiveState.self) private var coder
+    @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onShowDashboard: (DashboardTab?) -> Void
     let onShowSettings: () -> Void
@@ -38,7 +38,6 @@ struct PopoverView: View {
     private let size = Self.size
     private let usageSampler = SystemUsageScheduler.shared
 
-    private var model: AppModel { session.model }
     private var theme: PixelTheme { PixelTheme(mood: thermal.mood) }
     private var heating: [ProjectEnergyGroup] { ProjectEnergyGrouping.heating(coder.projectEnergy, limit: 3) }
 
@@ -315,7 +314,8 @@ struct PopoverView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 6) {
+        @Bindable var settings = settings
+        return HStack(spacing: 6) {
             Text(trend)
                 .macFanCallout()
                 .foregroundStyle(theme.soft)
@@ -520,7 +520,7 @@ private struct PopoverTrailCanvas: View, Equatable {
     let tint: Color
 
     var body: some View {
-        Canvas(rendersAsynchronously: true) { context, size in
+        Canvas(rendersAsynchronously: true) { @Sendable context, size in
             guard !data.entries.isEmpty else {
                 let txt = Text(LocalizedCopy.text("Collecting history"))
                     .font(.macFanChartTick) // canvas draw requires Text + .font (not View modifier chain)

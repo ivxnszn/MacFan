@@ -1,3 +1,4 @@
+@preconcurrency import Darwin
 import Foundation
 import IOKit
 
@@ -5,16 +6,19 @@ protocol ThermalTelemetryProviding: Sendable {
     func snapshot() async -> ThermalSnapshot
     /// Every temperature key that answers, for someone who can name them.
     func temperatureKeys() async -> [String]
+    /// What the whole Mac draws, when a sensor says so.
+    func systemWatts() async -> Double?
     func resetAfterWake() async
 }
 
 extension ThermalTelemetryProviding {
     func temperatureKeys() async -> [String] { [] }
+    func systemWatts() async -> Double? { nil }
 }
 
 /// Read-only access to the Apple SMC user client. Fan writes intentionally do not exist in this type.
 /// The wire layout follows the public MIT-licensed research cited in THIRD_PARTY_NOTICES.md.
-final class SMCConnection: @unchecked Sendable {
+final class SMCConnection {
     enum Error: Swift.Error, LocalizedError {
         case connectionFailed
         case ioKit(kern_return_t)
@@ -390,7 +394,10 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
 
     func systemWatts() -> Double? {
         guard let connection else { return nil }
-        return CoderSampler.systemWatts(using: connection)
+        for key in CoderDiagnostics.powerKeys {
+            if let watts = CoderDiagnostics.liveWatts(try? connection.readFloat(key: key)) { return watts }
+        }
+        return nil
     }
 
     func resetAfterWake() {

@@ -30,7 +30,7 @@ enum MacFanCLI {
                 guard !line.isEmpty,
                       let reply = MacFanMCP.respond(to: line, report: { MacFanStatusStore.loadFresh() }) else { continue }
                 print(reply)
-                fflush(stdout)
+                fflush(nil)
             }
         case "--salamander":
             print(salamander)
