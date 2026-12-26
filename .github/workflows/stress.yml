@@ -9,10 +9,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3, 4]
+        # fixed: the branch as it is. detector: SwiftUI measures the window
+        # itself again, and the run-time check stays on to report any call made
+        # off the main thread.
+        variant: [fixed, detector]
+        machine: [1, 2]
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - if: matrix.variant == 'detector'
+        run: |
+          sed -i '' '/disable-dynamic-actor-isolation/d' project.yml
+          sed -i '' '/content.sizingOptions = \[\]/d' MacFan/App/DashboardWindowController.swift
+          git diff --stat
+      - run: brew install xcodegen && xcodegen generate
       - run: swift Scripts/ci-widen-display.swift
       - name: Repeat until it fails
         run: |
@@ -36,5 +46,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: evidence-${{ matrix.machine }}
+          name: evidence-${{ matrix.variant }}-${{ matrix.machine }}
           path: evidence

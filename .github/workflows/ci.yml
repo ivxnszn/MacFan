@@ -147,3 +147,9 @@ jobs:
         with:
           name: screenshots
           path: build/screenshots
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: crash-reports
+          path: ~/Library/Logs/DiagnosticReports
+          if-no-files-found: ignore
