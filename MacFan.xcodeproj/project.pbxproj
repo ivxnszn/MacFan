@@ -1110,6 +1110,7 @@
 				OTHER_LDFLAGS = (
 					"-lsqlite3",
 				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-dynamic-actor-isolation";
 				PRODUCT_BUNDLE_IDENTIFIER = local.macfan;
 				PRODUCT_MODULE_NAME = MacFan;
 				PRODUCT_NAME = MacFan;
@@ -1136,6 +1137,7 @@
 				OTHER_LDFLAGS = (
 					"-lsqlite3",
 				);
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -disable-dynamic-actor-isolation";
 				PRODUCT_BUNDLE_IDENTIFIER = local.macfan;
 				PRODUCT_MODULE_NAME = MacFan;
 				PRODUCT_NAME = MacFan;
