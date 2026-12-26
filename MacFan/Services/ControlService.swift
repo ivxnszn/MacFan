@@ -531,7 +531,8 @@ actor LocalHelperControlBackend: FanControlBackend {
         let generation = connectionGeneration
         return connection.xpc.remoteObjectProxyWithErrorHandler { [weak self] error in
             onError(error)
-            Task { await self?.connectionWasLost(generation: generation, message: error.localizedDescription) }
+            let message = error.localizedDescription
+            Task { [weak self] in await self?.connectionWasLost(generation: generation, message: message) }
         } as? MacFanControlXPC
     }
 
@@ -546,7 +547,7 @@ actor LocalHelperControlBackend: FanControlBackend {
         configureAllowedNumberArrays(on: interface)
         newConnection.remoteObjectInterface = interface
         newConnection.interruptionHandler = { [weak self] in
-            Task {
+            Task { [weak self] in
                 await self?.connectionWasLost(
                     generation: generation,
                     message: LocalizedCopy.text("The helper connection was interrupted. macOS has resumed automatic fan control.")
@@ -554,7 +555,7 @@ actor LocalHelperControlBackend: FanControlBackend {
             }
         }
         newConnection.invalidationHandler = { [weak self] in
-            Task {
+            Task { [weak self] in
                 await self?.connectionWasLost(
                     generation: generation,
                     message: LocalizedCopy.text("The helper connection closed. macOS has resumed automatic fan control.")

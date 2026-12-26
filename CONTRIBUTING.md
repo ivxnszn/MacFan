@@ -19,6 +19,19 @@ For anything larger, open an issue first, so that nobody works for nothing.
 2. Add it to `AppLanguage` in `MacFan/App/AppSettings.swift`, to `LocalizedCopy.locale`, and to `CFBundleLocalizations` in `project.yml`.
 3. Look at the popover in your language. It is narrow, and long sentences wrap.
 
+## How the code is laid out
+
+| Folder | Holds |
+| --- | --- |
+| `MacFan/Domain` | The rules: thresholds, verdicts, wording, the island. Plain Swift, tested on Linux. |
+| `MacFan/Services` | What reads the Mac or writes to disk. Actors, one per source. |
+| `MacFan/App` | The model, the menu-bar item and the windows. |
+| `MacFan/UI` | SwiftUI views. |
+| `MacFanHelper` | The root helper, the only code that can move a fan. |
+| `MacFanCLI` | The `macfan` command and its MCP server. |
+
+The project builds in Swift 6 mode and without warnings. Views read their state with `@Environment`, and Observation redraws only those that show what changed: keep a value that changes often in a small view of its own. An asynchronous `Canvas` draws outside the main thread, so its closure is `@Sendable`.
+
 ## What must stay true
 
 - No network service, analytics, account, or cloud dependency.

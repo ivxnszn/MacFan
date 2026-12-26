@@ -348,8 +348,13 @@ actor AppleSMCTelemetryService: ThermalTelemetryProviding {
             )
         }
 
-        let discovery = discovery ?? SMCDiscovery.make(using: connection, profile: profile)
-        self.discovery = discovery
+        let discovery: SMCDiscovery
+        if let found = self.discovery {
+            discovery = found
+        } else {
+            discovery = .make(using: connection, profile: profile)
+            self.discovery = discovery
+        }
 
         // The fastest sampling tick is 2 s, so a sub-second value cache never
         // hits; every read goes straight to the SMC connection.
