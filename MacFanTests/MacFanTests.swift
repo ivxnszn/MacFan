@@ -179,6 +179,13 @@ final class MacFanTests: XCTestCase {
 }
 
 final class BatteryTelemetryRulesTests: XCTestCase {
+    func testDischargeCurrentKeepsItsSignEvenWhenTheRegistryDropsIt() {
+        XCTAssertEqual(BatteryTelemetryRules.signedMilliamps(NSNumber(value: -1_500)), -1_500)
+        XCTAssertEqual(BatteryTelemetryRules.signedMilliamps(NSNumber(value: UInt64(bitPattern: -1_500))), -1_500)
+        XCTAssertEqual(BatteryTelemetryRules.signedMilliamps(NSNumber(value: 2_000)), 2_000)
+        XCTAssertNil(BatteryTelemetryRules.signedMilliamps(nil))
+    }
+
     func testPowerSourceStateDistinguishesAdapterIdle() {
         XCTAssertEqual(BatteryTelemetryRules.flowState(charging: true, onExternalPower: true), .charging)
         XCTAssertEqual(BatteryTelemetryRules.flowState(charging: false, onExternalPower: true), .connectedIdle)

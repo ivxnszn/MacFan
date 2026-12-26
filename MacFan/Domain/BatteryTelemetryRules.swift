@@ -22,6 +22,12 @@ enum BatteryTelemetryRules {
         return value
     }
 
+    /// The registry reports a discharge either as a negative number or as the
+    /// same bits read without a sign.
+    static func signedMilliamps(_ value: NSNumber?) -> Double? {
+        value.map { Double($0.int64Value) }
+    }
+
     static func flowState(charging: Bool, onExternalPower: Bool?) -> BatteryFlowState {
         if charging { return .charging }
         guard let onExternalPower else { return .unknown }

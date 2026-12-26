@@ -287,8 +287,7 @@ actor SystemUsageSampler {
         let battery = RegistryEntry.first(of: "AppleSmartBattery")
 
         func number(_ value: Any?) -> Double? { (value as? NSNumber)?.doubleValue }
-        // Drawn current can arrive as an unsigned 64-bit pattern of a negative number.
-        func signed(_ value: Any?) -> Double? { (value as? NSNumber).map { Double($0.int64Value) } }
+        func signed(_ value: Any?) -> Double? { BatteryTelemetryRules.signedMilliamps(value as? NSNumber) }
         let current = number(description["Current"]) ?? signed(battery?["Amperage"]) ?? signed(battery?["InstantAmperage"])
         let voltage = number(battery?["Voltage"]) ?? number(battery?["AppleRawBatteryVoltage"]) ?? number(description["Voltage"])
         var watts: Double?
