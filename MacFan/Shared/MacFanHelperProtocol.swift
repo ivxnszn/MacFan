@@ -16,12 +16,12 @@ enum MacFanHelperConstants {
 /// filesystem, process, or shell-command primitive.
 @objc protocol MacFanControlXPC {
     func capabilities(
-        with reply: @escaping (
+        with reply: @escaping @Sendable (
             Bool, Bool, [NSNumber], [NSNumber], [NSNumber], [NSNumber], String
         ) -> Void
     )
 
-    func preflight(with reply: @escaping (Bool, String) -> Void)
+    func preflight(with reply: @escaping @Sendable (Bool, String) -> Void)
 
     /// Supported modes are `max` and `manual`. Manual requests must contain
     /// exactly one entry for every helper-discovered fan. Max accepts no
@@ -30,9 +30,9 @@ enum MacFanHelperConstants {
         _ mode: String,
         fanIDs: [NSNumber],
         rpms: [NSNumber],
-        reply: @escaping (Bool, [NSNumber], [NSNumber], String) -> Void
+        reply: @escaping @Sendable (Bool, [NSNumber], [NSNumber], String) -> Void
     )
 
-    func restoreSystem(with reply: @escaping (Bool, String) -> Void)
-    func heartbeat(with reply: @escaping (Bool) -> Void)
+    func restoreSystem(with reply: @escaping @Sendable (Bool, String) -> Void)
+    func heartbeat(with reply: @escaping @Sendable (Bool) -> Void)
 }

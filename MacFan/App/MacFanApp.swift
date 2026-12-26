@@ -1,30 +1,29 @@
 import AppKit
-import Combine
 import CoreText
 import SwiftUI
 
-/// One global listener so arrival haptics fire exactly once per state change,
-/// no matter which surfaces are open. Button styles tick on press; this
-/// thunks only when the hardware actually confirms.
+/// One place for arrival haptics, so each change is felt once no matter which
+/// surfaces are open. Buttons tick on press; this one thunks when the hardware
+/// confirms.
 @MainActor
 final class FeedbackCoordinator {
-    private var subscriptions = Set<AnyCancellable>()
+    private let model: AppModel
+    private var loop: ObservationLoop?
+    private var lastMode: FanMode
+    private var couldControl: Bool
 
     init(model: AppModel) {
-        model.control.$activeMode
-            .removeDuplicates()
-            .dropFirst()
-            .receive(on: RunLoop.main)
-            .sink { _ in MacFanHaptics.success() }
-            .store(in: &subscriptions)
-        model.control.$capability
-            .map(\.canControl)
-            .removeDuplicates()
-            .dropFirst()
-            .filter { $0 }
-            .receive(on: RunLoop.main)
-            .sink { _ in MacFanHaptics.success() }
-            .store(in: &subscriptions)
+        self.model = model
+        lastMode = model.activeMode
+        couldControl = model.capability.canControl
+        loop = ObservationLoop { [weak self] in self?.update() }
+    }
+
+    private func update() {
+        let mode = model.activeMode, canControl = model.capability.canControl
+        if mode != lastMode || (canControl && !couldControl) { MacFanHaptics.success() }
+        lastMode = mode
+        couldControl = canControl
     }
 }
 
@@ -61,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
-                Task { @MainActor [weak self] in self?.settingsController?.show() }
+                MainActor.assumeIsolated { self?.settingsController?.show() }
             }
         )
         observeSleepWake()
@@ -205,14 +204,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for name in names {
             windowObservers.append(
                 center.addObserver(forName: name, object: nil, queue: .main) { [weak self] notification in
-                    guard let window = notification.object as? NSWindow,
-                          window.identifier == DashboardWindowController.windowIdentifier else { return }
-                    Task { @MainActor [weak self, weak window] in
-                        guard let self, let window else { return }
+                    let window = notification.object as? NSWindow
+                    MainActor.assumeIsolated {
+                        guard let self, let window, window.identifier == DashboardWindowController.windowIdentifier else { return }
                         let isActuallyVisible = window.isVisible
                             && !window.isMiniaturized
                             && window.occlusionState.contains(.visible)
-                        model.setSurface(.dashboard, visible: isActuallyVisible)
+                        self.model.setSurface(.dashboard, visible: isActuallyVisible)
                     }
                 }
             )
@@ -243,12 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 },
                 onQuit: { NSApp.terminate(nil) }
             )
-            .environmentObject(AppSession(model: model))
-            .environmentObject(model.thermal)
-            .environmentObject(model.control)
-            .environmentObject(model.coder)
-            .environmentObject(settings)
-            .environment(\.locale, settings.locale)
+            .macFanEnvironment(model: model, settings: settings)
         )
         fixturePopoverWindow = window
         window.center()
@@ -272,12 +265,7 @@ struct MacFanApp: App {
     var body: some Scene {
         Settings {
             SettingsView()
-                .environmentObject(AppSession(model: appDelegate.model))
-                .environmentObject(appDelegate.model.thermal)
-                .environmentObject(appDelegate.model.control)
-                .environmentObject(appDelegate.model.coder)
-                .environmentObject(appDelegate.settings)
-                .environment(\.locale, appDelegate.settings.locale)
+                .macFanEnvironment(model: appDelegate.model, settings: appDelegate.settings)
         }
     }
 }

@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SwiftUI
 
 extension Notification.Name {
@@ -13,17 +12,18 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private let settings: AppSettings
     private var window: NSWindow?
-    private var languageObservers = Set<AnyCancellable>()
+    // NSWindow always vends a default contentView, so its absence says nothing.
+    private var isContentAttached = false
+    private var titleLoop: ObservationLoop?
 
     init(model: AppModel, settings: AppSettings) {
         self.model = model
         self.settings = settings
         super.init()
-        settings.$language
-            .dropFirst()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.attachContent() }
-            .store(in: &languageObservers)
+        titleLoop = ObservationLoop { [weak self] in
+            _ = settings.language
+            self?.updateTitle()
+        }
     }
 
     func show() {
@@ -39,23 +39,23 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window.center()
             self.window = window
         }
-        attachContent()
+        updateTitle()
+        if !isContentAttached {
+            window?.contentView = NSHostingView(rootView: SettingsView().macFanEnvironment(model: model, settings: settings))
+            isContentAttached = true
+        }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
 
-    private func attachContent() {
-        guard let window else { return }
-        window.title = LocalizedCopy.text("MacFan Settings")
-        window.contentView = NSHostingView(
-            rootView: SettingsView()
-                .environmentObject(AppSession(model: model))
-                .environmentObject(model.thermal)
-                .environmentObject(model.control)
-                .environmentObject(model.coder)
-                .environmentObject(settings)
-                .environment(\.locale, settings.locale)
-        )
+    /// A closed window must not keep redrawing on every reading.
+    func windowWillClose(_ notification: Notification) {
+        window?.contentView = nil
+        isContentAttached = false
+    }
+
+    private func updateTitle() {
+        window?.title = LocalizedCopy.text("MacFan Settings")
     }
 }
 

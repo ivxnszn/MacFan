@@ -104,7 +104,7 @@ struct OverviewStatRow: View, Equatable {
         }
     }
 
-    static func == (lhs: OverviewStatRow, rhs: OverviewStatRow) -> Bool {
+    nonisolated static func == (lhs: OverviewStatRow, rhs: OverviewStatRow) -> Bool {
         lhs.history == rhs.history &&
         lhs.displayTemperature == rhs.displayTemperature &&
         lhs.fans == rhs.fans &&
@@ -136,7 +136,6 @@ private struct ThermalSummaryCard: View {
                         Text(temperature.map { "\(Int(unit.convert($0).rounded()))°" } ?? "—")
                             .macFanDisplayNumber(42)
                             .foregroundStyle(Color.macFanPrimary)
-                            .macFanLiveNumberTransition()
                         Text(band.label)
                             .macFanSubhead()
                             .foregroundStyle(band.color)
@@ -208,12 +207,10 @@ private struct CoolingSummaryCard: View {
                     Text(fans.isEmpty ? "—" : (averageRPM ?? 0) < 1 ? LocalizedCopy.text("Idle") : Readout.decimal(averageRPM ?? 0, digits: 0))
                         .macFanDisplayNumber((averageRPM ?? 0) < 1 ? 30 : 34)
                         .foregroundStyle(Color.macFanPrimary)
-                        .macFanLiveNumberTransition()
                     if (averageRPM ?? 0) >= 1 {
                         Text(LocalizedCopy.text("RPM")).macFanCallout().foregroundStyle(Color.macFanSecondary)
                     }
                 }
-                .animation(.easeOut(duration: 0.22), value: averageRPM ?? 0)
                 PixelBar(fraction: effort, tint: .macFanViolet)
                 HStack(spacing: 10) {
                     Text(fans.isEmpty ? LocalizedCopy.text("This Mac reports no fan.") : LocalizedCopy.format("%d%% effort · %d fans", Int((effort * 100).rounded()), fans.count))
@@ -256,7 +253,6 @@ private struct ThermalLoadCard: View {
                 Text(isHot ? Readout.duration(secondsAbove) : "0 min")
                     .macFanDisplayNumber(34)
                     .foregroundStyle(tint)
-                    .macFanLiveNumberTransition()
                 Text(LocalizedCopy.format("above the Smart threshold, %@", unit.degreesWithUnit(thresholdCelsius)))
                     .macFanBody()
                     .foregroundStyle(Color.macFanPrimary)
@@ -272,7 +268,6 @@ private struct ThermalLoadCard: View {
             .frame(maxWidth: .infinity, minHeight: 108, maxHeight: .infinity, alignment: .topLeading)
             .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
-            .animation(.easeOut(duration: 0.22), value: secondsAbove)
         }
         .buttonStyle(MacFanPressableStyle())
         .macFanHoverSpecial()
@@ -283,12 +278,19 @@ private struct ThermalLoadCard: View {
 
 // MARK: - Range-aware overview insights
 
-struct InlineOverviewInsights: View {
+struct InlineOverviewInsights: View, Equatable {
     let history: [TelemetrySample]
     let thresholdCelsius: Double
     let hardwareMaximumRPM: Double
     let temperatureUnit: TemperatureUnit
     let onSelect: (TelemetrySample) -> Void
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.thresholdCelsius == rhs.thresholdCelsius
+            && lhs.hardwareMaximumRPM == rhs.hardwareMaximumRPM
+            && lhs.temperatureUnit == rhs.temperatureUnit
+            && ChartHistoryIdentity(lhs.history) == ChartHistoryIdentity(rhs.history)
+    }
 
     private var peak: TelemetrySample? {
         history.max { ($0.displayMaximumTemperatureCelsius ?? -.infinity) < ($1.displayMaximumTemperatureCelsius ?? -.infinity) }
@@ -598,14 +600,14 @@ private func recordedHistoryDurations<Key: Hashable>(
 // MARK: - Hardware strip
 
 /// Which Mac this is, on one line.
-struct OverviewContextStrip: View, Equatable {
-    let snapshot: ThermalSnapshot
-    let usage: SystemUsage?
+struct OverviewContextStrip: View {
+    let live: SystemUsageViewModel
+    @Environment(ThermalLiveState.self) private var thermal
 
-    private var specs: MacSpecs { fetchMacSpecs() }
+    private var specs: MacSpecs { .current }
 
     private var dotColor: Color {
-        switch ThermalStatusCopy.healthDot(thermalStateRaw: usage?.thermalStateRaw) {
+        switch ThermalStatusCopy.healthDot(thermalStateRaw: live.usage?.thermalStateRaw) {
         case .unknown: .macFanMuted
         case .nominal: .macFanMint
         case .fair: .macFanAmberLight
@@ -614,8 +616,8 @@ struct OverviewContextStrip: View, Equatable {
     }
 
     private var session: String {
-        let hardware = LocalizedCopy.format("%d sensors · %d fans", snapshot.sensors.count, snapshot.fans.count)
-        guard let uptime = usage?.uptime, uptime > 3_600 else { return hardware }
+        let hardware = LocalizedCopy.format("%d sensors · %d fans", thermal.snapshot.sensors.count, thermal.snapshot.fans.count)
+        guard let uptime = live.usage?.uptime, uptime > 3_600 else { return hardware }
         return "\(hardware) · \(Readout.duration(uptime))"
     }
 
@@ -648,13 +650,5 @@ struct OverviewContextStrip: View, Equatable {
             }
         }
         .lineLimit(1)
-    }
-
-    static func == (lhs: OverviewContextStrip, rhs: OverviewContextStrip) -> Bool {
-        lhs.snapshot.sourceStatus == rhs.snapshot.sourceStatus &&
-        lhs.snapshot.sensors.count == rhs.snapshot.sensors.count &&
-        lhs.snapshot.fans.count == rhs.snapshot.fans.count &&
-        lhs.usage?.thermalStateRaw == rhs.usage?.thermalStateRaw &&
-        lhs.usage.map { Readout.duration($0.uptime) } == rhs.usage.map { Readout.duration($0.uptime) }
     }
 }

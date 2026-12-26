@@ -2,15 +2,15 @@ import AppKit
 import SwiftUI
 
 struct CoderDiagnosticsView: View {
-    @ObservedObject var journal: ThrottleJournal
-    @ObservedObject var builds: BuildReplayDetector
-    let groups: [ProjectEnergyGroup]
-    let ports: [ListeningPort]
-    let systemWatts: Double?
-    let onTerminate: (ListeningPort) -> Void
-    let onAddMac: () -> Void
+    let journal: ThrottleJournal
+    let builds: BuildReplayDetector
+    @Environment(AppModel.self) private var model
+    @Environment(CoderLiveState.self) private var coder
     @State private var pendingPort: ListeningPort?
     @State private var copiedConnection = false
+
+    private var groups: [ProjectEnergyGroup] { coder.projectEnergy }
+    private var ports: [ListeningPort] { coder.listeningPorts }
 
     /// Nil when this copy of the app was built without its command-line tool.
     private var connectionCommand: String? {
@@ -24,7 +24,7 @@ struct CoderDiagnosticsView: View {
             HStack {
                 Text(LocalizedCopy.text("Coder diagnostics")).macFanTitle2().foregroundStyle(Color.macFanPrimary)
                 Spacer()
-                MacFanSmallButton(LocalizedCopy.text("Name this Mac’s sensors"), action: onAddMac)
+                MacFanSmallButton(LocalizedCopy.text("Name this Mac’s sensors"), action: addMac)
                     .accessibilityIdentifier("coder-add-mac")
                     .help(LocalizedCopy.text("Copies the list of this Mac’s sensors, without any personal data, and opens MacFan’s page on GitHub. Nothing is sent until you do it."))
             }
@@ -34,7 +34,7 @@ struct CoderDiagnosticsView: View {
                 .accessibilityIdentifier("coder-throttle-summary")
 
             HStack(spacing: 12) {
-                metric(LocalizedCopy.text("System power"), systemWatts.map { Readout.watts($0) } ?? LocalizedCopy.text("Unavailable"))
+                metric(LocalizedCopy.text("System power"), coder.systemWatts.map { Readout.watts($0) } ?? LocalizedCopy.text("Unavailable"))
                 metric(LocalizedCopy.text("Projects"), "\(groups.count)")
                 metric(LocalizedCopy.text("Listening ports"), "\(ports.count)")
             }
@@ -117,12 +117,29 @@ struct CoderDiagnosticsView: View {
             titleVisibility: .visible
         ) {
             Button(LocalizedCopy.text("Send stop signal"), role: .destructive) {
-                if let pendingPort { onTerminate(pendingPort) }
+                if let pendingPort { model.terminateListeningPort(pendingPort) }
                 pendingPort = nil
             }
             Button(LocalizedCopy.text("Keep running"), role: .cancel) { pendingPort = nil }
         } message: {
             Text(LocalizedCopy.text("MacFan sends SIGTERM only to a process you own, and only if its start time still matches."))
+        }
+    }
+
+    /// Copies this Mac's profile and opens the page where it is proposed to MacFan.
+    private func addMac() {
+        Task {
+            let profile = await model.hardwareProfile()
+            guard MacHardwareProfile.validate(profile), !profile.sensors.isEmpty,
+                  let text = profile.json.flatMap({ String(data: $0, encoding: .utf8) }),
+                  let page = profile.contributionURL(alreadyNamed: MacHardwareProfile.ofThisMac != nil) else {
+                model.presentToast(LocalizedCopy.text("This Mac has no readable sensor to name"))
+                return
+            }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            model.presentToast(LocalizedCopy.text("Copied. Paste it on the GitHub page"))
+            NSWorkspace.shared.open(page)
         }
     }
 

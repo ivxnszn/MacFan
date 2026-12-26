@@ -1,5 +1,5 @@
-import Combine
 import Foundation
+import Observation
 import ServiceManagement
 
 enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
@@ -71,24 +71,25 @@ enum ThermalChartStyle: String, CaseIterable, Identifiable, Sendable {
 
 /// User preferences persisted in UserDefaults. Everything stays local.
 @MainActor
-final class AppSettings: ObservableObject {
-    private let defaults: UserDefaults
-    private var suppressLaunchAtLoginSync = false
+@Observable
+final class AppSettings {
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var suppressLaunchAtLoginSync = false
 
-    @Published var temperatureUnit: TemperatureUnit {
+    var temperatureUnit: TemperatureUnit {
         didSet { defaults.set(temperatureUnit.rawValue, forKey: Keys.temperatureUnit) }
     }
-    @Published var language: AppLanguage {
+    var language: AppLanguage {
         didSet { defaults.set(language.rawValue, forKey: Keys.language) }
     }
 
     var locale: Locale { language.locale }
-    @Published var menuBarFormat: MenuBarFormat {
+    var menuBarFormat: MenuBarFormat {
         didSet { defaults.set(menuBarFormat.rawValue, forKey: Keys.menuBarFormat) }
     }
     /// Registration happens only when the user flips the toggle — never
     /// silently at launch.
-    @Published var launchAtLogin: Bool {
+    var launchAtLogin: Bool {
         didSet {
             guard !suppressLaunchAtLoginSync, oldValue != launchAtLogin else { return }
             let service = SMAppService.mainApp
@@ -101,35 +102,35 @@ final class AppSettings: ObservableObject {
             }
         }
     }
-    @Published var showPopoverFanBank: Bool {
+    var showPopoverFanBank: Bool {
         didSet { defaults.set(showPopoverFanBank, forKey: Keys.showPopoverFanBank) }
     }
-    @Published var showPopoverTimeline: Bool {
+    var showPopoverTimeline: Bool {
         didSet { defaults.set(showPopoverTimeline, forKey: Keys.showPopoverTimeline) }
     }
-    @Published var showDashboardRPMChart: Bool {
+    var showDashboardRPMChart: Bool {
         didSet { defaults.set(showDashboardRPMChart, forKey: Keys.showDashboardRPMChart) }
     }
-    @Published var showDashboardInlineInsights: Bool {
+    var showDashboardInlineInsights: Bool {
         didSet { defaults.set(showDashboardInlineInsights, forKey: Keys.showDashboardInlineInsights) }
     }
-    @Published var showDashboardLiveModules: Bool {
+    var showDashboardLiveModules: Bool {
         didSet { defaults.set(showDashboardLiveModules, forKey: Keys.showDashboardLiveModules) }
     }
-    @Published var showDashboardSupportingAnalytics: Bool {
+    var showDashboardSupportingAnalytics: Bool {
         didSet { defaults.set(showDashboardSupportingAnalytics, forKey: Keys.showDashboardSupportingAnalytics) }
     }
-    @Published var thermalChartStyle: ThermalChartStyle {
+    var thermalChartStyle: ThermalChartStyle {
         didSet { defaults.set(thermalChartStyle.rawValue, forKey: Keys.thermalChartStyle) }
     }
-    @Published var alertsEnabled: Bool {
+    var alertsEnabled: Bool {
         didSet { defaults.set(alertsEnabled, forKey: Keys.alertsEnabled) }
     }
-    @Published var alertThresholdCelsius: Double {
+    var alertThresholdCelsius: Double {
         didSet { defaults.set(alertThresholdCelsius, forKey: Keys.alertThreshold) }
     }
     /// SMC keys the user starred on the Sensors page.
-    @Published var pinnedSensorKeys: Set<String> {
+    var pinnedSensorKeys: Set<String> {
         didSet { defaults.set(Array(pinnedSensorKeys).sorted(), forKey: Keys.pinnedSensorKeys) }
     }
 

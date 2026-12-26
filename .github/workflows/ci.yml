@@ -77,6 +77,7 @@ jobs:
         env:
           MAX_REST: 1
           MAX_OPEN: 3
+          MAX_DASHBOARD: 4
         run: |
           set -o pipefail
           zsh Scripts/measure-footprint.sh build/DerivedData/Build/Products/Release/MacFan.app | tee -a "$GITHUB_STEP_SUMMARY"
@@ -146,3 +147,9 @@ jobs:
         with:
           name: screenshots
           path: build/screenshots
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: crash-reports
+          path: ~/Library/Logs/DiagnosticReports
+          if-no-files-found: ignore

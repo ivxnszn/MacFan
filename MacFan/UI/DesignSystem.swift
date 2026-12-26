@@ -132,14 +132,6 @@ extension View {
         macFanNumber(size, weight: weight)
     }
 
-    /// Rolls the digits of a live value when it changes.
-    /// Use on any Text showing updating temperatures, RPMs, %, loads, battery, etc.
-    /// Pair with .animation(.easeOut(duration: 0.22), value: rawValue) on an ancestor for best results.
-    /// Avoid on static or Canvas-drawn numbers.
-    func macFanLiveNumberTransition() -> some View {
-        self.contentTransition(.numericText())
-    }
-
     /// Chart/HUD value or inspection label (e.g. hovered point values).
     func macFanChartValue() -> some View {
         font(.macFanChartValue)
@@ -424,7 +416,6 @@ struct FanMeter: View {
                     Text(fan.actualRPM < 1 ? LocalizedCopy.text("Stopped") : fan.displayActual)
                         .macFanLabel(tracking: 0.6)
                         .foregroundStyle(Color.macFanSecondary)
-                        .macFanLiveNumberTransition()
                     if fan.actualRPM >= 1 {
                         Text(LocalizedCopy.text("RPM"))
                             .macFanCaption()
@@ -513,7 +504,6 @@ struct RecapMetric: View {
                 Text(value)
                     .macFanNumber(26, weight: .semibold)
                     .foregroundStyle(tint)
-                    .macFanLiveNumberTransition()
                 if let note { Text(note).macFanCallout().foregroundStyle(Color.macFanMuted) }
             }
         }

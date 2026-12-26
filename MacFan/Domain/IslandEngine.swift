@@ -125,6 +125,7 @@ struct IslandRenderer: Sendable {
     private var backdrop: [Float] = []
     /// True where land hides the sky, so stars and smoke stay behind it.
     private var land: [Bool] = []
+    private var ripples: [Ripple] = []
 
     mutating func render(_ state: IslandEngine.State, motion: IslandEngine.Motion, width: Int) -> IslandEngine.Bitmap {
         let width = max(140, width)
@@ -140,6 +141,7 @@ struct IslandRenderer: Sendable {
             land = canvas.mask
             backdropKey = key
         }
+        if ripples.count != width { ripples = Ripple.columns(width) }
 
         var canvas = PixelCanvas(width: width, height: IslandEngine.height, tone: backdrop, mask: land)
         Self.paintStars(&canvas, motion: motion)
@@ -149,7 +151,7 @@ struct IslandRenderer: Sendable {
         if state.thermalPressure { Self.paintEruption(&canvas, frame: motion.frame) }
         Self.paintHouses(&canvas, lit: state.litWindows)
         if state.hasFan { Self.paintMill(&canvas, angle: motion.millAngle) }
-        Self.paintSea(&canvas, state: state, frame: motion.frame)
+        Self.paintSea(&canvas, ripples: ripples, state: state, frame: motion.frame)
         Self.paintSalamander(&canvas, motion: motion)
         return canvas.bitmap(ramp: state.mood.ramp)
     }
@@ -327,18 +329,46 @@ struct IslandRenderer: Sendable {
         canvas.put(centreX, centreY, 0.05)
     }
 
-    private static func paintSea(_ canvas: inout PixelCanvas, state: IslandEngine.State, frame: Int) {
+    /// Every pixel of the water, eight times a second: the largest cost of a
+    /// frame. Each wave is sin(column + row), so the sines of the columns are
+    /// kept and a pixel needs no trigonometry.
+    private static func paintSea(_ canvas: inout PixelCanvas, ripples: [Ripple], state: IslandEngine.State, frame: Int) {
         let centre = Double(canvas.width / 2), time = Double(frame) / 8
         let memory = min(1, max(0, state.memoryPressure ?? 0.35))
         let surface = horizon + 3 - Int((memory * 9).rounded())
         for y in surface..<canvas.height {
             let depth = Double(y - surface) / Double(canvas.height - surface)
+            let short = Double(y) * 1.7 + time * 1.5, long = -Double(y) * 0.9 - time
+            let row = Ripple(shortSine: sin(short), shortCosine: cos(short), longSine: sin(long), longCosine: cos(long))
+            let reach = 9 + depth * 16
             for x in 0..<canvas.width {
-                let wave = sin(Double(x) * 0.16 + Double(y) * 1.7 + time * 1.5) + sin(Double(x) * 0.05 - Double(y) * 0.9 - time)
-                let spread = (Double(x) - centre) / (9 + depth * 16)
-                let glow = exp(-spread * spread) * state.heat * 0.6
-                let tone = (0.3 - 0.3 * depth) + (wave > 1.25 ? 0.26 * (1 - depth) : 0) + glow * (wave > 0 ? 1 : 0.35) * (1 - depth)
+                let wave = ripples[x].height(over: row)
+                var tone = (0.3 - 0.3 * depth) + (wave > 1.25 ? 0.26 * (1 - depth) : 0)
+                let spread = (Double(x) - centre) / reach
+                // Further out the glow is too faint for five tones.
+                if state.heat > 0, abs(spread) < 3 {
+                    tone += exp(-spread * spread) * state.heat * 0.6 * (wave > 0 ? 1 : 0.35) * (1 - depth)
+                }
                 canvas.put(x, y, y == surface ? 0.72 : max(0, tone))
+            }
+        }
+    }
+
+    /// The two waves of the sea at one column, or at one row and moment.
+    private struct Ripple: Sendable {
+        var shortSine: Double, shortCosine: Double
+        var longSine: Double, longCosine: Double
+
+        /// sin(a + b) = sin a · cos b + cos a · sin b, for both waves.
+        func height(over row: Ripple) -> Double {
+            shortSine * row.shortCosine + shortCosine * row.shortSine
+                + longSine * row.longCosine + longCosine * row.longSine
+        }
+
+        static func columns(_ width: Int) -> [Ripple] {
+            (0..<width).map { x in
+                let short = Double(x) * 0.16, long = Double(x) * 0.05
+                return Ripple(shortSine: sin(short), shortCosine: cos(short), longSine: sin(long), longCosine: cos(long))
             }
         }
     }

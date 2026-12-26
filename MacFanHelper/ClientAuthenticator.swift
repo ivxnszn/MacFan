@@ -131,9 +131,7 @@ final class ClientAuthenticator {
     }
 
     private func executableURL(for pid: pid_t) -> URL? {
-        var buffer = [CChar](repeating: 0, count: 4_096)
-        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
-        guard length > 0 else { return nil }
-        return URL(fileURLWithPath: String(cString: buffer))
+        String.filled(capacity: 4_096) { proc_pidpath(pid, $0.baseAddress, UInt32($0.count)) > 0 }
+            .map { URL(fileURLWithPath: $0) }
     }
 }

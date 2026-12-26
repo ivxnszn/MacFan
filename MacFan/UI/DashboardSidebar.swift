@@ -4,11 +4,10 @@ import SwiftUI
 /// Navigation, control state, modes and fans. Everything that changes a fan
 /// lives here.
 struct DashboardSidebar: View {
-    @EnvironmentObject private var session: AppSession
-    @EnvironmentObject private var thermal: ThermalLiveState
-    @EnvironmentObject private var control: ControlLiveState
-    private var model: AppModel { session.model }
-    @EnvironmentObject private var settings: AppSettings
+    @Environment(AppModel.self) private var model
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(ControlLiveState.self) private var control
+    @Environment(AppSettings.self) private var settings
     @Binding var selectedTab: DashboardTab
     @Binding var showExpertConfirmation: Bool
     @Binding var showClearHistoryConfirmation: Bool
@@ -338,7 +337,8 @@ struct DashboardSidebar: View {
     }
 
     private var smartBoostCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        @Bindable var control = control
+        return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(LocalizedCopy.text("Smart Boost")).macFanSectionLabel()
                 Spacer()
@@ -424,6 +424,7 @@ struct DashboardSidebar: View {
 
     @ViewBuilder
     private var expertControls: some View {
+        @Bindable var control = control
         if thermal.snapshot.fans.isEmpty {
             Text(LocalizedCopy.text("Fan telemetry is required before targets can be edited."))
                 .macFanCallout()
@@ -457,13 +458,15 @@ struct DashboardSidebar: View {
     }
 
     private var fanSelectionStrip: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let fans = thermal.snapshot.fans
+        let selection = selectedFanID ?? fans.first?.id
+        return VStack(alignment: .leading, spacing: 6) {
             Text(LocalizedCopy.text("Tune one fan"))
                 .macFanCaption()
                 .foregroundStyle(Color.macFanSecondary)
             HStack(spacing: 5) {
-                ForEach(thermal.snapshot.fans) { fan in
-                    let selected = (selectedFanID ?? thermal.snapshot.fans.first?.id) == fan.id
+                ForEach(fans) { fan in
+                    let selected = selection == fan.id
                     Button {
                         selectedFanID = fan.id
                         MacFanHaptics.tick()
@@ -532,16 +535,17 @@ struct DashboardSidebar: View {
         control.expertRPM[fan.id] = min(max(value, fan.minimumRPM), fan.maximumRPM)
     }
 
-    @ViewBuilder
     private var expertCurveSummary: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let curves = control.expertCurves
+        let unit = settings.temperatureUnit
+        return VStack(alignment: .leading, spacing: 8) {
             ForEach(thermal.snapshot.fans) { fan in
-                if let curve = control.expertCurves[fan.id] {
+                if let curve = curves[fan.id] {
                     DisclosureGroup(LocalizedCopy.format("%@ curve", fan.name)) {
                         VStack(alignment: .leading, spacing: 7) {
                             ForEach(Array(curve.points.enumerated()), id: \.offset) { index, point in
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(LocalizedCopy.format("%@  ·  %d RPM", settings.temperatureUnit.degreesWithUnit(point.temperature), Int(point.rpm.rounded())))
+                                    Text(LocalizedCopy.format("%@  ·  %d RPM", unit.degreesWithUnit(point.temperature), Int(point.rpm.rounded())))
                                         .macFanNumber(11, weight: .regular)
                                         .foregroundStyle(Color.macFanSecondary)
                                     Slider(
@@ -551,7 +555,7 @@ struct DashboardSidebar: View {
                                     )
                                     .tint(.macFanViolet)
                                     .accessibilityLabel(LocalizedCopy.text("Curve temperature"))
-                                    .accessibilityValue(settings.temperatureUnit.degreesWithUnit(point.temperature))
+                                    .accessibilityValue(unit.degreesWithUnit(point.temperature))
                                     Slider(
                                         value: curveBinding(fan: fan, index: index, keyPath: \.rpm),
                                         in: fan.minimumRPM...max(fan.minimumRPM + 1, fan.maximumRPM),
@@ -569,7 +573,7 @@ struct DashboardSidebar: View {
                     .tint(.macFanSecondary)
                 }
             }
-            Text(LocalizedCopy.format("The %@ point is always pinned to the reported maximum RPM.", settings.temperatureUnit.degreesWithUnit(95)))
+            Text(LocalizedCopy.format("The %@ point is always pinned to the reported maximum RPM.", unit.degreesWithUnit(95)))
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
         }

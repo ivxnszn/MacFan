@@ -3,9 +3,9 @@ import SwiftUI
 /// The island with its two sentences: how this Mac is doing, and why. The
 /// popover and the dashboard open on the same scene, so they cannot disagree.
 struct IslandScene: View {
-    @EnvironmentObject private var thermal: ThermalLiveState
-    @EnvironmentObject private var coder: CoderLiveState
-    @EnvironmentObject private var settings: AppSettings
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(CoderLiveState.self) private var coder
+    @Environment(AppSettings.self) private var settings
     let memoryPercent: Double?
     let identifier: String
     /// Sky removed from the top, for surfaces with less height to give.

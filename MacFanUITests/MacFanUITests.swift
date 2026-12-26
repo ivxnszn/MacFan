@@ -1,5 +1,6 @@
 import XCTest
 
+@MainActor
 final class MacFanUITests: XCTestCase {
     private enum Surface { case dashboard, popover, settings }
 

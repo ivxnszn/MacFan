@@ -1,8 +1,9 @@
 import SwiftUI
 
 struct SystemUsageView: View {
-    @ObservedObject private var viewModel: SystemUsageViewModel
+    private let viewModel: SystemUsageViewModel
     @State private var chartMetric: SystemChartMetric = .cpu
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsTechnicalDetails = false
 
     init(viewModel: SystemUsageViewModel) {
@@ -72,7 +73,7 @@ struct SystemUsageView: View {
                 detail: usage.map { LocalizedCopy.format("%d cores · load %.2f", $0.perCorePercent.count, $0.loadAverage) } ?? LocalizedCopy.text("Sampling…"),
                 fraction: (usage?.cpuTotalPercent ?? 0) / 100,
                 color: .macFanBlue,
-                sparkValues: viewModel.cpuSpark,
+                sparkValues: viewModel.history.map(\.cpu),
                 isSelected: chartMetric == .cpu,
                 action: { selectMetric(.cpu) }
             )
@@ -84,7 +85,7 @@ struct SystemUsageView: View {
                 detail: usage.map { LocalizedCopy.format("%@ of %@", Readout.bytes($0.memoryUsedBytes).text, Readout.bytes($0.memoryTotalBytes).text) } ?? LocalizedCopy.text("Sampling…"),
                 fraction: (usage?.memoryPercent ?? 0) / 100,
                 color: .macFanCyan,
-                sparkValues: viewModel.memorySpark,
+                sparkValues: viewModel.history.map(\.memory),
                 isSelected: chartMetric == .memory,
                 action: { selectMetric(.memory) }
             )
@@ -97,7 +98,7 @@ struct SystemUsageView: View {
                     detail: LocalizedCopy.text("Apple GPU utilization"),
                     fraction: (usage?.gpuPercent ?? 0) / 100,
                     color: .macFanVioletLight,
-                    sparkValues: viewModel.gpuSpark,
+                    sparkValues: viewModel.history.compactMap(\.gpu),
                     isSelected: chartMetric == .gpu,
                     action: { selectMetric(.gpu) }
                 )
@@ -165,7 +166,7 @@ struct SystemUsageView: View {
     private var technicalDetails: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                withAnimation(.easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
             } label: {
                 HStack {
                     Text(LocalizedCopy.text("Technical details"))
@@ -214,9 +215,8 @@ struct SystemUsageView: View {
     private func technicalMetric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
-            Text(value).macFanNumber(12).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+            Text(value).macFanNumber(12).foregroundStyle(Color.macFanPrimary)
         }
-        .animation(.easeOut(duration: 0.18), value: value)
     }
 
     private func selectMetric(_ metric: SystemChartMetric) {
@@ -268,7 +268,7 @@ private struct SystemMetricCard: View {
                     Image(systemName: icon).macFanCallout().foregroundStyle(color)
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
-                    Text(value).macFanHeroNumeric(size: 32).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+                    Text(value).macFanHeroNumeric(size: 32).foregroundStyle(Color.macFanPrimary)
                     Text(unit).macFanNumber(15, weight: .medium).foregroundStyle(Color.macFanSecondary)
                 }
                 .padding(.top, 8)
@@ -345,10 +345,9 @@ private struct SecondarySystemCard: View {
                 .background(Color.white.opacity(0.04), in: PixelRect(8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
-                Text(primary).macFanNumber(20, weight: .semibold).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+                Text(primary).macFanNumber(20, weight: .semibold).foregroundStyle(Color.macFanPrimary)
                 Text(detail).macFanCallout().foregroundStyle(Color.macFanSecondary).lineLimit(1)
             }
-            .animation(.easeOut(duration: 0.22), value: primary)
             Spacer(minLength: 0)
         }
         .frame(maxHeight: .infinity)
@@ -360,9 +359,10 @@ private struct SecondarySystemCard: View {
 }
 
 struct SpecsTeaserCard: View, Equatable {
-    private let specs = fetchMacSpecs()
+    private let specs = MacSpecs.current
 
-    static func == (lhs: SpecsTeaserCard, rhs: SpecsTeaserCard) -> Bool { true } // static cached content; identity is global
+    /// What this Mac is made of never changes.
+    nonisolated static func == (lhs: SpecsTeaserCard, rhs: SpecsTeaserCard) -> Bool { true }
 
     var body: some View {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacingS) {
@@ -389,7 +389,6 @@ struct SpecsTeaserCard: View, Equatable {
                         Text(specs.coreLabel)
                             .macFanNumber(11, weight: .semibold)
                             .foregroundStyle(Color.macFanPrimary)
-                            .contentTransition(.numericText())
                     }
                     HStack(spacing: 4) {
                         Image(systemName: "memorychip")
@@ -442,7 +441,7 @@ struct SpecsTeaserCard: View, Equatable {
 struct CPUCoresGrid: View, Equatable {
     let perCore: [Double]
 
-    static func == (lhs: CPUCoresGrid, rhs: CPUCoresGrid) -> Bool {
+    nonisolated static func == (lhs: CPUCoresGrid, rhs: CPUCoresGrid) -> Bool {
         // Bucket to 1% to avoid micro jitter causing redraws at high refresh.
         func b(_ v: Double) -> Int { Int(v.rounded()) }
         return lhs.perCore.count == rhs.perCore.count &&

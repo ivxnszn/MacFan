@@ -5,7 +5,7 @@ options:
 settings:
   base:
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    SWIFT_VERSION: "5.0"
+    SWIFT_VERSION: "6.0"
     CLANG_ENABLE_MODULES: YES
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_LANGUAGE: en
@@ -68,6 +68,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: local.macfan
         PRODUCT_NAME: MacFan
         PRODUCT_MODULE_NAME: MacFan
+        # SwiftUI may build the rows of a ForEach on its render thread while it
+        # animates. Older SDKs do not say so, and Swift 6 would then stop the
+        # app at run time. What the compiler checks is unchanged.
+        OTHER_SWIFT_FLAGS: $(inherited) -Xfrontend -disable-dynamic-actor-isolation
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
         ARCHS: arm64
@@ -87,6 +91,7 @@ targets:
       - path: MacFanCLI
       - path: MacFan/Domain
       - path: MacFan/Shared/FanControlSafety.swift
+      - path: MacFan/Shared/SystemText.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.macfan.cli

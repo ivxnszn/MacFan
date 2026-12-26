@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 struct SystemUsagePoint: Identifiable, Equatable {
     let timestamp: Date
@@ -39,37 +40,20 @@ enum BatterySessionRules {
     }
 }
 
-private struct SystemUsagePresentation: Equatable {
-    var usage: SystemUsage?
-    var history: [SystemUsagePoint]
-    var cpuSpark: [Double]
-    var memorySpark: [Double]
-    var gpuSpark: [Double]
-    var batterySpark: [Double]
-    var batteryHistory: [BatterySessionPoint]
-
-    static let empty = Self(usage: nil, history: [], cpuSpark: [], memorySpark: [], gpuSpark: [], batterySpark: [], batteryHistory: [])
-}
-
 /// The live host counters of the dashboard. The dashboard runs the only loop;
 /// every card and page reads this one session.
 @MainActor
-final class SystemUsageViewModel: ObservableObject {
-    @Published private var presentation = SystemUsagePresentation.empty
-    private let sampler: any SystemUsageSampling
-    private var runGeneration: UInt = 0
+@Observable
+final class SystemUsageViewModel {
+    private(set) var usage: SystemUsage?
+    private(set) var history: [SystemUsagePoint] = []
+    private(set) var batteryHistory: [BatterySessionPoint] = []
+    @ObservationIgnored private let sampler: any SystemUsageSampling
+    @ObservationIgnored private var runGeneration: UInt = 0
 
     init(sampler: any SystemUsageSampling = SystemUsageScheduler.shared) {
         self.sampler = sampler
     }
-
-    var usage: SystemUsage? { presentation.usage }
-    var history: [SystemUsagePoint] { presentation.history }
-    var cpuSpark: [Double] { presentation.cpuSpark }
-    var memorySpark: [Double] { presentation.memorySpark }
-    var gpuSpark: [Double] { presentation.gpuSpark }
-    var batterySpark: [Double] { presentation.batterySpark }
-    var batteryHistory: [BatterySessionPoint] { presentation.batteryHistory }
 
     func run(pollEvery interval: Duration = .seconds(2)) async {
         // The newest call owns the session, so closing and reopening the
@@ -92,60 +76,38 @@ final class SystemUsageViewModel: ObservableObject {
     }
 
     private func publish(_ next: SystemUsage) {
-        var history = presentation.history
-        var cpuSpark = presentation.cpuSpark
-        var memorySpark = presentation.memorySpark
-        var gpuSpark = presentation.gpuSpark
-        var batterySpark = presentation.batterySpark
-        var batteryHistory = presentation.batteryHistory
-        let point = SystemUsagePoint(
+        history.append(SystemUsagePoint(
             timestamp: .now,
             cpu: next.cpuTotalPercent,
             memory: next.memoryPercent,
             gpu: next.gpuPercent,
             networkDown: next.networkReceivedKBps,
             networkUp: next.networkSentKBps
-        )
-        history.append(point)
+        ))
         if history.count > 90 { history.removeFirst(history.count - 90) }
-        cpuSpark.append(next.cpuTotalPercent)
-        memorySpark.append(next.memoryPercent)
-        if let gpu = next.gpuPercent { gpuSpark.append(gpu) }
-        if let bp = next.batteryPercent,
-           let sampledAt = next.batterySampledAt,
-           presentation.batteryHistory.last?.timestamp != sampledAt {
-            let batteryPoint = BatterySessionPoint(
+        if let percent = next.batteryPercent, let sampledAt = next.batterySampledAt, batteryHistory.last?.timestamp != sampledAt {
+            appendBattery(BatterySessionPoint(
                 timestamp: sampledAt,
-                percent: bp,
+                percent: percent,
                 signedWatts: next.batterySignedWatts,
                 flowState: next.batteryFlowState,
                 temperatureCelsius: next.batteryTempC
-            )
-            if BatterySessionRules.shouldStartNewSegment(previous: batteryHistory.last, next: batteryPoint) {
-                batteryHistory.removeAll(keepingCapacity: true)
-                batterySpark.removeAll(keepingCapacity: true)
-            }
-            batterySpark.append(bp)
-            batteryHistory.append(batteryPoint)
+            ))
         }
-        if cpuSpark.count > 90 { cpuSpark.removeFirst(cpuSpark.count - 90) }
-        if memorySpark.count > 90 { memorySpark.removeFirst(memorySpark.count - 90) }
-        if gpuSpark.count > 90 { gpuSpark.removeFirst(gpuSpark.count - 90) }
-        if batterySpark.count > 90 { batterySpark.removeFirst(batterySpark.count - 90) }
-        if batteryHistory.count > 360 { batteryHistory.removeFirst(batteryHistory.count - 360) }
-        let displayedUsage = presentation.usage.flatMap { presentationEquivalent($0, next) ? $0 : nil } ?? next
-        presentation = SystemUsagePresentation(
-            usage: displayedUsage,
-            history: history,
-            cpuSpark: cpuSpark,
-            memorySpark: memorySpark,
-            gpuSpark: gpuSpark,
-            batterySpark: batterySpark,
-            batteryHistory: batteryHistory
-        )
+        // The cards redraw only for a difference someone could see.
+        if usage.map({ !looksEqual($0, next) }) ?? true { usage = next }
     }
 
-    private func presentationEquivalent(_ lhs: SystemUsage, _ rhs: SystemUsage) -> Bool {
+    private func appendBattery(_ point: BatterySessionPoint) {
+        if BatterySessionRules.shouldStartNewSegment(previous: batteryHistory.last, next: point) {
+            batteryHistory = [point]
+        } else {
+            batteryHistory.append(point)
+            if batteryHistory.count > 360 { batteryHistory.removeFirst(batteryHistory.count - 360) }
+        }
+    }
+
+    private func looksEqual(_ lhs: SystemUsage, _ rhs: SystemUsage) -> Bool {
         func bucket(_ value: Double, step: Double) -> Int { Int((value / step).rounded()) }
         return bucket(lhs.cpuTotalPercent, step: 0.5) == bucket(rhs.cpuTotalPercent, step: 0.5)
             && lhs.perCorePercent.map { bucket($0, step: 1) } == rhs.perCorePercent.map { bucket($0, step: 1) }

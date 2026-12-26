@@ -4,7 +4,7 @@ import SwiftUI
 /// opened.
 struct LiveModuleDetailPage: View {
     let module: SensorModule
-    @ObservedObject var live: SystemUsageViewModel
+    let live: SystemUsageViewModel
     let onClose: () -> Void
 
     private var usage: SystemUsage? { live.usage }
@@ -66,7 +66,6 @@ struct LiveModuleDetailPage: View {
             Text(quantity?.value ?? "—")
                 .macFanHeroNumeric(size: 48)
                 .foregroundStyle(Color.macFanPrimary)
-                .macFanLiveNumberTransition()
             Text(quantity?.unit ?? "")
                 .macFanNumber(18, weight: .medium)
                 .foregroundStyle(Color.macFanSecondary)

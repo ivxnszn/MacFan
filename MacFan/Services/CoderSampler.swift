@@ -5,48 +5,49 @@ import Foundation
 /// Energy is read with `proc_pid_rusage` v6 and only for processes owned by
 /// the current user. Other processes stay listed as unmeasured.
 enum CoderSampler {
-    static func energySamples() -> [ProcessEnergySample] {
+    struct Sweep: Sendable {
+        var processes: [ProcessEnergySample] = []
+        /// Local servers the owner started, by port. A server bound to IPv4 and
+        /// IPv6 is one entry, and macOS services are left out.
+        var ports: [ListeningPort] = []
+        var takenAt = Date.now
+    }
+
+    /// One walk over the processes answers both questions.
+    static func sweep() -> Sweep {
         var roots = ProjectRootCache()
-        return pids().compactMap { pid in
-            guard let info = processInfo(pid) else { return nil }
-            // Another user's process exposes neither its energy nor its folder.
+        var result = Sweep()
+        for pid in pids() {
+            guard let info = processInfo(pid) else { continue }
+            let path = executablePath(pid)
+            // Another user's process exposes neither its energy, its folder nor its ports.
             let isOwn = info.uid == getuid()
             let energy = isOwn ? energyNanojoules(pid) : nil
-            return ProcessEnergySample(
+            let root = isOwn ? workingDirectory(pid).flatMap { roots.root(for: $0) } : nil
+            result.processes.append(ProcessEnergySample(
                 pid: pid,
                 name: info.name,
                 startTime: info.startTime,
                 energyNanojoules: energy,
-                projectRoot: isOwn ? workingDirectory(pid).flatMap { roots.root(for: $0) } : nil,
-                appName: executablePath(pid).flatMap(CoderDiagnostics.appName(forExecutable:)),
+                projectRoot: root,
+                appName: path.flatMap(CoderDiagnostics.appName(forExecutable:)),
                 measured: energy != nil
-            )
-        }
-    }
-
-    /// Local servers the owner started. A server bound to IPv4 and IPv6 is one
-    /// entry, and macOS services are left out.
-    static func listeningPorts() -> [ListeningPort] {
-        var roots = ProjectRootCache()
-        var ports: [ListeningPort] = []
-        for pid in pids() {
-            let listening = Set(listeningTCPPorts(pid))
-            guard !listening.isEmpty,
-                  let info = processInfo(pid),
-                  let path = executablePath(pid), !CoderDiagnostics.isSystemExecutable(path) else { continue }
-            let project = workingDirectory(pid).flatMap { roots.root(for: $0) }.map(CoderDiagnostics.projectName(forRoot:))
-            ports += listening.map {
+            ))
+            guard isOwn, let path, !CoderDiagnostics.isSystemExecutable(path) else { continue }
+            result.ports += Set(listeningTCPPorts(pid)).map {
                 ListeningPort(
                     port: $0,
                     pid: pid,
                     processName: info.name,
-                    project: project,
+                    project: root.map(CoderDiagnostics.projectName(forRoot:)),
                     startTime: info.startTime,
                     ownerUID: info.uid
                 )
             }
         }
-        return ports.sorted { ($0.port, $0.pid) < ($1.port, $1.pid) }
+        result.ports.sort { ($0.port, $0.pid) < ($1.port, $1.pid) }
+        result.takenAt = .now
+        return result
     }
 
     static func terminate(port: ListeningPort) -> Bool {
@@ -58,14 +59,6 @@ enum CoderSampler {
             observedStart: info.startTime
         ) else { return false }
         return kill(port.pid, SIGTERM) == 0
-    }
-
-    static func systemWatts(using connection: SMCConnection) -> Double? {
-        var readings: [String: Double?] = [:]
-        for key in CoderDiagnostics.powerKeys {
-            readings[key] = try? connection.readFloat(key: key)
-        }
-        return CoderDiagnostics.firstLivePower(readings: readings)?.watts
     }
 
     /// Many processes share one working directory. Each folder is walked once
@@ -111,19 +104,17 @@ enum CoderSampler {
         var info = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.stride)
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
-        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        guard proc_name(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        let name = String.filled(capacity: Int(MAXPATHLEN)) { proc_name(pid, $0.baseAddress, UInt32($0.count)) > 0 }
+        guard let name else { return nil }
         return ProcessInfoRecord(
-            name: String(cString: buffer),
+            name: name,
             uid: info.pbi_uid,
             startTime: TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000
         )
     }
 
     private static func executablePath(_ pid: pid_t) -> String? {
-        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
-        return String(cString: buffer)
+        String.filled(capacity: 4 * Int(MAXPATHLEN)) { proc_pidpath(pid, $0.baseAddress, UInt32($0.count)) > 0 }
     }
 
     private static func workingDirectory(_ pid: pid_t) -> String? {

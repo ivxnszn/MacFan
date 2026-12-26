@@ -17,13 +17,13 @@ private final class HelperSession: NSObject, MacFanControlXPC {
     }
 
     func capabilities(
-        with reply: @escaping (Bool, Bool, [NSNumber], [NSNumber], [NSNumber], [NSNumber], String) -> Void
+        with reply: @escaping @Sendable (Bool, Bool, [NSNumber], [NSNumber], [NSNumber], [NSNumber], String) -> Void
     ) {
         service?.capabilities(sessionID: id, reply: reply)
             ?? reply(false, false, [], [], [], [], "The helper session ended.")
     }
 
-    func preflight(with reply: @escaping (Bool, String) -> Void) {
+    func preflight(with reply: @escaping @Sendable (Bool, String) -> Void) {
         service?.preflight(sessionID: id, reply: reply)
             ?? reply(false, "The helper session ended.")
     }
@@ -32,23 +32,25 @@ private final class HelperSession: NSObject, MacFanControlXPC {
         _ mode: String,
         fanIDs: [NSNumber],
         rpms: [NSNumber],
-        reply: @escaping (Bool, [NSNumber], [NSNumber], String) -> Void
+        reply: @escaping @Sendable (Bool, [NSNumber], [NSNumber], String) -> Void
     ) {
         service?.setMode(mode, sessionID: id, fanIDs: fanIDs, rpms: rpms, reply: reply)
             ?? reply(false, [], [], "The helper session ended.")
     }
 
-    func restoreSystem(with reply: @escaping (Bool, String) -> Void) {
+    func restoreSystem(with reply: @escaping @Sendable (Bool, String) -> Void) {
         service?.restoreSystem(sessionID: id, reply: reply)
             ?? reply(false, "The helper session ended.")
     }
 
-    func heartbeat(with reply: @escaping (Bool) -> Void) {
+    func heartbeat(with reply: @escaping @Sendable (Bool) -> Void) {
         service?.heartbeat(sessionID: id, reply: reply) ?? reply(false)
     }
 }
 
-final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
+/// `@unchecked Sendable`: once `run` has started, every variable below is read
+/// and written on `controlQueue` only, which also serializes the hardware.
+final class MacFanHelperService: NSObject, NSXPCListenerDelegate, @unchecked Sendable {
     private let listener: NSXPCListener
     private let authenticator: ClientAuthenticator
     private let controlQueue = DispatchQueue(label: "local.macfan.helper.control", qos: .userInitiated)
@@ -141,7 +143,7 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
 
     func capabilities(
         sessionID: String,
-        reply: @escaping (Bool, Bool, [NSNumber], [NSNumber], [NSNumber], [NSNumber], String) -> Void
+        reply: @escaping @Sendable (Bool, Bool, [NSNumber], [NSNumber], [NSNumber], [NSNumber], String) -> Void
     ) {
         controlQueue.async {
             guard self.connections[sessionID] != nil else {
@@ -173,7 +175,7 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
         }
     }
 
-    func preflight(sessionID: String, reply: @escaping (Bool, String) -> Void) {
+    func preflight(sessionID: String, reply: @escaping @Sendable (Bool, String) -> Void) {
         controlQueue.async {
             guard self.connections[sessionID] != nil else {
                 reply(false, "The helper session is no longer active.")
@@ -208,7 +210,7 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
         sessionID: String,
         fanIDs: [NSNumber],
         rpms: [NSNumber],
-        reply: @escaping (Bool, [NSNumber], [NSNumber], String) -> Void
+        reply: @escaping @Sendable (Bool, [NSNumber], [NSNumber], String) -> Void
     ) {
         controlQueue.async {
             guard self.connections[sessionID] != nil else {
@@ -282,14 +284,14 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate {
         }
     }
 
-    func restoreSystem(sessionID: String, reply: @escaping (Bool, String) -> Void) {
+    func restoreSystem(sessionID: String, reply: @escaping @Sendable (Bool, String) -> Void) {
         controlQueue.async {
             let restored = self.restoreLocked(reason: "app requested System")
             reply(restored, restored ? "macOS Auto control restored." : HelperSMCError.restoreNotConfirmed.localizedDescription)
         }
     }
 
-    func heartbeat(sessionID: String, reply: @escaping (Bool) -> Void) {
+    func heartbeat(sessionID: String, reply: @escaping @Sendable (Bool) -> Void) {
         controlQueue.async {
             let accepted = self.lease.heartbeat(sessionID: sessionID)
             if accepted, let hw = self.hardware, !self.activeTargets.isEmpty {

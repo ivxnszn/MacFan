@@ -1,19 +1,21 @@
 import Foundation
+import Observation
 
 /// Records thermal-pressure episodes from `ProcessInfo.thermalState`.
 /// The journal stays in memory and in the local support folder. It never
 /// notifies and never changes fan control.
 @MainActor
-final class ThrottleJournal: ObservableObject {
-    @Published private(set) var episodes: [ThrottleEpisode] = []
+@Observable
+final class ThrottleJournal {
+    private(set) var episodes: [ThrottleEpisode] = []
     private var openEpisode: ThrottleEpisode?
-    private var pausedForSleep = false
+    @ObservationIgnored private var pausedForSleep = false
     /// Only increases. The 24-hour summary can shrink when an old episode
     /// leaves the window; a build must not lose slowdown that already happened.
-    private(set) var observedSlowdownSeconds: TimeInterval = 0
-    private var lastObservedAt: Date?
-    private var lastPressured = false
-    private let fileURL: URL
+    @ObservationIgnored private(set) var observedSlowdownSeconds: TimeInterval = 0
+    @ObservationIgnored private var lastObservedAt: Date?
+    @ObservationIgnored private var lastPressured = false
+    @ObservationIgnored private let fileURL: URL
 
     init(fileURL: URL = ThrottleJournal.defaultURL) {
         self.fileURL = fileURL
@@ -112,16 +114,14 @@ final class ThrottleJournal: ObservableObject {
 
 /// Notices builds from compiler activity. The rules live in `BuildReplayRules`.
 @MainActor
-final class BuildReplayDetector: ObservableObject {
-    @Published private(set) var builds: [BuildReplay] = []
-    private var rules = BuildReplayRules()
-
-    /// Includes the build that is still running. The saved list keeps only
-    /// finished builds so a relaunch does not revive a stale open session.
-    var visibleBuilds: [BuildReplay] { rules.visibleBuilds }
+@Observable
+final class BuildReplayDetector {
+    /// Oldest first, with the build that is still running at the end.
+    private(set) var visibleBuilds: [BuildReplay] = []
+    @ObservationIgnored private var rules = BuildReplayRules()
 
     func observe(samples: [ProcessEnergySample], cpuCelsius: Double?, slowedSeconds: TimeInterval, at date: Date = .now) {
         rules.observe(samples: samples, cpuCelsius: cpuCelsius, slowedSeconds: slowedSeconds, at: date)
-        if builds != rules.builds { builds = rules.builds }
+        if visibleBuilds != rules.visibleBuilds { visibleBuilds = rules.visibleBuilds }
     }
 }

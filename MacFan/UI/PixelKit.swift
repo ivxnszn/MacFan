@@ -58,8 +58,8 @@ struct PixelRect: InsettableShape {
         let rect = frame.insetBy(dx: inset, dy: inset)
         guard rect.width > 0, rect.height > 0 else { return Path() }
         let pixel = Self.pixel
-        let room = Int(min(rect.width, rect.height) / 2 / pixel)
-        let steps = room >= insets.count ? insets : (room >= 1 ? [1] : [])
+        let room = min(rect.width, rect.height) / 2 / pixel
+        let steps = room >= CGFloat(insets.count) ? insets : (room >= 1 ? [1] : [])
         guard !steps.isEmpty else { return Path(rect) }
 
         // One quarter, walked from the side towards the top.

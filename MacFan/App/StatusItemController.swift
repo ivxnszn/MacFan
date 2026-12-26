@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import SwiftUI
 
 @MainActor
@@ -9,7 +8,7 @@ final class StatusItemController: NSObject {
     private let onShowDashboard: (DashboardTab?) -> Void
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
-    private var subscriptions = Set<AnyCancellable>()
+    private var loops: [ObservationLoop] = []
     private var lastStatusTitle = ""
     private var fanFrame = 0
     private static let fanImages = IslandSprites.fan.indices.map(IslandImage.menuBarFan(frame:))
@@ -76,38 +75,27 @@ final class StatusItemController: NSObject {
             }, onQuit: { [weak self] in
                 self?.popover.performClose(nil)
                 NSApp.terminate(nil)
-            }).environmentObject(AppSession(model: model))
-            .environmentObject(model.thermal)
-            .environmentObject(model.control)
-            .environmentObject(model.coder)
-            .environmentObject(settings)
-            .environment(\.locale, settings.locale)
+            }).macFanEnvironment(model: model, settings: settings)
         )
     }
 
     private func observeModel() {
-        Publishers.CombineLatest3(model.thermal.$snapshot, model.control.$capability, model.control.$activeMode)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _, _, _ in self?.renderStatusItem() }
-            .store(in: &subscriptions)
-        // Unit/format preference changes re-render with the current telemetry.
-        settings.objectWillChange
-            .receive(on: RunLoop.main)
-            .sink { [weak self] in
-                self?.renderStatusItem()
-                self?.refreshPopoverLocaleIfShown()
+        loops = [
+            ObservationLoop { [weak self] in self?.renderStatusItem() },
+            // One position per reading, only while the fans turn. The menu bar
+            // shows life without owning a timer.
+            ObservationLoop { [weak self] in
+                guard let self else { return }
+                _ = model.measurementSerial
+                turnFan()
             }
-            .store(in: &subscriptions)
-        // One position per reading, only while the fans turn. The menu bar
-        // shows life without owning a timer.
-        model.thermal.$measurementSerial
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.turnFan() }
-            .store(in: &subscriptions)
+        ]
     }
 
     private func renderStatusItem() {
         guard let button = statusItem.button else { return }
+        // The words below follow the language, which only this line reads.
+        _ = settings.language
         let snapshot = model.snapshot
         let mode = model.activeMode
         let capability = model.capability
@@ -143,11 +131,6 @@ final class StatusItemController: NSObject {
         guard (model.snapshot.averageActualRPM ?? 0) >= 1 else { return }
         fanFrame = (fanFrame + 1) % Self.fanImages.count
         statusItem.button?.image = Self.fanImages[fanFrame]
-    }
-
-    private func refreshPopoverLocaleIfShown() {
-        guard popover.isShown else { return }
-        popover.contentViewController = makePopoverContent()
     }
 
     private func showPopover() {

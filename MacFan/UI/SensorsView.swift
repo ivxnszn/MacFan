@@ -37,29 +37,19 @@ struct SensorTrail: Equatable, Sendable {
 /// switches and dashboard closes. Data remains in memory and resets only when
 /// the MacFan process quits.
 @MainActor
-final class SensorSessionModel: ObservableObject {
-    struct Presentation: Equatable {
-        var readings: [SensorReading] = []
-        var stats: [String: SensorSessionStats] = [:]
-        var trails: [String: SensorTrail] = [:]
-        var timestamp: Date?
-    }
-
-    @Published private(set) var presentation = Presentation()
-    private var lastObservedTimestamp: Date?
-
-    var readings: [SensorReading] { presentation.readings }
-    var stats: [String: SensorSessionStats] { presentation.stats }
-    var trails: [String: SensorTrail] { presentation.trails }
-    var timestamp: Date? { presentation.timestamp }
+@Observable
+final class SensorSessionModel {
+    private(set) var readings: [SensorReading] = []
+    private(set) var stats: [String: SensorSessionStats] = [:]
+    private(set) var trails: [String: SensorTrail] = [:]
+    private(set) var timestamp: Date?
 
     func observe(_ sensors: [SensorReading], at timestamp: Date) {
         // A SwiftUI surface reopening can present the current snapshot again.
         // Only telemetry ticks with a newer timestamp contribute to statistics.
-        guard lastObservedTimestamp.map({ timestamp > $0 }) ?? true else { return }
-        lastObservedTimestamp = timestamp
-        var nextStats = presentation.stats
-        var nextTrails = presentation.trails
+        guard self.timestamp.map({ timestamp > $0 }) ?? true else { return }
+        var nextStats = stats
+        var nextTrails = trails
         for sensor in sensors {
             if var stat = nextStats[sensor.key] {
                 stat.observe(sensor.celsius)
@@ -71,13 +61,10 @@ final class SensorSessionModel: ObservableObject {
             trail.append(sensor.celsius, at: timestamp)
             nextTrails[sensor.key] = trail
         }
-        let next = Presentation(
-            readings: sensors.sorted { $0.key < $1.key },
-            stats: nextStats,
-            trails: nextTrails,
-            timestamp: timestamp
-        )
-        if next != presentation { presentation = next }
+        readings = sensors.sorted { $0.key < $1.key }
+        stats = nextStats
+        trails = nextTrails
+        self.timestamp = timestamp
     }
 }
 
@@ -90,12 +77,11 @@ enum SensorSort: String, CaseIterable, Identifiable {
 }
 
 struct SensorsView: View {
-    @EnvironmentObject private var appSession: AppSession
-    @EnvironmentObject private var thermal: ThermalLiveState
-    private var model: AppModel { appSession.model }
-    @EnvironmentObject private var settings: AppSettings
+    @Environment(AppModel.self) private var model
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(AppSettings.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject var session: SensorSessionModel
+    let session: SensorSessionModel
 
     @State private var query = ""
     @State private var category: SensorCategory = .all
@@ -116,12 +102,8 @@ struct SensorsView: View {
         }
         return result
     }
-    private var selectedSensor: SensorReading? {
-        if let selectedKey, let selected = filtered.first(where: { $0.key == selectedKey }) { return selected }
-        return filtered.first
-    }
-    private var chartSensors: [SensorReading] {
-        guard let primary = selectedSensor else { return [] }
+
+    private func chartSensors(primary: SensorReading) -> [SensorReading] {
         var result = [primary]
         // Comparisons are always explicit. Keep them visible even when the
         // browsing filter changes, and sort by SMC key so a sensor's visual
@@ -134,6 +116,9 @@ struct SensorsView: View {
     }
 
     var body: some View {
+        // Filtered and sorted once for the whole page, not once per tile.
+        let filtered = self.filtered
+        let selected = filtered.first { $0.key == selectedKey } ?? filtered.first
         VStack(alignment: .leading, spacing: 14) {
             if sensors.isEmpty {
                 emptyState
@@ -141,15 +126,15 @@ struct SensorsView: View {
                 toolbar
                 summaryStrip
 
-                if let selectedSensor {
+                if let selected {
                     SensorFocusCard(
-                        primary: selectedSensor,
-                        seriesSensors: chartSensors,
+                        primary: selected,
+                        seriesSensors: chartSensors(primary: selected),
                         trails: session.trails,
-                        stats: session.stats[selectedSensor.key],
+                        stats: session.stats[selected.key],
                         unit: settings.temperatureUnit,
                         showsTechnicalDetails: $showsTechnicalDetails,
-                        onCopyReading: { copyReading(selectedSensor) }
+                        onCopyReading: { copyReading(selected) }
                     )
                 }
 
@@ -169,7 +154,7 @@ struct SensorsView: View {
                         .foregroundStyle(Color.macFanSecondary)
                         .frame(maxWidth: .infinity, minHeight: 100)
                 } else {
-                    sensorGrid
+                    grid(of: filtered, selectedKey: selected?.key)
                 }
 
                 Text(LocalizedCopy.text("Session statistics persist across tabs and reset when MacFan quits. CSV exports raw Celsius values."))
@@ -317,17 +302,20 @@ struct SensorsView: View {
         .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
     }
 
-    private var sensorGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 310), spacing: 10, alignment: .top)], spacing: 10) {
+    private func grid(of filtered: [SensorReading], selectedKey selected: String?) -> some View {
+        // One copy for every tile: SwiftUI builds them when it needs them.
+        let stats = session.stats, trails = session.trails
+        let unit = settings.temperatureUnit, pinned = settings.pinnedSensorKeys
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 310), spacing: 10, alignment: .top)], spacing: 10) {
             ForEach(filtered) { sensor in
                 SensorTile(
                     sensor: sensor,
-                    stats: session.stats[sensor.key],
-                    trail: session.trails[sensor.key] ?? SensorTrail(),
-                    unit: settings.temperatureUnit,
-                    isSelected: selectedSensor?.key == sensor.key,
-                    isPinned: settings.pinnedSensorKeys.contains(sensor.key),
-                    canPin: settings.pinnedSensorKeys.contains(sensor.key) || settings.pinnedSensorKeys.count < 2,
+                    stats: stats[sensor.key],
+                    trail: trails[sensor.key] ?? SensorTrail(),
+                    unit: unit,
+                    isSelected: selected == sensor.key,
+                    isPinned: pinned.contains(sensor.key),
+                    canPin: pinned.contains(sensor.key) || pinned.count < 2,
                     onSelect: { selectedKey = sensor.key },
                     onPin: {
                         settings.togglePinned(sensor.key)
@@ -399,12 +387,11 @@ private struct SensorSummaryMetric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).macFanLabel(tracking: 0.35).foregroundStyle(Color.macFanMuted)
-            Text(value).macFanNumber(18, weight: .semibold).foregroundStyle(color).macFanLiveNumberTransition()
+            Text(value).macFanNumber(18, weight: .semibold).foregroundStyle(color)
             Text(detail).macFanChartTick().foregroundStyle(Color.macFanSecondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 13)
-        .animation(.easeOut(duration: 0.22), value: value)
     }
 }
 
@@ -450,7 +437,6 @@ private struct SensorTile: View {
                     Text(unit.degrees(sensor.celsius))
                         .macFanNumber(28, weight: .semibold)
                         .foregroundStyle(Color.macFanPrimary)
-                        .macFanLiveNumberTransition()
                     if let delta = trail.delta, abs(delta) >= 1 {
                         Image(systemName: delta > 0 ? "arrow.up.right" : "arrow.down.right")
                             .font(.system(size: 9, weight: .semibold)) // SF Symbol tuned for the compact tile.
@@ -511,6 +497,7 @@ private struct SensorFocusCard: View {
     let stats: SensorSessionStats?
     let unit: TemperatureUnit
     @Binding var showsTechnicalDetails: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onCopyReading: () -> Void
 
     private var series: [SensorChartSeries] {
@@ -557,7 +544,7 @@ private struct SensorFocusCard: View {
                 }
                 Spacer()
                 Button {
-                    withAnimation(.easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
                 } label: {
                     Label(showsTechnicalDetails ? LocalizedCopy.text("Less detail") : LocalizedCopy.text("Technical details"), systemImage: "info.circle")
                         .macFanCaption()
@@ -608,10 +595,9 @@ private struct SensorFocusCard: View {
     private func detailMetric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
-            Text(value).macFanNumber(11.5, weight: .medium).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+            Text(value).macFanNumber(11.5, weight: .medium).foregroundStyle(Color.macFanPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeOut(duration: 0.18), value: value)
     }
 
     private func signedDegrees(_ celsiusDelta: Double) -> String {
@@ -724,7 +710,7 @@ private struct SensorComparisonChart: View {
                 if let inspectedDate {
                     sensorInspector(data: data, at: inspectedDate)
                         .padding(7)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .transition(.opacity)
                 }
             } else {
                 Text(LocalizedCopy.text("Collecting a timestamped sensor trail…"))
@@ -790,7 +776,7 @@ private struct SensorLinesCanvas: View, Equatable {
     let unit: TemperatureUnit
 
     var body: some View {
-        Canvas(rendersAsynchronously: true) { context, size in
+        Canvas(rendersAsynchronously: true) { @Sendable context, size in
             let plot = CGRect(x: 38, y: 10, width: max(size.width - 50, 1), height: max(size.height - 34, 1))
             let domain = max(data.maximumCelsius - data.minimumCelsius, 1)
             let timeSpan = max(data.end.timeIntervalSince(data.start), 1)

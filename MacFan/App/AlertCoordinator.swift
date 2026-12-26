@@ -1,4 +1,3 @@
-import Combine
 import Foundation
 import UserNotifications
 
@@ -10,28 +9,26 @@ final class AlertCoordinator {
     private var engine: AlertEngine
     private let model: AppModel
     private let settings: AppSettings
-    private var subscriptions = Set<AnyCancellable>()
+    private var loop: ObservationLoop?
+    private var wereAlertsEnabled: Bool
     private var requestedAuthorization = false
 
     init(model: AppModel, settings: AppSettings) {
         self.model = model
         self.settings = settings
         engine = AlertEngine(thresholdCelsius: settings.alertThresholdCelsius)
-
-        Publishers.CombineLatest3(model.thermal.$measurementSerial, model.control.$capability, model.control.$activeMode)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _, _, _ in self?.evaluate() }
-            .store(in: &subscriptions)
-        settings.$alertThresholdCelsius
-            .sink { [weak self] threshold in self?.engine.thresholdCelsius = threshold }
-            .store(in: &subscriptions)
-        settings.$alertsEnabled
-            .dropFirst()
-            .sink { [weak self] enabled in if enabled { self?.requestAuthorizationIfNeeded() } }
-            .store(in: &subscriptions)
+        wereAlertsEnabled = settings.alertsEnabled
+        loop = ObservationLoop { [weak self] in self?.evaluate() }
     }
 
     private func evaluate() {
+        // Every reading counts towards sustained heat, even an equal one.
+        _ = model.measurementSerial
+        engine.thresholdCelsius = settings.alertThresholdCelsius
+        // macOS asks for permission when the owner turns alerts on, not at launch.
+        if settings.alertsEnabled, !wereAlertsEnabled { requestAuthorizationIfNeeded() }
+        wereAlertsEnabled = settings.alertsEnabled
+
         // Feeding nil temperature disables the heat path (and its state)
         // without touching control-loss tracking.
         let temperature = settings.alertsEnabled ? model.measuredCPUCelsius : nil
@@ -61,7 +58,7 @@ final class AlertCoordinator {
     private func requestAuthorizationIfNeeded() {
         guard !requestedAuthorization else { return }
         requestedAuthorization = true
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { @Sendable _, _ in }
     }
 
     private func deliver(identifier: String, title: String, body: String) {

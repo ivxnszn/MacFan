@@ -1,5 +1,5 @@
-import Combine
 import Foundation
+import Observation
 
 /// UI surfaces that report visibility so the sampler can slow down when
 /// nobody is looking and speed up the moment something opens.
@@ -8,8 +8,13 @@ enum VisibleSurface: Hashable, Sendable {
     case dashboard
 }
 
+/// Owns the live state and every task that changes it.
+///
+/// `Observable` without the macro: the values it offers belong to the three
+/// live states below, which do the tracking. Reading one through the model is
+/// the same as reading it from its owner.
 @MainActor
-final class AppModel {
+final class AppModel: Observable {
     let thermal = ThermalLiveState()
     let control = ControlLiveState()
     let coder = CoderLiveState()
@@ -23,7 +28,6 @@ final class AppModel {
         set { control.capability = newValue }
     }
 
-    /// Convenience for UI. True whenever control modes are unavailable (monitoring-only).
     var activeMode: FanMode {
         get { control.activeMode }
         set { control.activeMode = newValue }
@@ -68,15 +72,15 @@ final class AppModel {
         get { control.toast }
         set { control.toast = newValue }
     }
-    /// Non-nil while a mode request is in flight so the UI can show progress.
-    /// Verified hardware writes are legitimately slow (the M-series firmware
-    /// unlock alone can take ~10 seconds); the interface must say so.
     /// Latest measured CPU temperature, including readings the UI treats as
     /// visually unchanged. Heat alerts must follow this value, not the gated snapshot.
     var measuredCPUCelsius: Double? {
         get { thermal.measuredCPUCelsius }
         set { thermal.measuredCPUCelsius = newValue }
     }
+    /// Non-nil while a mode request is in flight so the UI can show progress.
+    /// Verified hardware writes are legitimately slow (the M-series firmware
+    /// unlock alone can take ~10 seconds); the interface must say so.
     var pendingMode: FanMode? {
         get { control.pendingMode }
         set { control.pendingMode = newValue }
@@ -241,7 +245,7 @@ final class AppModel {
             // driving an already-armed Smart mode. Coalescing keeps slider
             // edits from building a helper-command backlog.
             if self.activeMode == .smartBoost {
-                self.schedulePeriodicControlRuleIfNeeded(force: true)
+                self.schedulePeriodicControlRuleIfNeeded()
             }
         }
         control.onKeepCoolChange = { [weak self] enabled in
@@ -295,10 +299,16 @@ final class AppModel {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.throttleJournal.observe(thermalStateRaw: ProcessInfo.processInfo.thermalState.rawValue)
-            }
+            MainActor.assumeIsolated { self?.thermalPressureChanged() }
         }
+    }
+
+    /// The colour of every surface follows macOS at once, not at the next reading.
+    private func thermalPressureChanged() {
+        guard !usesTestFixture else { return }
+        let raw = ProcessInfo.processInfo.thermalState.rawValue
+        throttleJournal.observe(thermalStateRaw: raw)
+        thermal.updateMood(thermalStateRaw: raw)
     }
 
     func stop() {
@@ -445,9 +455,9 @@ final class AppModel {
         guard !usesTestFixture else { return }
         if CoderSampler.terminate(port: port) {
             listeningPorts.removeAll { $0.id == port.id }
-            toast = LocalizedCopy.format("Stop signal sent to %@", port.processName)
+            presentToast(LocalizedCopy.format("Stop signal sent to %@", port.processName))
         } else {
-            toast = LocalizedCopy.text("MacFan did not stop that process")
+            presentToast(LocalizedCopy.text("MacFan did not stop that process"))
         }
     }
 
@@ -481,61 +491,48 @@ final class AppModel {
         guard !coderSampleInFlight, now.timeIntervalSince(lastCoderSample) >= 5 else { return }
         lastCoderSample = now
         coderSampleInFlight = true
-        Task.detached(priority: .utility) {
-            let samples = CoderSampler.energySamples()
-            let sampledAt = Date()
-            let ports = CoderSampler.listeningPorts()
-            let watts = (try? SMCConnection()).flatMap { CoderSampler.systemWatts(using: $0) }
-            await MainActor.run { [weak self] in
-                self?.publishCoderDiagnostics(
-                    samples: samples,
-                    sampledAt: sampledAt,
-                    ports: ports,
-                    watts: watts,
-                    snapshot: snapshot,
-                    thermalStateRaw: thermalRaw
-                )
-            }
+        Task.detached(priority: .utility) { [weak self, telemetry] in
+            let sweep = CoderSampler.sweep()
+            let watts = await telemetry.systemWatts()
+            await self?.publishCoderDiagnostics(sweep, watts: watts, snapshot: snapshot, thermalStateRaw: thermalRaw)
         }
     }
 
     private func publishCoderDiagnostics(
-        samples: [ProcessEnergySample],
-        sampledAt: Date,
-        ports: [ListeningPort],
+        _ sweep: CoderSampler.Sweep,
         watts: Double?,
         snapshot: ThermalSnapshot,
         thermalStateRaw: Int
     ) {
         coderSampleInFlight = false
         let cpu = snapshot.displayTemperature?.celsius
-        let (used, elapsed) = energyDelta.advance(samples, at: sampledAt)
+        let (used, elapsed) = energyDelta.advance(sweep.processes, at: sweep.takenAt)
         let groups = ProjectEnergyGrouping.groups(from: used, elapsed: elapsed)
         if projectEnergy != groups { projectEnergy = groups }
-        if listeningPorts != ports { listeningPorts = ports }
+        if listeningPorts != sweep.ports { listeningPorts = sweep.ports }
         if systemWatts != watts { systemWatts = watts }
         buildReplay.observe(
             samples: used,
             cpuCelsius: cpu,
             slowedSeconds: throttleJournal.observedSlowdownSeconds,
-            at: sampledAt
+            at: sweep.takenAt
         )
 
         // The command line reads this file. Nobody needs a rewrite every few
         // seconds while MacFan is only sitting in the menu bar.
         let interval: TimeInterval = visibleSurfaces.isEmpty ? 25 : 5
-        guard sampledAt.timeIntervalSince(lastStatusWrite) >= interval else { return }
-        lastStatusWrite = sampledAt
+        guard sweep.takenAt.timeIntervalSince(lastStatusWrite) >= interval else { return }
+        lastStatusWrite = sweep.takenAt
         let report = MacFanCLIReport(
             schemaVersion: CoderDiagnostics.cliSchemaVersion,
-            generatedAt: sampledAt,
+            generatedAt: sweep.takenAt,
             cpuCelsius: cpu,
             fanRPM: snapshot.averageActualRPM,
             systemWatts: watts,
             thermalState: .init(raw: thermalStateRaw),
             throttledSecondsLast24h: throttleJournal.slowedSeconds,
             projects: groups,
-            ports: ports,
+            ports: sweep.ports,
             builds: buildReplay.visibleBuilds
         )
         Task.detached(priority: .utility) { MacFanStatusStore.save(report) }
@@ -595,7 +592,7 @@ final class AppModel {
                 if mode == .smartBoost {
                     smartBoost = SmartBoostEngine(policy: smartBoostPolicy)
                     smartBoostStatus = .armed
-                    schedulePeriodicControlRuleIfNeeded(force: true)
+                    schedulePeriodicControlRuleIfNeeded()
                 } else {
                     smartBoostStatus = .inactive
                 }
@@ -1021,7 +1018,7 @@ final class AppModel {
         toastTask?.cancel()
         toast = message
         toastTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
             self?.toast = nil
         }
@@ -1074,7 +1071,7 @@ final class AppModel {
     /// There is one periodic rule worker regardless of telemetry cadence. If a
     /// slow helper write spans several samples, they collapse into one rerun
     /// against the newest snapshot instead of forming an XPC backlog.
-    private func schedulePeriodicControlRuleIfNeeded(force _: Bool = false) {
+    private func schedulePeriodicControlRuleIfNeeded() {
         let needsRule = activeMode == .smartBoost || (activeMode == .expert && expertUsesCurve)
         guard capability.canControl, needsRule else { return }
         if periodicControlRuleTask != nil {
@@ -1276,5 +1273,4 @@ final class AppModel {
             )
         }
     }
-
 }

@@ -302,6 +302,57 @@ final class HistoryTierTests: XCTestCase {
         await store.close()
     }
 
+    func testOpeningDropsTheDuplicateIndexOfEarlierVersions() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("macfan-index-\(UUID().uuidString).sqlite")
+        defer { ["", "-wal", "-shm"].forEach { try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + $0)) } }
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let first = HistoryStore(fileURL: url)
+        await first.record(sample(at: now, temperature: 51))
+        await first.close()
+
+        func indexCount(_ setup: String = "") throws -> Int32 {
+            var database: OpaquePointer?, statement: OpaquePointer?
+            XCTAssertEqual(sqlite3_open(url.path, &database), SQLITE_OK)
+            defer { sqlite3_close(database) }
+            XCTAssertEqual(sqlite3_exec(database, setup, nil, nil, nil), SQLITE_OK)
+            let sql = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'samples_timestamp_idx';"
+            XCTAssertEqual(sqlite3_prepare_v2(database, sql, -1, &statement, nil), SQLITE_OK)
+            defer { sqlite3_finalize(statement) }
+            XCTAssertEqual(sqlite3_step(statement), SQLITE_ROW)
+            return sqlite3_column_int(statement, 0)
+        }
+        XCTAssertEqual(try indexCount("CREATE INDEX samples_timestamp_idx ON samples(timestamp);"), 1)
+
+        let second = HistoryStore(fileURL: url)
+        let kept = await second.samples(for: .hour, now: now)
+        await second.close()
+        XCTAssertEqual(kept.first?.hottestCelsius, 51)
+        XCTAssertEqual(try indexCount(), 0)
+    }
+
+    func testPurgingLeavesNothingReadableInTheFile() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("macfan-purge-\(UUID().uuidString).sqlite")
+        defer { ["", "-wal", "-shm"].forEach { try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + $0)) } }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let store = HistoryStore(fileURL: url)
+        for step in 0..<400 { await store.record(sample(at: start.addingTimeInterval(Double(step) * 10), temperature: 55, rpm: 2_345)) }
+        func size() throws -> Int { try XCTUnwrap(FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) }
+
+        await store.purgeAll()
+        let emptied = try size()
+        let left = await store.samples(for: .month, now: start.addingTimeInterval(4_000))
+        XCTAssertTrue(left.isEmpty)
+        let rowsOnDisk = try Data(contentsOf: url).range(of: Data("monitoring".utf8))
+        XCTAssertNil(rowsOnDisk, "A purged row must not survive in a free page")
+
+        // The store keeps working after a purge.
+        await store.record(sample(at: start.addingTimeInterval(4_010), temperature: 60))
+        let next = await store.samples(for: .hour, now: start.addingTimeInterval(4_020))
+        XCTAssertEqual(next.compactMap(\.hottestCelsius), [60])
+        await store.close()
+        XCTAssertLessThan(emptied, 100_000)
+    }
+
     func testExistingAggregateSchemaMigratesInPlaceAndRemainsReadable() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("macfan-tier-legacy-\(UUID().uuidString).sqlite")
         defer {
