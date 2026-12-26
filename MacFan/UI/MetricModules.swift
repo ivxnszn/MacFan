@@ -209,12 +209,10 @@ struct MetricModuleCard<Viz: View>: View {
                             .foregroundStyle(Color.macFanPrimary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
-                            .macFanLiveNumberTransition()
                         Text(unit)
                             .macFanNumber(14, weight: .medium)
                             .foregroundStyle(Color.macFanSecondary)
                     }
-                    .animation(.easeOut(duration: 0.22), value: value)
                     Text(sub)
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)

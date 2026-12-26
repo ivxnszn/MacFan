@@ -39,10 +39,14 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
 
     private func attachContent() {
         window.title = "MacFan"
-        window.contentView = NSHostingView(
+        let content = NSHostingView(
             rootView: DashboardView(router: router)
                 .macFanEnvironment(model: model, settings: settings)
         )
+        // The window sets its own smallest size. By default the whole page is
+        // measured again after every reading to work one out.
+        content.sizingOptions = []
+        window.contentView = content
         isContentAttached = true
     }
 

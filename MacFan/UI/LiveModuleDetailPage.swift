@@ -66,7 +66,6 @@ struct LiveModuleDetailPage: View {
             Text(quantity?.value ?? "—")
                 .macFanHeroNumeric(size: 48)
                 .foregroundStyle(Color.macFanPrimary)
-                .macFanLiveNumberTransition()
             Text(quantity?.unit ?? "")
                 .macFanNumber(18, weight: .medium)
                 .foregroundStyle(Color.macFanSecondary)

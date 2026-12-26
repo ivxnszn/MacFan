@@ -109,7 +109,7 @@ struct SystemSessionChart: View {
                         .macFanInspectionPill()
                         .foregroundStyle(Color.macFanPrimary)
                         .padding(7)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .transition(.opacity)
                 }
             }
         }

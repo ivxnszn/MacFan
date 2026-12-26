@@ -385,12 +385,11 @@ private struct SensorSummaryMetric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).macFanLabel(tracking: 0.35).foregroundStyle(Color.macFanMuted)
-            Text(value).macFanNumber(18, weight: .semibold).foregroundStyle(color).macFanLiveNumberTransition()
+            Text(value).macFanNumber(18, weight: .semibold).foregroundStyle(color)
             Text(detail).macFanChartTick().foregroundStyle(Color.macFanSecondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 13)
-        .animation(.easeOut(duration: 0.22), value: value)
     }
 }
 
@@ -436,7 +435,6 @@ private struct SensorTile: View {
                     Text(unit.degrees(sensor.celsius))
                         .macFanNumber(28, weight: .semibold)
                         .foregroundStyle(Color.macFanPrimary)
-                        .macFanLiveNumberTransition()
                     if let delta = trail.delta, abs(delta) >= 1 {
                         Image(systemName: delta > 0 ? "arrow.up.right" : "arrow.down.right")
                             .font(.system(size: 9, weight: .semibold)) // SF Symbol tuned for the compact tile.
@@ -594,10 +592,9 @@ private struct SensorFocusCard: View {
     private func detailMetric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
-            Text(value).macFanNumber(11.5, weight: .medium).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+            Text(value).macFanNumber(11.5, weight: .medium).foregroundStyle(Color.macFanPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeOut(duration: 0.18), value: value)
     }
 
     private func signedDegrees(_ celsiusDelta: Double) -> String {
@@ -710,7 +707,7 @@ private struct SensorComparisonChart: View {
                 if let inspectedDate {
                     sensorInspector(data: data, at: inspectedDate)
                         .padding(7)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .transition(.opacity)
                 }
             } else {
                 Text(LocalizedCopy.text("Collecting a timestamped sensor trail…"))

@@ -214,9 +214,8 @@ struct SystemUsageView: View {
     private func technicalMetric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
-            Text(value).macFanNumber(12).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+            Text(value).macFanNumber(12).foregroundStyle(Color.macFanPrimary)
         }
-        .animation(.easeOut(duration: 0.18), value: value)
     }
 
     private func selectMetric(_ metric: SystemChartMetric) {
@@ -268,7 +267,7 @@ private struct SystemMetricCard: View {
                     Image(systemName: icon).macFanCallout().foregroundStyle(color)
                 }
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
-                    Text(value).macFanHeroNumeric(size: 32).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+                    Text(value).macFanHeroNumeric(size: 32).foregroundStyle(Color.macFanPrimary)
                     Text(unit).macFanNumber(15, weight: .medium).foregroundStyle(Color.macFanSecondary)
                 }
                 .padding(.top, 8)
@@ -345,10 +344,9 @@ private struct SecondarySystemCard: View {
                 .background(Color.white.opacity(0.04), in: PixelRect(8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
-                Text(primary).macFanNumber(20, weight: .semibold).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+                Text(primary).macFanNumber(20, weight: .semibold).foregroundStyle(Color.macFanPrimary)
                 Text(detail).macFanCallout().foregroundStyle(Color.macFanSecondary).lineLimit(1)
             }
-            .animation(.easeOut(duration: 0.22), value: primary)
             Spacer(minLength: 0)
         }
         .frame(maxHeight: .infinity)
@@ -390,7 +388,6 @@ struct SpecsTeaserCard: View, Equatable {
                         Text(specs.coreLabel)
                             .macFanNumber(11, weight: .semibold)
                             .foregroundStyle(Color.macFanPrimary)
-                            .contentTransition(.numericText())
                     }
                     HStack(spacing: 4) {
                         Image(systemName: "memorychip")

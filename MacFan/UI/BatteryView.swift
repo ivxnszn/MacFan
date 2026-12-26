@@ -167,10 +167,8 @@ private struct BatteryWorkspace: View, Equatable {
                 Text("\(displayPercent)")
                     .macFanNumber(50, weight: .semibold)
                     .foregroundStyle(Color.macFanPrimary)
-                    .macFanLiveNumberTransition()
                 Text("%").macFanNumber(18, weight: .medium).foregroundStyle(Color.macFanSecondary)
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: displayPercent)
             Text(battery.flowState.title).macFanTitle2().foregroundStyle(accent)
             Text(stateDetail).macFanCallout().foregroundStyle(Color.macFanSecondary)
             if history.count > 1 {
@@ -198,7 +196,7 @@ private struct BatteryWorkspace: View, Equatable {
                     Image(systemName: detail == kind ? "chevron.up" : "chevron.right")
                         .macFanChartTick().foregroundStyle(detail == kind ? tint : Color.macFanMuted)
                 }
-                Text(value).macFanNumber(18, weight: .semibold).foregroundStyle(tint).macFanLiveNumberTransition()
+                Text(value).macFanNumber(18, weight: .semibold).foregroundStyle(tint)
                 Text(subtitle).macFanCaption().foregroundStyle(Color.macFanSecondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
@@ -512,7 +510,7 @@ private struct BatteryTechnicalMetric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title).macFanCaption().foregroundStyle(Color.macFanMuted)
-            Text(value).macFanNumber(15, weight: .medium).foregroundStyle(Color.macFanPrimary).macFanLiveNumberTransition()
+            Text(value).macFanNumber(15, weight: .medium).foregroundStyle(Color.macFanPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

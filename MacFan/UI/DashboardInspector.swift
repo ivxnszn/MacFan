@@ -292,12 +292,11 @@ private struct InspectorMetric: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).macFanSectionLabel()
-            Text(value).macFanNumber(15, weight: .semibold).foregroundStyle(tint).macFanLiveNumberTransition()
+            Text(value).macFanNumber(15, weight: .semibold).foregroundStyle(tint)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
         .background(Color.white.opacity(0.025), in: PixelRect(10))
-        .animation(.easeOut(duration: 0.18), value: value)
     }
 }
 
@@ -316,8 +315,6 @@ private struct InspectorEvidenceRow: View {
                 .foregroundStyle(tint)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
-                .macFanLiveNumberTransition()
         }
-        .animation(.easeOut(duration: 0.18), value: value)
     }
 }

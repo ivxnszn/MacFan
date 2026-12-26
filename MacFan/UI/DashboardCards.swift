@@ -136,7 +136,6 @@ private struct ThermalSummaryCard: View {
                         Text(temperature.map { "\(Int(unit.convert($0).rounded()))°" } ?? "—")
                             .macFanDisplayNumber(42)
                             .foregroundStyle(Color.macFanPrimary)
-                            .macFanLiveNumberTransition()
                         Text(band.label)
                             .macFanSubhead()
                             .foregroundStyle(band.color)
@@ -208,12 +207,10 @@ private struct CoolingSummaryCard: View {
                     Text(fans.isEmpty ? "—" : (averageRPM ?? 0) < 1 ? LocalizedCopy.text("Idle") : Readout.decimal(averageRPM ?? 0, digits: 0))
                         .macFanDisplayNumber((averageRPM ?? 0) < 1 ? 30 : 34)
                         .foregroundStyle(Color.macFanPrimary)
-                        .macFanLiveNumberTransition()
                     if (averageRPM ?? 0) >= 1 {
                         Text(LocalizedCopy.text("RPM")).macFanCallout().foregroundStyle(Color.macFanSecondary)
                     }
                 }
-                .animation(.easeOut(duration: 0.22), value: averageRPM ?? 0)
                 PixelBar(fraction: effort, tint: .macFanViolet)
                 HStack(spacing: 10) {
                     Text(fans.isEmpty ? LocalizedCopy.text("This Mac reports no fan.") : LocalizedCopy.format("%d%% effort · %d fans", Int((effort * 100).rounded()), fans.count))
@@ -256,7 +253,6 @@ private struct ThermalLoadCard: View {
                 Text(isHot ? Readout.duration(secondsAbove) : "0 min")
                     .macFanDisplayNumber(34)
                     .foregroundStyle(tint)
-                    .macFanLiveNumberTransition()
                 Text(LocalizedCopy.format("above the Smart threshold, %@", unit.degreesWithUnit(thresholdCelsius)))
                     .macFanBody()
                     .foregroundStyle(Color.macFanPrimary)
@@ -272,7 +268,6 @@ private struct ThermalLoadCard: View {
             .frame(maxWidth: .infinity, minHeight: 108, maxHeight: .infinity, alignment: .topLeading)
             .macFanCard(padding: MacFanMetrics.cardPadding, radius: MacFanMetrics.radiusL)
             .contentShape(Rectangle())
-            .animation(.easeOut(duration: 0.22), value: secondsAbove)
         }
         .buttonStyle(MacFanPressableStyle())
         .macFanHoverSpecial()

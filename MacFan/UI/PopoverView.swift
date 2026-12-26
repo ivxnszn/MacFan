@@ -487,7 +487,7 @@ private struct PopoverThermalChart: View {
                 Text("\(Readout.time(entry.timestamp)) · \(unit.degreesWithUnit(entry.temperature))")
                     .macFanInspectionPill()
                     .padding(5)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.opacity)
             }
         }
         .background(theme.low.opacity(0.35), in: PixelRect(4))
