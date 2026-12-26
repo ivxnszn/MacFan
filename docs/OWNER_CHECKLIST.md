@@ -41,10 +41,11 @@ CI installs and removes the download on a Mac without fans. What it cannot show:
 
 ## 1.0 measurements
 
-`zsh Scripts/measure-footprint.sh` prints both figures below. CI runs it on every pull request, on a virtual machine without sensors, so a real Mac has the last word.
+`zsh Scripts/measure-footprint.sh` prints the first three figures below. CI runs it on every pull request, on a virtual machine without sensors, so a real Mac has the last word.
 
 - Popover closed: under 0.5% CPU and under 60 MB.
 - Popover open with the island animating: under 3% CPU.
+- Dashboard open: under 4% CPU.
 - 48 hours with sleep and wake, no crash.
 - Without helper, without fans, without a battery, or with a silent sensor, the copy stays clear.
 

@@ -73,22 +73,11 @@ jobs:
         with:
           name: MacFan
           path: build/release
-      - name: Profile (temporary)
-        run: |
-          app=build/DerivedData/Build/Products/Release/MacFan.app/Contents/MacOS/MacFan
-          mkdir -p profile
-          MACFAN_UI_TEST_MODE=1 MACFAN_UI_TEST_MOTION=1 MACFAN_UI_TEST_SCENARIO=build "$app" -macfan.introduced YES & pid=$!
-          sleep 10; sample $pid 20 1 -file profile/dashboard.txt || true; kill $pid; sleep 1
-          MACFAN_UI_TEST_MODE=1 MACFAN_UI_TEST_SCENARIO=build "$app" -macfan.introduced YES & pid=$!
-          sleep 10; sample $pid 20 1 -file profile/still.txt || true; kill $pid; sleep 1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: profile
-          path: profile
       - name: Processor and memory cost
         env:
           MAX_REST: 1
           MAX_OPEN: 3
+          MAX_DASHBOARD: 4
         run: |
           set -o pipefail
           zsh Scripts/measure-footprint.sh build/DerivedData/Build/Products/Release/MacFan.app | tee -a "$GITHUB_STEP_SUMMARY"

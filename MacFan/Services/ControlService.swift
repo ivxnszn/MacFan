@@ -53,8 +53,8 @@ actor LocalHelperControlBackend: FanControlBackend {
 
     private var connection: HelperConnection?
     private var connectionGeneration = UUID()
+    /// What the helper last answered.
     private var cachedCapabilities: HelperCapabilities?
-    // Stronger caching of last good capabilities to reduce XPC traffic on every tick.
     private var heartbeatTask: Task<Void, Never>?
     private var hasActiveOverride = false
     private var mustReportControlLoss = false

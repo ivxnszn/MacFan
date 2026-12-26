@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Equal cards in full rows, each row as tall as its tallest card. The few cards of a page are always in the hierarchy, so
-/// VoiceOver finds them before they are scrolled into view.
+/// Equal cards in full rows, each row as tall as its tallest card. The few
+/// cards of a page are always in the hierarchy, so VoiceOver finds them before
+/// they are scrolled into view.
 struct EvenGrid: Layout {
     let minimum: CGFloat
     var spacing: CGFloat = 12
@@ -24,6 +25,16 @@ struct EvenGrid: Layout {
             y += row.height + spacing
         }
     }
+
+    // The grid lines up by its frame. By default SwiftUI places every card a
+    // second time to look for guides inside them.
+    func explicitAlignment(
+        of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGFloat? { nil }
+
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGFloat? { nil }
 
     private struct Row {
         let cards: Subviews

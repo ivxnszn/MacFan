@@ -495,6 +495,7 @@ private struct SensorFocusCard: View {
     let stats: SensorSessionStats?
     let unit: TemperatureUnit
     @Binding var showsTechnicalDetails: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onCopyReading: () -> Void
 
     private var series: [SensorChartSeries] {
@@ -541,7 +542,7 @@ private struct SensorFocusCard: View {
                 }
                 Spacer()
                 Button {
-                    withAnimation(.easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
                 } label: {
                     Label(showsTechnicalDetails ? LocalizedCopy.text("Less detail") : LocalizedCopy.text("Technical details"), systemImage: "info.circle")
                         .macFanCaption()

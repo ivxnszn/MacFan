@@ -541,12 +541,13 @@ struct ThermalCanvas: View {
                 ?? sample.averageFirmwareTargetRPM.map { LocalizedCopy.format("SMC %d RPM", Int($0.rounded())) }
                 ?? LocalizedCopy.text("fans on Auto")
             let deltaColor: Color = delta > 0.3 ? .macFanCoral : (delta < -0.3 ? .macFanSky : .macFanMuted)
-            detailText = context.resolve(
+            let resolved = context.resolve(
                 Text(LocalizedCopy.format("%@° since previous  ·  %@", Readout.signed(displayDelta), target))
                     .font(.macFanChartTick)
                     .foregroundStyle(deltaColor)
             )
-            detailSize = detailText!.measure(in: CGSize(width: 260, height: 40))
+            detailText = resolved
+            detailSize = resolved.measure(in: CGSize(width: 260, height: 40))
         }
 
         let timeSize = timeText.measure(in: CGSize(width: 260, height: 40))

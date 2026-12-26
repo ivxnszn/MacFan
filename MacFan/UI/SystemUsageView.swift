@@ -3,6 +3,7 @@ import SwiftUI
 struct SystemUsageView: View {
     private let viewModel: SystemUsageViewModel
     @State private var chartMetric: SystemChartMetric = .cpu
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsTechnicalDetails = false
 
     init(viewModel: SystemUsageViewModel) {
@@ -165,7 +166,7 @@ struct SystemUsageView: View {
     private var technicalDetails: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                withAnimation(.easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { showsTechnicalDetails.toggle() }
             } label: {
                 HStack {
                     Text(LocalizedCopy.text("Technical details"))
