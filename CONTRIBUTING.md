@@ -30,7 +30,7 @@ For anything larger, open an issue first, so that nobody works for nothing.
 | `MacFanHelper` | The root helper, the only code that can move a fan. |
 | `MacFanCLI` | The `macfan` command and its MCP server. |
 
-The project builds in Swift 6 mode and without warnings. Views read their state with `@Environment`, and Observation redraws only those that show what changed: keep a value that changes often in a small view of its own. An asynchronous `Canvas` draws outside the main thread, so its closure is `@Sendable`.
+The project builds in Swift 6 mode and without warnings. Views read their state with `@Environment`, and Observation redraws only those that show what changed: keep a value that changes often in a small view of its own. An asynchronous `Canvas` draws outside the main thread, so its closure is `@Sendable`. SwiftUI may also build the rows of a `ForEach` there: copy what they show into constants before the `ForEach`, and never read a service from a row.
 
 ## What must stay true
 

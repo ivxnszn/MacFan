@@ -102,12 +102,8 @@ struct SensorsView: View {
         }
         return result
     }
-    private var selectedSensor: SensorReading? {
-        if let selectedKey, let selected = filtered.first(where: { $0.key == selectedKey }) { return selected }
-        return filtered.first
-    }
-    private var chartSensors: [SensorReading] {
-        guard let primary = selectedSensor else { return [] }
+
+    private func chartSensors(primary: SensorReading) -> [SensorReading] {
         var result = [primary]
         // Comparisons are always explicit. Keep them visible even when the
         // browsing filter changes, and sort by SMC key so a sensor's visual
@@ -120,6 +116,9 @@ struct SensorsView: View {
     }
 
     var body: some View {
+        // Filtered and sorted once for the whole page, not once per tile.
+        let filtered = self.filtered
+        let selected = filtered.first { $0.key == selectedKey } ?? filtered.first
         VStack(alignment: .leading, spacing: 14) {
             if sensors.isEmpty {
                 emptyState
@@ -127,15 +126,15 @@ struct SensorsView: View {
                 toolbar
                 summaryStrip
 
-                if let selectedSensor {
+                if let selected {
                     SensorFocusCard(
-                        primary: selectedSensor,
-                        seriesSensors: chartSensors,
+                        primary: selected,
+                        seriesSensors: chartSensors(primary: selected),
                         trails: session.trails,
-                        stats: session.stats[selectedSensor.key],
+                        stats: session.stats[selected.key],
                         unit: settings.temperatureUnit,
                         showsTechnicalDetails: $showsTechnicalDetails,
-                        onCopyReading: { copyReading(selectedSensor) }
+                        onCopyReading: { copyReading(selected) }
                     )
                 }
 
@@ -155,7 +154,7 @@ struct SensorsView: View {
                         .foregroundStyle(Color.macFanSecondary)
                         .frame(maxWidth: .infinity, minHeight: 100)
                 } else {
-                    sensorGrid
+                    grid(of: filtered, selectedKey: selected?.key)
                 }
 
                 Text(LocalizedCopy.text("Session statistics persist across tabs and reset when MacFan quits. CSV exports raw Celsius values."))
@@ -303,17 +302,20 @@ struct SensorsView: View {
         .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
     }
 
-    private var sensorGrid: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 310), spacing: 10, alignment: .top)], spacing: 10) {
+    private func grid(of filtered: [SensorReading], selectedKey selected: String?) -> some View {
+        // One copy for every tile: SwiftUI builds them when it needs them.
+        let stats = session.stats, trails = session.trails
+        let unit = settings.temperatureUnit, pinned = settings.pinnedSensorKeys
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 310), spacing: 10, alignment: .top)], spacing: 10) {
             ForEach(filtered) { sensor in
                 SensorTile(
                     sensor: sensor,
-                    stats: session.stats[sensor.key],
-                    trail: session.trails[sensor.key] ?? SensorTrail(),
-                    unit: settings.temperatureUnit,
-                    isSelected: selectedSensor?.key == sensor.key,
-                    isPinned: settings.pinnedSensorKeys.contains(sensor.key),
-                    canPin: settings.pinnedSensorKeys.contains(sensor.key) || settings.pinnedSensorKeys.count < 2,
+                    stats: stats[sensor.key],
+                    trail: trails[sensor.key] ?? SensorTrail(),
+                    unit: unit,
+                    isSelected: selected == sensor.key,
+                    isPinned: pinned.contains(sensor.key),
+                    canPin: pinned.contains(sensor.key) || pinned.count < 2,
                     onSelect: { selectedKey = sensor.key },
                     onPin: {
                         settings.togglePinned(sensor.key)
