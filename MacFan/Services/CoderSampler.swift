@@ -104,19 +104,17 @@ enum CoderSampler {
         var info = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.stride)
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
-        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        guard proc_name(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
+        let name = String.filled(capacity: Int(MAXPATHLEN)) { proc_name(pid, $0.baseAddress, UInt32($0.count)) > 0 }
+        guard let name else { return nil }
         return ProcessInfoRecord(
-            name: String(cString: buffer),
+            name: name,
             uid: info.pbi_uid,
             startTime: TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000
         )
     }
 
     private static func executablePath(_ pid: pid_t) -> String? {
-        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return nil }
-        return String(cString: buffer)
+        String.filled(capacity: 4 * Int(MAXPATHLEN)) { proc_pidpath(pid, $0.baseAddress, UInt32($0.count)) > 0 }
     }
 
     private static func workingDirectory(_ pid: pid_t) -> String? {

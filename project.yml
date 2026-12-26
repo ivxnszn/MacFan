@@ -87,6 +87,7 @@ targets:
       - path: MacFanCLI
       - path: MacFan/Domain
       - path: MacFan/Shared/FanControlSafety.swift
+      - path: MacFan/Shared/SystemText.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.macfan.cli

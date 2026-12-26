@@ -72,7 +72,7 @@ actor SystemUsageScheduler: SystemUsageSampling {
         return next
     }
 
-    private func exclusive<T>(_ body: () async -> T) async -> T {
+    private func exclusive<T: Sendable>(_ body: () async -> T) async -> T {
         while busy {
             await withCheckedContinuation { waiters.append($0) }
         }

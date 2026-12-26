@@ -44,9 +44,16 @@ This build was tested on hosted Macs, which have no fans, no temperature sensors
 - Network speeds no longer mix kilobytes with a megabyte unit, and disk sizes match the Finder.
 - The dashboard opens inside the screen, whatever its size, and cards never leave one of them alone on a row.
 - Fan control explains itself once, in one sentence, instead of repeating its status three times.
+- After you stopped a server from the ports list, the confirmation stayed on screen until the next action. It now leaves by itself.
+- The popover was rebuilt from scratch whenever any setting changed, which closed what was open in it. Only a change of language does that now.
+- Deleting the history now removes it from the disk, not only from the lists.
+- A discharging battery that macOS reports as an unsigned number no longer loses its power reading.
 
 ### Weight
 
+- MacFan is written in Swift 6: the compiler checks that no value is shared between threads by accident. Its views use Observation, so each part of the screen redraws only when a value it shows has changed.
+- Recording the history costs a third of what it did, and the settings window costs nothing once closed.
+- One walk over the processes now finds both the energy per project and the listening ports. There were two.
 - `Scripts/measure-footprint.sh` reports what MacFan costs in processor time and memory. CI runs it on every pull request and fails above 1% of one core at rest, or 3% with the popover open.
 
 ### Contribute

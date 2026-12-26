@@ -107,20 +107,13 @@ struct MacSpecs: Equatable {
             var size = MemoryLayout<Int64>.size
             return sysctlbyname(name, &value, &size, nil, 0) == 0 ? Int(value) : 0
         }
-        func text(_ name: String) -> String {
-            var size = 0
-            guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return "" }
-            var buffer = [CChar](repeating: 0, count: size)
-            guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else { return "" }
-            return String(cString: buffer)
-        }
         let physical = number("hw.physicalcpu")
         let performance = number("hw.perflevel0.physicalcpu")
         let sharedCache = number("hw.perflevel0.l2cachesize") + number("hw.perflevel1.l2cachesize")
         let cache = sharedCache > 0 ? sharedCache : number("hw.l2cachesize")
         let frequency = number("hw.cpufrequency_max")
         return MacSpecs(
-            name: MacModelCatalog.friendlyName(model: MacHardwareProfile.currentModel, cpuBrand: text("machdep.cpu.brand_string")),
+            name: MacModelCatalog.friendlyName(model: MacHardwareProfile.currentModel, cpuBrand: String.sysctl("machdep.cpu.brand_string") ?? ""),
             physicalCores: physical,
             logicalCores: number("hw.logicalcpu"),
             cpuPCores: performance > 0 ? performance : physical,
@@ -134,7 +127,7 @@ struct MacSpecs: Equatable {
 }
 
 /// One entry of the IOKit registry, released with its owner.
-private final class RegistryEntry {
+private final class RegistryEntry: Sendable {
     private let entry: io_registry_entry_t
 
     private init(_ entry: io_registry_entry_t) { self.entry = entry }
@@ -350,7 +343,7 @@ actor SystemUsageSampler {
         var cursor = addresses
         while let entry = cursor {
             let interface = entry.pointee
-            if let name = String(validatingUTF8: interface.ifa_name),
+            if let name = String(validatingCString: interface.ifa_name),
                NetworkInterfaceFilter.isPhysical(name),
                seen.insert(name).inserted {
                 if let counters = Self.interfaceCounters64(named: name) {
