@@ -53,6 +53,7 @@ This build was tested on hosted Macs, which have no fans, no temperature sensors
 
 - MacFan is written in Swift 6: the compiler checks that no value is shared between threads by accident. Its views use Observation, so each part of the screen redraws only when a value it shows has changed.
 - Recording the history costs a third of what it did, and the settings window costs nothing once closed.
+- Drawing the island costs a third of what it did, for the same picture to the last pixel.
 - One walk over the processes now finds both the energy per project and the listening ports. There were two.
 - `Scripts/measure-footprint.sh` reports what MacFan costs in processor time and memory. CI runs it on every pull request and fails above 1% of one core at rest, or 3% with the popover open.
 

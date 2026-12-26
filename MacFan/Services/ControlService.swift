@@ -529,7 +529,7 @@ actor LocalHelperControlBackend: FanControlBackend {
     private func remoteProxy(onError: @escaping @Sendable (Error) -> Void) -> MacFanControlXPC? {
         let connection = connection ?? makeConnection()
         let generation = connectionGeneration
-        return connection.xpc.remoteObjectProxyWithErrorHandler { [weak self] error in
+        return connection.xpc.remoteObjectProxyWithErrorHandler { @Sendable [weak self] error in
             onError(error)
             let message = error.localizedDescription
             Task { [weak self] in await self?.connectionWasLost(generation: generation, message: message) }
@@ -546,7 +546,8 @@ actor LocalHelperControlBackend: FanControlBackend {
         let interface = NSXPCInterface(with: MacFanControlXPC.self)
         configureAllowedNumberArrays(on: interface)
         newConnection.remoteObjectInterface = interface
-        newConnection.interruptionHandler = { [weak self] in
+        // XPC calls these on a queue of its own.
+        newConnection.interruptionHandler = { @Sendable [weak self] in
             Task { [weak self] in
                 await self?.connectionWasLost(
                     generation: generation,
@@ -554,7 +555,7 @@ actor LocalHelperControlBackend: FanControlBackend {
                 )
             }
         }
-        newConnection.invalidationHandler = { [weak self] in
+        newConnection.invalidationHandler = { @Sendable [weak self] in
             Task { [weak self] in
                 await self?.connectionWasLost(
                     generation: generation,
