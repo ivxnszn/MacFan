@@ -1,6 +1,6 @@
 # MacFan quick start
 
-MacFan lives in the menu bar. Click the fan to open the island, or open the dashboard for **Now**, **History**, and **Machine**.
+MacFan lives in the menu bar. Click the fan to see how your Mac is doing, or open the dashboard for **Now**, **History**, and **Machine**.
 
 ## A safe first run
 
@@ -10,12 +10,16 @@ MacFan lives in the menu bar. Click the fan to open the island, or open the dash
 4. Use **History** for the longer recap, and **Machine** for sensors, battery, and local coder diagnostics.
 5. Install the helper from **Settings** only if you want to try Smart, Max, or Manual control.
 
+## Styles
+
+MacFan has four: **Horizon**, **Paper**, **Pocket** and **Lines**. Choose one at the top of **Settings**, or under **Style** in the menu of the popover. It changes every window at once, never what they show.
+
 ## Modes
 
 - **Auto** — macOS manages the fans. This is the default and the safest mode.
 - **Smart** — requests stronger cooling above the configured threshold and releases it only after the temperature has settled.
 - **Max** — requests the discovered hardware maximum for every fan.
-- **Manual** — exposes a bounded target for each fan. The slider never exceeds the hardware limits reported by the helper.
+- **Manual** — exposes a bounded target for each fan. The slider never exceeds the hardware limits reported by the helper. Once you have unlocked Manual in the dashboard, the gauge of the popover sets every fan at once.
 
 If a mode is dimmed or says setup is required, the app is still monitoring normally; control has simply not passed its hardware check. A helper that has not been asked to run that check yet can still accept an explicit Max, Smart, Manual, or Cool Burst request. That check runs the fans at full speed for a few seconds. Checking status only re-reads the helper and does not spin them.
 
@@ -27,7 +31,7 @@ Click an evidence card, peak, or sensor to reveal the supporting interval and te
 
 ## Cool Burst
 
-Option-click the menu-bar icon, or use the Cool Burst shortcut, to start a ten-minute maximum-cooling burst. The shortcut asks for authentication. A countdown stays visible and Auto is restored automatically when it ends.
+Click **Cool for 10 min**, Option-click the menu-bar icon, or use the Cool Burst shortcut, to start a ten-minute maximum-cooling burst. The shortcut asks for authentication. The button becomes a countdown that stops the burst, and Auto is restored automatically when it ends.
 
 ## Local tools
 

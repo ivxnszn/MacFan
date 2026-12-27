@@ -16,14 +16,19 @@ This build was tested on hosted Macs, which have no fans, no temperature sensors
 - Releases are built in public and can be verified. CI installs, updates and removes the exact file that people download.
 - The first launch opens the popover, so you can see where MacFan lives.
 
-### The island
+### Four styles
 
-- The popover is now a volcanic island drawn from live readings, with five moods and one sentence that says how the Mac is doing and why. The same pixels run through the dashboard, the charts, the settings, the menu-bar icon and the app icon.
-- When a reading is missing, the scene goes grey instead of guessing.
+- Horizon, Paper, Pocket and Lines: four complete looks, chosen in Settings or in the menu of the popover. Each has its own layout, figures, buttons and colours, in the popover, the dashboard and the settings. All of them show the same readings.
+- The temperature is the largest thing on the screen, and colour means one thing only: how hot the processor is.
+- The trend says how the temperature moved in ten minutes, or since you asked for cooling.
+- Point at a curve to read the time and the temperature.
+- When a reading is missing, the picture goes grey instead of guessing.
 - A few secrets. None of them ever covers a live temperature.
 
 ### Fans
 
+- One large button cools the Mac for ten minutes, then becomes the button to stop.
+- Once Manual is unlocked, a gauge in the popover sets the speed of every fan at once.
 - MacFan no longer runs the fans at full speed on a cool Mac. The hardware check waits for heat, or for you to choose a mode.
 - The helper answers only the exact build it was installed with, and Release builds refuse debuggers.
 - Cool Burst from Shortcuts asks for authentication.
@@ -55,7 +60,7 @@ This build was tested on hosted Macs, which have no fans, no temperature sensors
 - Recording the history costs a third of what it did, and the settings window costs nothing once closed.
 - Digits change at once, like on the display they imitate, instead of rolling at every reading.
 - The open dashboard went from 4.3% to under 2% of one core in CI, and from 45 to 40 MB.
-- Drawing the island costs a third of what it did, for the same picture to the last pixel.
+- Pictures move only while something in them does. A quiet Mac is drawn once.
 - One walk over the processes now finds both the energy per project and the listening ports. There were two.
 - `Scripts/measure-footprint.sh` reports what MacFan costs in processor time and memory. CI runs it on every pull request and fails above 1% of one core at rest, 3% with the popover open, or 4% with the dashboard open.
 

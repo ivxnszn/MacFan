@@ -17,13 +17,13 @@ For anything larger, open an issue first, so that nobody works for nothing.
 
 1. Add your language to every entry of `MacFan/Resources/Localizable.xcstrings`. Xcode opens it as a table.
 2. Add it to `AppLanguage` in `MacFan/App/AppSettings.swift`, to `LocalizedCopy.locale`, and to `CFBundleLocalizations` in `project.yml`.
-3. Look at the popover in your language. It is narrow, and long sentences wrap.
+3. Look at the popover in your language. It is narrow, so look at it in all four styles.
 
 ## How the code is laid out
 
 | Folder | Holds |
 | --- | --- |
-| `MacFan/Domain` | The rules: thresholds, verdicts, wording, the island. Plain Swift, tested on Linux. |
+| `MacFan/Domain` | The rules: thresholds, verdicts, wording, the four styles and their pictures. Plain Swift, tested on Linux. |
 | `MacFan/Services` | What reads the Mac or writes to disk. Actors, one per source. |
 | `MacFan/App` | The model, the menu-bar item and the windows. |
 | `MacFan/UI` | SwiftUI views. |
