@@ -178,7 +178,7 @@ private struct StepCurve: View {
     @Environment(\.pixelTheme) private var theme
 
     var body: some View {
-        Canvas { context, size in
+        PixelDrawing { context, size in
             let steps = 8, unit = size.height / CGFloat(steps), width = size.width / CGFloat(max(1, values.count))
             var path = Path()
             for (column, value) in values.enumerated() {
@@ -186,8 +186,8 @@ private struct StepCurve: View {
                 let height = max(1, min(steps, Int((value / max(ceiling, 0.001) * Double(steps)).rounded())))
                 path.addRect(CGRect(x: CGFloat(column) * width, y: size.height - CGFloat(height) * unit, width: width, height: CGFloat(height) * unit))
             }
-            context.fill(Path(CGRect(x: 0, y: size.height - 1, width: size.width, height: 1)), with: .color(theme.track))
-            context.fill(path, with: .color(theme.accent))
+            context.fill(Path(CGRect(x: 0, y: size.height - 1, width: size.width, height: 1)), color: theme.track)
+            context.fill(path, color: theme.accent)
         }
         .accessibilityHidden(true)
     }
@@ -247,10 +247,10 @@ struct HeatingBlock: View {
         case .horizon:
             BlockBar(share: share).frame(maxWidth: .infinity)
         case .paper:
-            Canvas { context, size in
+            PixelDrawing { context, size in
                 var dots = Path()
                 for x in stride(from: 0, to: size.width, by: 8) { dots.addRect(CGRect(x: x, y: 0, width: 2, height: 2)) }
-                context.fill(dots, with: .color(theme.track))
+                context.fill(dots, color: theme.track)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 2)
@@ -279,13 +279,13 @@ private struct BlockBar: View {
     @Environment(\.pixelTheme) private var theme
 
     var body: some View {
-        Canvas { context, size in
+        PixelDrawing { context, size in
             var blocks = Path()
             let length = size.width * share
             for x in stride(from: 0, to: max(3, length), by: 9) {
                 blocks.addRect(CGRect(x: x, y: 0, width: min(6, max(3, length - x)), height: size.height))
             }
-            context.fill(blocks, with: .color(theme.accent))
+            context.fill(blocks, color: theme.accent)
         }
         .frame(height: 9)
         .accessibilityHidden(true)

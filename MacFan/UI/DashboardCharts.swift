@@ -311,7 +311,7 @@ private struct StableChartCanvas<Key: Equatable & Sendable>: View, Equatable {
     let renderer: @Sendable (inout GraphicsContext, CGSize) -> Void
 
     var body: some View {
-        Canvas(rendersAsynchronously: true, renderer: renderer)
+        VisibleCanvas(rendersAsynchronously: true, renderer: renderer)
     }
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool { lhs.key == rhs.key }
@@ -374,7 +374,7 @@ struct ThermalCanvas: View {
             .transition(.opacity)
 
             if let inspectedSample {
-                Canvas { context, size in drawInspection(&context, size: size, sample: inspectedSample) }
+                VisibleCanvas { context, size in drawInspection(&context, size: size, sample: inspectedSample) }
                     .allowsHitTesting(false)
             }
         }
@@ -737,7 +737,7 @@ struct RPMCanvas: View {
                 .id(data.domainStart)
                 .transition(.opacity)
             if let inspectedSample {
-                Canvas { context, size in drawInspection(&context, size: size, sample: inspectedSample) }
+                VisibleCanvas { context, size in drawInspection(&context, size: size, sample: inspectedSample) }
                     .allowsHitTesting(false)
             }
         }

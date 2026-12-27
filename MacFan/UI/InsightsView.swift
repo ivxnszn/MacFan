@@ -280,13 +280,13 @@ private struct MiniBandDistributionCanvas: View {
     let bandFracs: [ThermalBand: Double]
 
     var body: some View {
-        Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.macFanTint(0.06)))
+        PixelDrawing { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), color: Color.macFanTint(0.06))
             var x: CGFloat = 0
             for band in [ThermalBand.cool, .indigo, .violet, .amber, .hot] {
                 let width = size.width * CGFloat(bandFracs[band] ?? 0)
                 guard width > 0 else { continue }
-                context.fill(Path(CGRect(x: x, y: 0, width: max(2, width), height: size.height)), with: .color(band.color))
+                context.fill(Path(CGRect(x: x, y: 0, width: max(2, width), height: size.height)), color: band.color)
                 x += width
             }
         }

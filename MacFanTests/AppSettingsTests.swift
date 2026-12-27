@@ -6,7 +6,7 @@ final class AppSettingsTests: XCTestCase {
     private func makeDefaults() -> UserDefaults {
         let suite = "macfan-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        addTeardownBlock { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
         return defaults
     }
 
@@ -37,6 +37,17 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(second.style, .lines)
         XCTAssertTrue(second.alertsEnabled)
         XCTAssertEqual(second.alertThresholdCelsius, 90)
+    }
+
+    func testFixtureResetsHiddenModulesAndPopoverLayoutBetweenLaunches() {
+        let first = AppSettings.uiFixture()
+        first.showDashboardLiveModules = false
+        first.showPopoverFanBank = false
+        first.style = .lines
+        let reopened = AppSettings.uiFixture()
+        XCTAssertTrue(reopened.showDashboardLiveModules)
+        XCTAssertTrue(reopened.showPopoverFanBank)
+        XCTAssertEqual(reopened.style, .horizon)
     }
 
     func testTemperatureUnitConversion() {

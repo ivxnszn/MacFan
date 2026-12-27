@@ -71,6 +71,14 @@ main() {
   /bin/mkdir -p "$folder"
   local target="$folder/MacFan.app"
 
+  # An installed helper trusts the current executable only. If authorization
+  # is cancelled, leave that working pair in place and the app running.
+  if [[ -e "/Library/PrivilegedHelperTools/local.macfan.helper" ]]; then
+    fan_control=1
+    print "Updating fan control requires administrator access."
+    /usr/bin/sudo -v </dev/null || fail "Could not authorize fan control. Nothing was replaced."
+  fi
+
   quit_running_app
   # Outside Applications and without the .app suffix, so Spotlight only ever
   # finds one MacFan. The helper answers one path, so no second copy may stay.
@@ -88,7 +96,7 @@ main() {
   print "MacFan is installed in $folder"
 
   # The helper answers one exact build. An update has to introduce the new one.
-  if (( fan_control )) || [[ -e "/Library/PrivilegedHelperTools/local.macfan.helper" ]]; then
+  if (( fan_control )); then
     /bin/zsh "$target/Contents/Resources/Installer/install-helper.sh" "${helper_arguments[@]}" </dev/null
   fi
 

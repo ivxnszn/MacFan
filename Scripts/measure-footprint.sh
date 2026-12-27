@@ -28,15 +28,21 @@ processor_seconds() {
 measure() {
   local label=$1 limit=$2 style=$3; shift 3
   # Without the argument, a first launch opens the popover.
-  env "$@" "$binary" -macfan.introduced YES -macfan.style $style >/dev/null 2>&1 &
+  # A measurement must not arm a saved fan override.
+  env "$@" "$binary" -macfan.introduced YES -macfan.keepCoolAtLaunch NO -macfan.style "$style" >/dev/null 2>&1 &
   pid=$!
   sleep 10 # launch, first sample and first history read
-  local before=$(processor_seconds $pid)
+  local before after stats memory peak
+  before=$(processor_seconds $pid)
   sleep $seconds
-  local after=$(processor_seconds $pid)
-  local memory=$(footprint -p $pid 2>/dev/null | sed -nE 's/.*Footprint: ([0-9.]+ [KMG]B).*/\1/p' | head -1)
+  after=$(processor_seconds $pid)
+  # Graphics buffers can already be reclaimable at the end of the run.
+  # Each surface gets a fresh process, so its lifetime peak includes launch.
+  stats=$(footprint -p "$pid" 2>/dev/null)
+  memory=$(print -r -- "$stats" | awk '/Footprint:/ {print $5, $6; exit}')
+  peak=$(print -r -- "$stats" | awk '/phys_footprint_peak:/ {print $2, $3; exit}')
   local share=$(awk -v a="$after" -v b="$before" -v s="$seconds" 'BEGIN { printf "%.2f", (a - b) / s * 100 }')
-  print "$label: ${share}% of one core, ${memory:-unknown} of memory"
+  print "$label: ${share}% of one core, ${memory:-unknown} at end, ${peak:-unknown} peak"
   kill $pid; wait $pid 2>/dev/null || true
   pid=0
   if [[ -n "$limit" ]] && awk -v v="$share" -v l="$limit" 'BEGIN { exit !(v > l) }'; then

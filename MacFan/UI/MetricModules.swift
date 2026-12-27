@@ -251,7 +251,7 @@ struct MiniBars: View {
     let values: [Double]
 
     var body: some View {
-        Canvas { context, size in
+        PixelDrawing { context, size in
             guard !values.isEmpty else { return }
             let slot = size.width / CGFloat(values.count)
             for (index, raw) in values.enumerated() {
@@ -260,7 +260,7 @@ struct MiniBars: View {
                 let next = (CGFloat(index + 1) * slot / 2).rounded() * 2
                 context.fill(
                     Path(CGRect(x: x, y: size.height - height, width: max(2, next - x - 2), height: height)),
-                    with: .color(.macFanCyan.opacity(0.55 + min(max(raw, 0), 1) * 0.45))
+                    color: .macFanCyan.opacity(0.55 + min(max(raw, 0), 1) * 0.45)
                 )
             }
         }
@@ -293,12 +293,12 @@ struct MirrorBars: View {
     let pairs: [(down: Double, up: Double)]
 
     var body: some View {
-        Canvas { context, size in
+        PixelDrawing { context, size in
             let mid = size.height / 2
             var midline = Path()
             midline.move(to: CGPoint(x: 0, y: mid))
             midline.addLine(to: CGPoint(x: size.width, y: mid))
-            context.stroke(midline, with: .color(Color.macFanTint(0.08)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+            context.fill(midline.strokedPath(StrokeStyle(lineWidth: 1, dash: [2, 3])), color: .macFanTint(0.08))
 
             guard !pairs.isEmpty else { return }
             let rates: [Double] = pairs.map { max($0.down, $0.up) }
@@ -315,8 +315,8 @@ struct MirrorBars: View {
                 let upHeight: CGFloat = max(2, (upFraction * (mid - 2) / 2).rounded() * 2)
                 let downRect = CGRect(x: x, y: mid - downHeight, width: barWidth, height: downHeight)
                 let upRect = CGRect(x: x, y: mid + 2, width: barWidth, height: upHeight)
-                context.fill(Path(downRect), with: .color(Color.macFanCyan))
-                context.fill(Path(upRect), with: .color(Color.macFanBlue))
+                context.fill(Path(downRect), color: Color.macFanCyan)
+                context.fill(Path(upRect), color: Color.macFanBlue)
             }
         }
         .frame(width: 70, height: 44)

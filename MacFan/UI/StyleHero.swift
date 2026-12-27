@@ -210,7 +210,7 @@ private struct DotFieldDrawing: View, Animatable {
     }
 
     var body: some View {
-        Canvas { context, _ in
+        PixelDrawing { context, _ in
             var filled = Path(), warm = Path(), rest = Path()
             for (column, value) in values.enumerated() {
                 let share = value.map { min(1, max(0, ($0 - HorizonScene.coldest) / (HorizonScene.hottest - HorizonScene.coldest))) }
@@ -224,9 +224,9 @@ private struct DotFieldDrawing: View, Animatable {
                     if row >= height { rest.addRect(dot) } else if isHot { warm.addRect(dot) } else { filled.addRect(dot) }
                 }
             }
-            context.fill(rest, with: .color(empty))
-            context.fill(filled, with: .color(ink))
-            context.fill(warm, with: .color(hot))
+            context.fill(rest, color: empty)
+            context.fill(filled, color: ink)
+            context.fill(warm, color: hot)
         }
     }
 }
@@ -245,7 +245,7 @@ struct DotMatrixTemperature: View {
         let reading = thermal.measuredCPUCelsius.map { settings.temperatureUnit.degrees($0) } ?? "—"
         let figures = DotDigits.places(reading, count: Self.places)
         let ink = theme.ink, cell = cell, step = CGFloat(DotDigits.columns) + 0.5
-        Canvas { context, _ in
+        PixelDrawing { context, _ in
             var on = Path(), off = Path()
             for (place, rows) in figures.enumerated() {
                 for row in 0..<DotDigits.rows {
@@ -266,8 +266,8 @@ struct DotMatrixTemperature: View {
                     on.addRect(CGRect(x: left + x * half, y: y * half, width: half - 0.5, height: half - 0.5))
                 }
             }
-            context.fill(off, with: .color(ink.opacity(0.07)))
-            context.fill(on, with: .color(ink))
+            context.fill(off, color: ink.opacity(0.07))
+            context.fill(on, color: ink)
         }
         .frame(width: CGFloat(Self.places) * step * cell + 2 + cell * 1.5, height: CGFloat(DotDigits.rows) * cell)
         .accessibilityElement(children: .ignore)

@@ -192,6 +192,10 @@ struct FanGauge: View {
                 Slider(value: Binding(get: { handleShare }, set: { model.setManualSpeed(share: $0) }), in: 0...1, step: 0.05) {
                     Text(LocalizedCopy.text("Fan speed"))
                 }
+                // On narrow gauges the label can wrap and move the accessibility
+                // target below the track. Keep the name and match the hit area.
+                .labelsHidden()
+                .frame(width: width, height: Self.height)
             }
         }
     }

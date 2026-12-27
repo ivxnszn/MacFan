@@ -30,7 +30,7 @@ final class FeedbackCoordinator {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = AppModel()
-    let settings = AppSettings()
+    let settings = UITestScenario.isActive ? AppSettings.uiFixture() : AppSettings()
     private var statusController: StatusItemController?
     private var dashboardController: DashboardWindowController?
     private var settingsController: SettingsWindowController?
@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        guard UITestScenario.isActive || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         registerPixelFonts()
         dashboardController = DashboardWindowController(model: model, settings: settings)
         settingsController = SettingsWindowController(model: model, settings: settings)
@@ -69,18 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             observeSecretKeyboardCode()
         }
         MacFanIntentBridge.attach(model)
-        // UI fixtures must be deterministic even when a developer's normal
-        // preferences have the optional popover modules hidden.
-        if UITestScenario.isActive {
-            settings.showPopoverFanBank = true
-        }
         if !UITestScenario.isActive {
             alertCoordinator = AlertCoordinator(model: model, settings: settings)
             feedbackCoordinator = FeedbackCoordinator(model: model)
-            // Unit tests run inside the app.
-            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-                statusController?.introduceOnce()
-            }
+            statusController?.introduceOnce()
         }
         model.start()
         if UITestScenario.isActive {

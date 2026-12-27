@@ -5,6 +5,7 @@ final class MacFanUITests: XCTestCase {
     private enum Surface { case dashboard, popover, settings }
 
     private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english", style: String? = "horizon", unit: String = "celsius") -> XCUIApplication {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
         app.launchEnvironment["MACFAN_UI_TEST_SCENARIO"] = scenario
@@ -226,6 +227,7 @@ final class MacFanUITests: XCTestCase {
 
             let gauge = app.sliders["Fan speed"]
             XCTAssertTrue(gauge.waitForExistence(timeout: 3), "\(style): no gauge to drag")
+            XCTAssertEqual(gauge.frame.height, 22, accuracy: 1, "\(style): the slider must match its visible track")
             gauge.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).click()
             let note = app.staticTexts["popover-control-status"]
             let isManual = NSPredicate(format: "label == %@ OR value == %@", "Your speed", "Your speed")

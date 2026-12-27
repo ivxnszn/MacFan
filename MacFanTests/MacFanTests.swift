@@ -1,7 +1,37 @@
+import SwiftUI
 import XCTest
 @testable import MacFan
 
 final class MacFanTests: XCTestCase {
+    @MainActor
+    func testGraphBackingMatchesDisplayScaleAndSkipsEmptyLayout() throws {
+        let graph = PixelDrawing { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), color: .red)
+        }
+        XCTAssertNil(graph.image(size: .zero, scale: 2))
+        XCTAssertNil(graph.image(size: CGSize(width: CGFloat.infinity, height: 12), scale: 2))
+        XCTAssertNil(graph.image(size: CGSize(width: 8192, height: 8192), scale: 2))
+        for scale: CGFloat in [1, 2] {
+            let bitmap = try XCTUnwrap(graph.image(
+                size: CGSize(width: 42, height: 12), scale: scale
+            ))
+            XCTAssertEqual(bitmap.width, Int(42 * scale))
+            XCTAssertEqual(bitmap.height, Int(12 * scale))
+            let color = try XCTUnwrap(NSBitmapImageRep(cgImage: bitmap).colorAt(x: 4, y: 4))
+            XCTAssertGreaterThan(color.alphaComponent, 0.99)
+        }
+    }
+
+    func testChartVisibilityFollowsScrollingAndStandaloneWindows() {
+        let size = CGSize(width: 720, height: 210)
+        XCTAssertTrue(VisibleCanvas.intersectsViewport(size: size, viewport: nil))
+        XCTAssertFalse(VisibleCanvas.intersectsViewport(size: .zero, viewport: nil))
+        for (y, expected) in [(-800.0, false), (-799, true), (209, true), (210, false)] {
+            let viewport = CGRect(x: -20, y: y, width: 760, height: 800)
+            XCTAssertEqual(VisibleCanvas.intersectsViewport(size: size, viewport: viewport), expected)
+        }
+    }
+
     func testSmartBoostStartsAtThreshold() {
         var engine = SmartBoostEngine(policy: SmartBoostPolicy(triggerCelsius: 85, cooldownDelta: 10, cooldownHold: 60))
         XCTAssertFalse(engine.update(temperature: 84.9, at: Date(timeIntervalSince1970: 0)))

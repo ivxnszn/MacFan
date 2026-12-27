@@ -49,6 +49,7 @@ private struct HelperCapabilities: Sendable {
 /// root-owned helper. No SMC key, raw byte, path, process, or shell primitive is
 /// exposed across this boundary.
 actor LocalHelperControlBackend: FanControlBackend {
+    private let machServiceName: String
     private let competingHelperPaths: [String]
     private let shortRequestTimeout: TimeInterval
     private let heartbeatIntervalNanoseconds: UInt64
@@ -69,10 +70,12 @@ actor LocalHelperControlBackend: FanControlBackend {
     private var commandWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(
+        machServiceName: String = MacFanHelperConstants.machServiceName,
         competingHelperPaths: [String] = MacFanHelperConstants.competingControllerPaths,
         requestTimeout: TimeInterval = 3,
         heartbeatIntervalNanoseconds: UInt64 = 2_000_000_000
     ) {
+        self.machServiceName = machServiceName
         self.competingHelperPaths = competingHelperPaths
         shortRequestTimeout = requestTimeout
         self.heartbeatIntervalNanoseconds = heartbeatIntervalNanoseconds
@@ -561,7 +564,7 @@ actor LocalHelperControlBackend: FanControlBackend {
 
     private func makeConnection() -> HelperConnection {
         let newConnection = NSXPCConnection(
-            machServiceName: MacFanHelperConstants.machServiceName,
+            machServiceName: machServiceName,
             options: .privileged
         )
         let generation = UUID()
