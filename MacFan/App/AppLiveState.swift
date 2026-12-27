@@ -16,6 +16,8 @@ final class ThermalLiveState {
     var measurementSerial: UInt = 0
     var history: [TelemetrySample] = []
     var thermalTrail: [TelemetrySample] = []
+    /// The last ten minutes of load, for the curves of the Lines style.
+    var vitalsTrail = VitalsTrail()
     var selectedRange: HistoryRange = .hour {
         didSet {
             guard selectedRange != oldValue else { return }
@@ -52,7 +54,11 @@ final class ControlLiveState {
     var expertCurves: [Int: FanCurve] = [:]
     var expertUsesCurve = false
     var toast: String?
-    var coolBurstUntil: Date?
+    var coolBurstUntil: Date? {
+        didSet { coolBurstSince = coolBurstUntil == nil ? nil : coolBurstSince ?? .now }
+    }
+    /// The click that started it, so the interface can say what it achieved.
+    private(set) var coolBurstSince: Date?
     /// The owner picked Auto by hand, which pauses keep-cool until re-engaged.
     var keepCoolIsPaused = false
     var keepCoolAtLaunch = false {

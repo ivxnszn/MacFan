@@ -113,7 +113,7 @@ struct SystemSessionChart: View {
                 }
             }
         }
-        .background(Color.black.opacity(0.07), in: PixelRect(10))
+        .background(Color.macFanTint(0.02), in: PixelRect(10))
         .clipShape(PixelRect(10))
         .animation(MacFanMetrics.springFast, value: inspectedDate != nil)
         .focusable()
@@ -158,7 +158,7 @@ private struct SystemSessionLines: View, Equatable {
                 var grid = Path()
                 grid.move(to: CGPoint(x: plot.minX, y: y))
                 grid.addLine(to: CGPoint(x: plot.maxX, y: y))
-                context.stroke(grid, with: .color(Color.white.opacity(quarter == 0 ? 0.085 : 0.04)), lineWidth: 0.5)
+                context.stroke(grid, with: .color(Color.macFanTint(quarter == 0 ? 0.085 : 0.04)), lineWidth: 0.5)
                 if data != nil, quarter.isMultiple(of: 2) {
                     context.draw(Text(metric.text(ceiling * Double(quarter) / 4)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX - 6, y: y), anchor: .trailing)
                 }

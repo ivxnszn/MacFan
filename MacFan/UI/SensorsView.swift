@@ -220,8 +220,8 @@ struct SensorsView: View {
         }
         .padding(.horizontal, 10)
         .frame(width: width, height: 30)
-        .background(Color.white.opacity(0.04), in: PixelRect(8))
-        .overlay { PixelRect(8).strokeBorder(Color.white.opacity(0.065), lineWidth: 1) }
+        .background(Color.macFanTint(0.04), in: PixelRect(8))
+        .overlay { PixelRect(8).strokeBorder(Color.macFanTint(0.065), lineWidth: 1) }
     }
 
     private func categoryPicker(id: String) -> some View {
@@ -242,7 +242,7 @@ struct SensorsView: View {
                 .background {
                     if category == item {
                         PixelRect(6)
-                            .fill(Color.white.opacity(0.08))
+                            .fill(Color.macFanTint(0.08))
                             .matchedGeometryEffect(id: "sensor-category-\(id)", in: categorySelection)
                     }
                 }
@@ -250,8 +250,8 @@ struct SensorsView: View {
         }
         .padding(2)
         .fixedSize(horizontal: true, vertical: false)
-        .background(Color.white.opacity(0.025), in: PixelRect(8))
-        .overlay { PixelRect(8).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
+        .background(Color.macFanTint(0.025), in: PixelRect(8))
+        .overlay { PixelRect(8).strokeBorder(Color.macFanTint(0.055), lineWidth: 1) }
     }
 
     private var sortMenu: some View {
@@ -290,16 +290,16 @@ struct SensorsView: View {
         let gpu = sensors.filter { SensorCategory.classify($0) == .gpu }.max { $0.celsius < $1.celsius }
         return HStack(spacing: 1) {
             SensorSummaryMetric(title: LocalizedCopy.text("CPU"), value: cpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: cpu?.name ?? LocalizedCopy.text("Unavailable"))
-            Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
+            Divider().frame(height: 36).overlay(Color.macFanTint(0.055))
             SensorSummaryMetric(title: LocalizedCopy.text("GPU"), value: gpu.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: gpu?.name ?? LocalizedCopy.text("Unavailable"))
-            Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
+            Divider().frame(height: 36).overlay(Color.macFanTint(0.055))
             SensorSummaryMetric(title: LocalizedCopy.text("Hottest"), value: hottest.map { settings.temperatureUnit.degrees($0.celsius) } ?? "—", detail: hottest?.name ?? LocalizedCopy.text("Unavailable"), color: hottest.map { ThermalPalette.band(for: $0.celsius).color } ?? .macFanSecondary)
-            Divider().frame(height: 36).overlay(Color.white.opacity(0.055))
+            Divider().frame(height: 36).overlay(Color.macFanTint(0.055))
             SensorSummaryMetric(title: LocalizedCopy.text("Live sensors"), value: "\(sensors.count)", detail: LocalizedCopy.format("Updated %@", relativeFreshness))
         }
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.025), in: PixelRect(12))
-        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
+        .background(Color.macFanTint(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.macFanTint(0.055), lineWidth: 1) }
     }
 
     private func grid(of filtered: [SensorReading], selectedKey selected: String?) -> some View {
@@ -457,10 +457,10 @@ private struct SensorTile: View {
                 }
             }
             .padding(12)
-            .background(isSelected ? Color.white.opacity(0.06) : Color.white.opacity(0.026), in: PixelRect(12))
+            .background(isSelected ? Color.macFanTint(0.06) : Color.macFanTint(0.026), in: PixelRect(12))
             .overlay {
                 PixelRect(12)
-                    .strokeBorder(isSelected ? tint.opacity(0.55) : Color.white.opacity(0.055), lineWidth: isSelected ? 1 : 0.5)
+                    .strokeBorder(isSelected ? tint.opacity(0.55) : Color.macFanTint(0.055), lineWidth: isSelected ? 1 : 0.5)
             }
             .contentShape(Rectangle())
         }
@@ -553,7 +553,7 @@ private struct SensorFocusCard: View {
                 .foregroundStyle(Color.macFanSecondary)
             }
 
-            Divider().overlay(Color.white.opacity(0.05))
+            Divider().overlay(Color.macFanTint(0.05))
             HStack(spacing: 0) {
                 detailMetric(LocalizedCopy.text("Minimum"), stats.map { unit.degreesWithUnit($0.minimum) } ?? "—")
                 detailMetric(LocalizedCopy.text("Average"), stats.map { unit.degreesWithUnit($0.average) } ?? "—")
@@ -563,7 +563,7 @@ private struct SensorFocusCard: View {
             }
 
             if showsTechnicalDetails {
-                Divider().overlay(Color.white.opacity(0.05))
+                Divider().overlay(Color.macFanTint(0.05))
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(LocalizedCopy.text("Current")).macFanChartTick().foregroundStyle(Color.macFanMuted)
@@ -719,7 +719,7 @@ private struct SensorComparisonChart: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Color.black.opacity(0.08), in: PixelRect(10))
+        .background(Color.macFanTint(0.02), in: PixelRect(10))
         .clipShape(PixelRect(10))
         .animation(MacFanMetrics.springFast, value: inspectedDate != nil)
         .focusable()
@@ -788,7 +788,7 @@ private struct SensorLinesCanvas: View, Equatable {
                 let value = data.minimumCelsius + domain * fraction
                 let yy = y(value)
                 var grid = Path(); grid.move(to: CGPoint(x: plot.minX, y: yy)); grid.addLine(to: CGPoint(x: plot.maxX, y: yy))
-                context.stroke(grid, with: .color(Color.white.opacity(index == 0 ? 0.09 : 0.045)), lineWidth: 0.5)
+                context.stroke(grid, with: .color(Color.macFanTint(index == 0 ? 0.09 : 0.045)), lineWidth: 0.5)
                 context.draw(Text(unit.degrees(value)).font(.macFanChartTick).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX - 7, y: yy), anchor: .trailing)
             }
 

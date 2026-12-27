@@ -143,7 +143,7 @@ private struct BatteryWorkspace: View, Equatable {
                 VStack(alignment: .leading, spacing: 14) { batteryGraphic; primaryReading }
             }
 
-            Divider().overlay(Color.white.opacity(0.07))
+            Divider().overlay(Color.macFanTint(0.07))
             HStack(spacing: 8) {
                 metric(.time, title: LocalizedCopy.text("Remaining"), value: remainingText, detail: remainingDetail, tint: .macFanBlue)
                 metric(.power, title: LocalizedCopy.text("Battery flow"), value: signedWattsText, detail: flowDetail, tint: isCharging ? .macFanMint : .macFanVioletLight)
@@ -201,10 +201,10 @@ private struct BatteryWorkspace: View, Equatable {
             }
             .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .padding(11)
-            .background(Color.white.opacity(detail == kind ? 0.055 : 0.025), in: PixelRect(11))
+            .background(Color.macFanTint(detail == kind ? 0.055 : 0.025), in: PixelRect(11))
             .overlay {
                 PixelRect(11)
-                    .strokeBorder(detail == kind ? tint.opacity(0.35) : Color.white.opacity(0.05), lineWidth: 1)
+                    .strokeBorder(detail == kind ? tint.opacity(0.35) : Color.macFanTint(0.05), lineWidth: 1)
             }
             .contentShape(Rectangle())
         }
@@ -233,7 +233,7 @@ private struct BatteryWorkspace: View, Equatable {
                     .background(Color.macFanBlue.opacity(0.10), in: PixelRect(4))
                     .keyboardShortcut(.cancelAction)
             }
-            Divider().overlay(Color.white.opacity(0.06))
+            Divider().overlay(Color.macFanTint(0.06))
             detailContent(selected)
         }
         .padding(16)
@@ -384,11 +384,11 @@ private struct BatteryLevelGraphic: View {
             GeometryReader { proxy in
                 PixelBar(fraction: percent / 100, tint: tint, height: proxy.size.height - 16)
                     .padding(8)
-                    .background(Color.black.opacity(0.28), in: PixelRect(14))
+                    .background(Color.macFanTint(0.06), in: PixelRect(14))
                     .overlay { PixelRect(14).strokeBorder(Color.macFanStroke, lineWidth: 2) }
             }
             PixelRect(3)
-                .fill(Color.white.opacity(0.34))
+                .fill(Color.macFanTint(0.34))
                 .frame(width: 8, height: 36)
         }
         .padding(.vertical, 7)
@@ -470,7 +470,7 @@ private struct BatterySessionChart: View {
             context.fill(.pixelLine(line), with: .color(tint))
             let baseline = size.height * 0.84
             var axis = Path(); axis.move(to: CGPoint(x: 0, y: baseline)); axis.addLine(to: CGPoint(x: size.width, y: baseline))
-            context.stroke(axis, with: .color(.white.opacity(0.09)), lineWidth: 0.5)
+            context.stroke(axis, with: .color(.macFanTint(0.09)), lineWidth: 0.5)
             let maxPower = max(points.compactMap { $0.signedWatts.map(abs) }.max() ?? 1, 1)
             for point in points {
                 guard let watts = point.signedWatts else { continue }

@@ -1,21 +1,34 @@
 import SwiftUI
 
-/// The active five-tone ramp, as colours.
+/// The colours a surface paints with, and the style they belong to.
 struct PixelTheme: Equatable {
-    let mood: PixelMood
+    let style: AppStyle
+    let palette: StylePalette
 
-    /// Backgrounds.
-    var ink: Color { tone(0) }
-    /// Raised surfaces and quiet frames.
-    var low: Color { tone(1) }
-    /// Bars and other marks that carry a value.
-    var mid: Color { tone(2) }
-    /// Secondary text.
-    var soft: Color { tone(3) }
-    /// Primary text and the selected state.
-    var bright: Color { tone(4) }
+    init(style: AppStyle, palette: StylePalette) {
+        self.style = style
+        self.palette = palette
+    }
 
-    private func tone(_ index: Int) -> Color { Color(hex: mood.ramp[index]) }
+    /// The popover, whose colours follow the temperature.
+    init(style: AppStyle = .current, mood: PixelMood) {
+        self.init(style: style, palette: style.palette(mood))
+    }
+
+    /// The dashboard and the settings, whose colours do not.
+    static var window: PixelTheme {
+        let style = AppStyle.current
+        return PixelTheme(style: style, palette: WindowTones.of(style).palette)
+    }
+
+    var ground: Color { Color(hex: palette.ground) }
+    var ink: Color { Color(hex: palette.ink) }
+    var label: Color { Color(hex: palette.label) }
+    var accent: Color { Color(hex: palette.accent) }
+    var track: Color { Color(hex: palette.track) }
+    var raised: Color { Color(hex: palette.raised) }
+    var action: Color { Color(hex: palette.action) }
+    var onAction: Color { Color(hex: palette.onAction) }
 }
 
 extension Color {
@@ -26,7 +39,7 @@ extension Color {
 }
 
 private struct PixelThemeKey: EnvironmentKey {
-    static let defaultValue = PixelTheme(mood: .cool)
+    static var defaultValue: PixelTheme { .window }
 }
 
 extension EnvironmentValues {
@@ -139,11 +152,11 @@ struct PixelGlyph: View {
 }
 
 /// A level drawn in two-point pixels. The leading edge dissolves through the
-/// same dither matrix as the island, so the end of the bar is the reading.
+/// same dither matrix as the sky, so the end of the bar is the reading.
 struct PixelBar: View {
     let fraction: Double
     var tint: Color
-    var track: Color = .white.opacity(0.08)
+    var track: Color = .macFanTint(0.08)
     var height: CGFloat = 6
 
     var body: some View {
@@ -199,8 +212,8 @@ struct MacFanSmallButton: View {
     }
 }
 
-/// Buttons on a mood-coloured surface: a stepped frame that inverts when
-/// selected. Nothing glows and nothing slides.
+/// Small buttons on any surface: a stepped frame that inverts when selected.
+/// Nothing glows and nothing slides.
 struct PixelButtonStyle: ButtonStyle {
     var isSelected = false
     @Environment(\.pixelTheme) private var theme
@@ -219,9 +232,8 @@ struct PixelButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .foregroundStyle(isSelected ? theme.ink : theme.bright)
-                .background(isSelected ? theme.bright : (isHovering && isEnabled ? theme.low : theme.low.opacity(0.45)), in: PixelRect(6))
-                .overlay { PixelRect(6).strokeBorder(isSelected ? theme.bright : theme.low, lineWidth: 2) }
+                .foregroundStyle(isSelected ? theme.onAction : theme.ink)
+                .background(isSelected ? theme.action : (isHovering && isEnabled ? theme.track : theme.raised), in: PixelRect(6))
                 .offset(y: configuration.isPressed ? 1 : 0)
                 .opacity(isEnabled ? 1 : 0.45)
                 .contentShape(Rectangle())

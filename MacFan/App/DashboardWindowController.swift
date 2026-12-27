@@ -10,6 +10,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     // tell us whether the SwiftUI hierarchy is attached.
     private var isContentAttached = false
     private let router = DashboardRouter()
+    private var styleLoop: ObservationLoop?
     nonisolated static let windowIdentifier = NSUserInterfaceItemIdentifier("macfan.dashboard")
 
     init(model: AppModel, settings: AppSettings) {
@@ -29,6 +30,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
         window.center()
         super.init()
         window.delegate = self
+        styleLoop = ObservationLoop { [weak self] in self?.window.wear(settings.style) }
     }
 
     /// As large as is useful, and never wider or taller than the screen.

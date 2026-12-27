@@ -11,7 +11,7 @@ final class StatusItemController: NSObject {
     private var loops: [ObservationLoop] = []
     private var lastStatusTitle = ""
     private var fanFrame = 0
-    private static let fanImages = IslandSprites.fan.indices.map(IslandImage.menuBarFan(frame:))
+    private static let fanImages = PixelSprites.fan.indices.map(PixelImage.menuBarFan(frame:))
 
     init(model: AppModel, settings: AppSettings, onShowDashboard: @escaping (DashboardTab?) -> Void) {
         self.model = model
@@ -60,28 +60,38 @@ final class StatusItemController: NSObject {
     private func configurePopover() {
         popover.behavior = .transient
         popover.animates = true
-        popover.appearance = NSAppearance(named: .darkAqua)
         popover.delegate = self
     }
 
     private func makePopoverContent() -> NSViewController {
         NSHostingController(
-            rootView: PopoverView(onShowDashboard: { [weak self] tab in
-                self?.popover.performClose(nil)
-                self?.onShowDashboard(tab)
-            }, onShowSettings: { [weak self] in
-                self?.popover.performClose(nil)
-                SettingsOpener.show()
-            }, onQuit: { [weak self] in
-                self?.popover.performClose(nil)
-                NSApp.terminate(nil)
-            }).macFanEnvironment(model: model, settings: settings)
+            rootView: PopoverView(actions: PopoverActions(
+                showDashboard: { [weak self] tab in
+                    self?.popover.performClose(nil)
+                    self?.onShowDashboard(tab)
+                },
+                showSettings: { [weak self] in
+                    self?.popover.performClose(nil)
+                    SettingsOpener.show()
+                },
+                quit: { [weak self] in
+                    self?.popover.performClose(nil)
+                    NSApp.terminate(nil)
+                }
+            )).macFanEnvironment(model: model, settings: settings)
         )
     }
 
     private func observeModel() {
         loops = [
             ObservationLoop { [weak self] in self?.renderStatusItem() },
+            // The arrow of the popover and its size follow the style.
+            ObservationLoop { [weak self] in
+                guard let self else { return }
+                let style = settings.style
+                popover.appearance = NSAppearance(named: style.isLight ? .aqua : .darkAqua)
+                popover.contentSize = PopoverView.size(for: style, hasFans: model.thermal.mayHaveFans)
+            },
             // One position per reading, only while the fans turn. The menu bar
             // shows life without owning a timer.
             ObservationLoop { [weak self] in
@@ -140,7 +150,7 @@ final class StatusItemController: NSObject {
         if popover.contentViewController == nil {
             popover.contentViewController = makePopoverContent()
         }
-        popover.contentSize = PopoverView.size
+        popover.contentSize = PopoverView.size(for: settings.style, hasFans: model.thermal.mayHaveFans)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
         model.surfaceDidShow(.popover)

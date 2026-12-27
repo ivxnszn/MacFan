@@ -4,7 +4,7 @@ import XCTest
 final class MacFanUITests: XCTestCase {
     private enum Surface { case dashboard, popover, settings }
 
-    private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english") -> XCUIApplication {
+    private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english", style: String = "horizon") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
         app.launchEnvironment["MACFAN_UI_TEST_SCENARIO"] = scenario
@@ -15,7 +15,7 @@ final class MacFanUITests: XCTestCase {
         }
         // UI assertions use the English source copy. The argument domain wins
         // over a French preference left on the machine.
-        app.launchArguments += ["-macfan.language", language]
+        app.launchArguments += ["-macfan.language", language, "-macfan.style", style]
         app.launch()
         return app
     }
@@ -153,28 +153,36 @@ final class MacFanUITests: XCTestCase {
 
     // MARK: - Every state, for review
 
-    func testPopoverInEveryState() {
+    func testHorizonPopoverInEveryState() { checkPopover("horizon") }
+    func testPaperPopoverInEveryState() { checkPopover("paper") }
+    func testPocketPopoverInEveryState() { checkPopover("pocket") }
+    func testLinesPopoverInEveryState() { checkPopover("lines") }
+
+    private func checkPopover(_ style: String) {
         for scenario in ["idle", "build", "hot", "throttled", "silent", "fanless"] {
-            let app = launchApp(.popover, scenario: scenario)
+            let app = launchApp(.popover, scenario: scenario, style: style)
             let window = app.windows["MacFan — Popover Preview"]
             XCTAssertTrue(window.waitForExistence(timeout: 5), scenario)
             app.activate()
             XCTAssertTrue(app.staticTexts["popover-verdict"].waitForExistence(timeout: 3), scenario)
-            XCTAssertTrue(window.frame.contains(app.buttons["popover-settings"].frame), "\(scenario): the footer left the window")
+            XCTAssertTrue(app.staticTexts["popover-temperature"].exists, "\(style) \(scenario): no temperature")
+            XCTAssertTrue(app.buttons["popover-vitals"].exists, "\(style) \(scenario): no processor load")
+            XCTAssertTrue(window.frame.contains(app.buttons["popover-settings"].frame), "\(style) \(scenario): the footer left the window")
+            XCTAssertEqual(app.buttons["popover-mode-max"].exists, scenario != "fanless", "\(style) \(scenario)")
             // The first processor sample needs a moment.
             _ = app.staticTexts["never"].waitForExistence(timeout: 1)
             if scenario != "fanless" {
                 let fan = app.descendants(matching: .any)["popover-fan-1"]
-                XCTAssertLessThanOrEqual(fan.frame.maxY, window.scrollViews.firstMatch.frame.maxY, "\(scenario): a fan is hidden under the controls")
+                XCTAssertLessThanOrEqual(fan.frame.maxY, window.scrollViews.firstMatch.frame.maxY, "\(style) \(scenario): a fan is hidden under the controls")
             }
-            capture(window, "popover-\(scenario)")
+            capture(window, "popover-\(style)-\(scenario)")
             app.terminate()
         }
     }
 
     func testPopoverInFrench() {
-        for scenario in ["hot", "throttled"] {
-            let app = launchApp(.popover, scenario: scenario, language: "french")
+        for (style, scenario) in [("horizon", "hot"), ("paper", "throttled"), ("pocket", "throttled"), ("lines", "hot"), ("horizon", "throttled")] {
+            let app = launchApp(.popover, scenario: scenario, language: "french", style: style)
             let window = app.windows.firstMatch
             XCTAssertTrue(window.waitForExistence(timeout: 5))
             app.activate()
@@ -182,7 +190,42 @@ final class MacFanUITests: XCTestCase {
             XCTAssertTrue(verdict.waitForExistence(timeout: 3))
             XCTAssertEqual(verdict.value as? String ?? verdict.label, scenario == "hot" ? "Ça chauffe." : "Bridé par macOS.")
             _ = app.staticTexts["never"].waitForExistence(timeout: 1)
-            capture(window, "popover-\(scenario)-fr")
+            capture(window, "popover-\(style)-\(scenario)-fr")
+            app.terminate()
+        }
+    }
+
+    /// The choice in Settings changes every window at once, without a restart.
+    func testChoosingAStyleRepaintsTheWindow() {
+        let app = launchApp(.settings, scenario: "hot")
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        app.activate()
+        for style in ["paper", "pocket", "lines", "horizon"] {
+            let card = app.buttons["settings-style-\(style)"]
+            XCTAssertTrue(card.waitForExistence(timeout: 3), style)
+            card.click()
+            XCTAssertTrue(card.waitForExistence(timeout: 3), style)
+            XCTAssertTrue(card.isSelected, "\(style) should be the chosen style")
+            capture(window, "settings-\(style)")
+        }
+        app.terminate()
+    }
+
+    func testDashboardInTheOtherStyles() {
+        for style in ["paper", "pocket", "lines"] {
+            let app = launchApp(scenario: "hot", style: style)
+            XCTAssertTrue(app.staticTexts["dashboard-verdict"].waitForExistence(timeout: 5), style)
+            XCTAssertTrue(app.staticTexts["dashboard-temperature"].exists, style)
+            app.activate()
+            for tab in ["Now", "History", "Machine"] {
+                app.buttons["dashboard-tab-\(tab)"].tap()
+                _ = app.staticTexts["never"].waitForExistence(timeout: 1.5)
+                capture(app.windows.firstMatch, "dashboard-\(tab.lowercased())-\(style)")
+                app.scrollViews["dashboard-page"].scroll(byDeltaX: 0, deltaY: -620)
+                _ = app.staticTexts["never"].waitForExistence(timeout: 0.5)
+                capture(app.windows.firstMatch, "dashboard-\(tab.lowercased())-\(style)-2")
+            }
             app.terminate()
         }
     }

@@ -158,6 +158,7 @@ final class AppModel: Observable {
     private var samplerTask: Task<Void, Never>?
     private var samplerSleepTask: Task<Void, Never>?
     private var samplerSleepToken: UInt = 0
+    private var vitalsTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
     private var visibleSurfaces: Set<VisibleSurface> = []
     private var smartBoost = SmartBoostEngine()
@@ -272,6 +273,7 @@ final class AppModel: Observable {
         dashboardHistoryReloadTask?.cancel()
         popoverTrailReloadTask?.cancel()
         toastTask?.cancel()
+        vitalsTask?.cancel()
     }
 
     func start() {
@@ -448,7 +450,32 @@ final class AppModel: Observable {
         enqueueHistoryRecord(for: nextSnapshot)
         requestVisibleHistoryReloads(force: false)
         refreshCoderDiagnostics(snapshot: nextSnapshot)
+        recordVitals()
         MacFanIntentBridge.consumePending()
+    }
+
+    /// Keeps the last ten minutes of load. One reading costs less than the
+    /// temperature it comes with, so it follows the same clock.
+    private func recordVitals() {
+        guard usesLiveTelemetry || uiTestScenario != nil, vitalsTask == nil else { return }
+        vitalsTask = Task { [weak self] in
+            let usage = await SystemUsageScheduler.shared.sample()
+            guard let self, !Task.isCancelled else { return }
+            vitalsTask = nil
+            // The very first reading has nothing to compare the processor with.
+            guard !usage.perCorePercent.isEmpty else { return }
+            let vitals = VitalsTrail.Vitals(cpu: usage.cpuTotalPercent, gpu: usage.gpuPercent, memory: usage.memoryPercent, watts: systemWatts)
+            if uiTestScenario != nil, thermal.vitalsTrail.columns.isEmpty {
+                for column in 0..<VitalsTrail.count {
+                    let share = 0.45 + 0.55 * Double(column) / Double(VitalsTrail.count) + 0.12 * sin(Double(column) * 0.7)
+                    thermal.vitalsTrail.record(
+                        .init(cpu: min(100, vitals.cpu * share), gpu: vitals.gpu.map { $0 * share }, memory: vitals.memory * (0.9 + share / 10), watts: vitals.watts.map { $0 * share }),
+                        at: .now.addingTimeInterval(-Double(VitalsTrail.count - column) * VitalsTrail.step)
+                    )
+                }
+            }
+            thermal.vitalsTrail.record(vitals, at: .now)
+        }
     }
 
     func terminateListeningPort(_ port: ListeningPort) {
@@ -742,6 +769,18 @@ final class AppModel: Observable {
             await self.modeRequestTask?.value
             self.maybeArmComfortCoolingAfterLaunch()
         }
+    }
+
+    /// One speed for every fan, as a share of its own range. Zero is the slowest
+    /// speed the hardware allows, never a stopped fan.
+    func setManualSpeed(share: Double) {
+        guard isExpertUnlocked, share.isFinite else { return }
+        let share = min(max(share, 0), 1)
+        for fan in snapshot.fans {
+            expertRPM[fan.id] = min(max(share * fan.maximumRPM, fan.minimumRPM), fan.maximumRPM)
+        }
+        expertUsesCurve = false
+        activate(.expert)
     }
 
     func startCoolBurst() {

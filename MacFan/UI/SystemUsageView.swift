@@ -41,7 +41,7 @@ struct SystemUsageView: View {
                 .macFanHeadline()
                 .foregroundStyle(thermalColor)
                 .frame(width: 36, height: 36)
-                .background(Color.white.opacity(0.04), in: PixelRect(10))
+                .background(Color.macFanTint(0.04), in: PixelRect(10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: usage?.thermalStateRaw))
                     .macFanHeadline()
@@ -59,8 +59,8 @@ struct SystemUsageView: View {
             }
         }
         .padding(13)
-        .background(Color.white.opacity(0.025), in: PixelRect(12))
-        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
+        .background(Color.macFanTint(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.macFanTint(0.055), lineWidth: 1) }
     }
 
     private var primaryMetrics: some View {
@@ -186,7 +186,7 @@ struct SystemUsageView: View {
             .buttonStyle(MacFanPressableStyle())
 
             if showsTechnicalDetails, let usage {
-                Divider().overlay(Color.white.opacity(0.05))
+                Divider().overlay(Color.macFanTint(0.05))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 12)], alignment: .leading, spacing: 10) {
                     technicalMetric(LocalizedCopy.text("Load average"), Readout.decimal(usage.loadAverage, digits: 2))
                     technicalMetric(LocalizedCopy.text("Swap used"), Readout.bytes(usage.swapUsedBytes).text)
@@ -208,8 +208,8 @@ struct SystemUsageView: View {
             }
         }
         .padding(14)
-        .background(Color.white.opacity(0.025), in: PixelRect(12))
-        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
+        .background(Color.macFanTint(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.macFanTint(0.055), lineWidth: 1) }
     }
 
     private func technicalMetric(_ title: String, _ value: String) -> some View {
@@ -276,7 +276,7 @@ private struct SystemMetricCard: View {
                 Sparkline(values: sparkValues, color: color).frame(height: 28).padding(.top, 9)
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
-                        PixelRect(4).fill(Color.white.opacity(0.055))
+                        PixelRect(4).fill(Color.macFanTint(0.055))
                         if fraction > 0 {
                             PixelRect(4).fill(color.opacity(0.85)).frame(width: proxy.size.width * min(max(fraction, 0), 1))
                         }
@@ -318,7 +318,7 @@ private struct ThermalPressureCard: View {
             Spacer(minLength: 15)
             HStack(spacing: 5) {
                 ForEach(0..<4, id: \.self) { index in
-                    PixelRect(4).fill(index <= state ? color : Color.white.opacity(0.055)).frame(height: 4)
+                    PixelRect(4).fill(index <= state ? color : Color.macFanTint(0.055)).frame(height: 4)
                 }
             }
         }
@@ -342,7 +342,7 @@ private struct SecondarySystemCard: View {
                 .macFanSubhead()
                 .foregroundStyle(color)
                 .frame(width: 30, height: 30)
-                .background(Color.white.opacity(0.04), in: PixelRect(8))
+                .background(Color.macFanTint(0.04), in: PixelRect(8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
                 Text(primary).macFanNumber(20, weight: .semibold).foregroundStyle(Color.macFanPrimary)
@@ -352,8 +352,8 @@ private struct SecondarySystemCard: View {
         }
         .frame(maxHeight: .infinity)
         .padding(13)
-        .background(Color.white.opacity(0.025), in: PixelRect(12))
-        .overlay { PixelRect(12).strokeBorder(Color.white.opacity(0.055), lineWidth: 1) }
+        .background(Color.macFanTint(0.025), in: PixelRect(12))
+        .overlay { PixelRect(12).strokeBorder(Color.macFanTint(0.055), lineWidth: 1) }
         .accessibilityElement(children: .combine)
     }
 }

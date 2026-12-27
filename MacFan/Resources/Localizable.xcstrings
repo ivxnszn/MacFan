@@ -673,22 +673,6 @@
         }
       }
     },
-    "%d timestamped samples": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d timestamped samples"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d échantillons horodatés"
-          }
-        }
-      }
-    },
     "%d%% effort · %d fans": {
       "localizations": {
         "en": {
@@ -833,22 +817,6 @@
         }
       }
     },
-    "%d° %@ · %d min": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d° %@ · %d min"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%d° %@ · %d min"
-          }
-        }
-      }
-    },
     "0 watts": {
       "localizations": {
         "en": {
@@ -989,6 +957,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "7 j"
+          }
+        }
+      }
+    },
+    "A screen, a fan, four keys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A screen, a fan, four keys"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un écran, un ventilateur, des touches"
           }
         }
       }
@@ -1713,22 +1697,6 @@
         }
       }
     },
-    "Back to Auto when MacFan quits": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to Auto when MacFan quits"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retour en Auto quand MacFan quitte"
-          }
-        }
-      }
-    },
     "Balanced": {
       "localizations": {
         "en": {
@@ -1969,6 +1937,22 @@
         }
       }
     },
+    "Big figures, one colour": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Big figures, one colour"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De grands chiffres, une couleur"
+          }
+        }
+      }
+    },
     "Biggest change": {
       "localizations": {
         "en": {
@@ -2125,22 +2109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Température CPU en haut, effort des ventilateurs en bas"
-          }
-        }
-      }
-    },
-    "CPU temperature trend": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CPU temperature trend"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tendance de température CPU"
           }
         }
       }
@@ -2577,22 +2545,6 @@
         }
       }
     },
-    "Collecting history": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collecting history"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collecte de l’historique"
-          }
-        }
-      }
-    },
     "Collecting recorded coverage": {
       "localizations": {
         "en": {
@@ -2941,6 +2893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cool Burst engagé pour 10 minutes"
+          }
+        }
+      }
+    },
+    "Cool for 10 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cool for 10 min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refroidir 10 min"
           }
         }
       }
@@ -3393,6 +3361,22 @@
         }
       }
     },
+    "Drag to set the speed of every fan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to set the speed of every fan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glisser pour régler la vitesse de tous les ventilateurs"
+          }
+        }
+      }
+    },
     "Duration": {
       "localizations": {
         "en": {
@@ -3501,6 +3485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chaque ventilateur revient en Auto si MacFan se ferme ou perd sa connexion."
+          }
+        }
+      }
+    },
+    "Every value and its curve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every value and its curve"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque valeur et sa courbe"
           }
         }
       }
@@ -3793,6 +3793,22 @@
         }
       }
     },
+    "Fan speed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fan speed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse des ventilateurs"
+          }
+        }
+      }
+    },
     "Fan telemetry is required before targets can be edited.": {
       "localizations": {
         "en": {
@@ -3821,22 +3837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les écritures ventilateur passent par le service local restreint de MacFan et restent coupées tant qu’une vérification matérielle explicite n’a pas réussi. Quitter MacFan ou perdre la connexion rétablit Auto."
-          }
-        }
-      }
-    },
-    "Fans": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fans"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ventilateurs"
           }
         }
       }
@@ -4045,6 +4045,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refroidissement maximal"
+          }
+        }
+      }
+    },
+    "Full speed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full speed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À fond"
+          }
+        }
+      }
+    },
+    "Full speed until it cools": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full speed until it cools"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À fond jusqu’à refroidir"
           }
         }
       }
@@ -4285,6 +4317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Historique"
+          }
+        }
+      }
+    },
+    "Horizon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizon"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizon"
           }
         }
       }
@@ -4769,6 +4817,22 @@
         }
       }
     },
+    "Landscape. The sun stands as high as the processor is hot, the ridge is the temperature of the last 90 minutes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Landscape. The sun stands as high as the processor is hot, the ridge is the temperature of the last 90 minutes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paysage. Le soleil est aussi haut que le processeur est chaud, la crête est la température des 90 dernières minutes."
+          }
+        }
+      }
+    },
     "Language": {
       "localizations": {
         "en": {
@@ -4877,6 +4941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ligne"
+          }
+        }
+      }
+    },
+    "Lines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lines"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ligne à ligne"
           }
         }
       }
@@ -6177,22 +6257,6 @@
         }
       }
     },
-    "No local server is listening.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No local server is listening."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun serveur local n’écoute."
-          }
-        }
-      }
-    },
     "No near-maximum fan event observed": {
       "localizations": {
         "en": {
@@ -6253,6 +6317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore d’échantillons d’énergie des processus."
+          }
+        }
+      }
+    },
+    "No reading": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reading"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune mesure"
           }
         }
       }
@@ -6721,6 +6801,22 @@
         }
       }
     },
+    "Paper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paper"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papier"
+          }
+        }
+      }
+    },
     "Peak": {
       "localizations": {
         "en": {
@@ -6833,6 +6929,22 @@
         }
       }
     },
+    "Pocket": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pocket"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Machine de poche"
+          }
+        }
+      }
+    },
     "Popover": {
       "localizations": {
         "en": {
@@ -6861,22 +6973,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Port %@, %@"
-          }
-        }
-      }
-    },
-    "Power": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Power"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puissance"
           }
         }
       }
@@ -7133,22 +7229,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lecture seule"
-          }
-        }
-      }
-    },
-    "Reading only, fan control is not installed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reading only, fan control is not installed"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lecture seule, contrôle non installé"
           }
         }
       }
@@ -8033,18 +8113,18 @@
         }
       }
     },
-    "Show 90-minute heat curve": {
+    "Set up fan control": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show 90-minute heat curve"
+            "value": "Set up fan control"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher la courbe de 90 minutes"
+            "value": "Installer le contrôle"
           }
         }
       }
@@ -8077,22 +8157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher la réponse des ventilateurs"
-          }
-        }
-      }
-    },
-    "Show heat curve": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show heat curve"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher la courbe de chaleur"
           }
         }
       }
@@ -8385,6 +8449,22 @@
         }
       }
     },
+    "Speeds up from %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speeds up from %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accélère dès %@"
+          }
+        }
+      }
+    },
     "Stabilizing": {
       "localizations": {
         "en": {
@@ -8513,6 +8593,22 @@
         }
       }
     },
+    "Stop · %@ left": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop · %@ left"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter · encore %@"
+          }
+        }
+      }
+    },
     "Stopped": {
       "localizations": {
         "en": {
@@ -8557,6 +8653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stockage"
+          }
+        }
+      }
+    },
+    "Style": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style"
           }
         }
       }
@@ -8765,6 +8877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Température et mode — 49° · Max"
+          }
+        }
+      }
+    },
+    "Temperature of the last 90 minutes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature of the last 90 minutes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Température des 90 dernières minutes"
           }
         }
       }
@@ -9453,6 +9581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "L’échantillon derrière le titre"
+          }
+        }
+      }
+    },
+    "The sun climbs with the heat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sun climbs with the heat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le soleil monte avec la chaleur"
           }
         }
       }
@@ -10257,38 +10401,6 @@
         }
       }
     },
-    "Volcanic island, CPU at %@, %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volcanic island, CPU at %@, %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Île volcanique, processeur à %@, %@"
-          }
-        }
-      }
-    },
-    "Volcanic island, grey because the temperature sensor is silent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volcanic island, grey because the temperature sensor is silent"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Île volcanique, grise car le capteur de température est muet"
-          }
-        }
-      }
-    },
     "Voltage": {
       "localizations": {
         "en": {
@@ -10481,6 +10593,22 @@
         }
       }
     },
+    "Whole Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac entier"
+          }
+        }
+      }
+    },
     "Why this appears": {
       "localizations": {
         "en": {
@@ -10577,22 +10705,6 @@
         }
       }
     },
-    "cooler": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cooler"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "plus frais"
-          }
-        }
-      }
-    },
     "fans on Auto": {
       "localizations": {
         "en": {
@@ -10637,6 +10749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "cible firmware %d tr/min"
+          }
+        }
+      }
+    },
+    "from %@ to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from %@ to %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "de %@ à %@"
           }
         }
       }
@@ -10701,6 +10829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "au repos"
+          }
+        }
+      }
+    },
+    "in %d min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %d min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en %d min"
           }
         }
       }
@@ -10781,22 +10925,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS décide"
-          }
-        }
-      }
-    },
-    "macOS drives the fans": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS drives the fans"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "macOS pilote les ventilateurs"
           }
         }
       }
@@ -10961,18 +11089,18 @@
         }
       }
     },
-    "no thermal pressure reported": {
+    "none": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no thermal pressure reported"
+            "value": "none"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "aucune pression thermique signalée"
+            "value": "aucun"
           }
         }
       }
@@ -11021,6 +11149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "pic %@"
+          }
+        }
+      }
+    },
+    "since the click": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "since the click"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "depuis le clic"
           }
         }
       }
@@ -11101,22 +11245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "indisponible"
-          }
-        }
-      }
-    },
-    "warmer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "warmer"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "plus chaud"
           }
         }
       }

@@ -120,6 +120,35 @@ final class AppModelControlTests: XCTestCase {
         await store.close()
     }
 
+    func testOneManualSpeedStaysInsideTheRangeOfEveryFan() async {
+        let fixture = makeFixture(temperature: 50)
+        let backend = RecordingControlBackend()
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+
+        await model.refresh()
+        await waitForReady(model)
+        model.setManualSpeed(share: 1)
+        let refused = await backend.applications()
+        XCTAssertTrue(refused.isEmpty, "Manual is locked")
+
+        model.unlockExpert()
+        model.expertUsesCurve = true
+        model.setManualSpeed(share: 0)
+        await waitForApplyCount(1, backend: backend)
+        await waitForPendingModeToClear(model)
+        let slowest = await backend.applications().last
+        XCTAssertEqual(slowest?.targets, [0: 2_000, 1: 2_200], "never below what the hardware allows")
+        XCTAssertFalse(model.expertUsesCurve, "a chosen speed replaces the curve")
+
+        model.setManualSpeed(share: 7)
+        await waitForApplyCount(2, backend: backend)
+        let fastest = await backend.applications().last
+        XCTAssertEqual(fastest?.targets, [0: 6_800, 1: 7_000])
+        XCTAssertEqual(fastest?.mode, .expert)
+        await store.close()
+    }
+
     func testExpertCurveApplyFailureRestoresSystemAndClearsActiveMode() async {
         let fixture = makeFixture(temperature: 50)
         let backend = RecordingControlBackend(applyResults: [

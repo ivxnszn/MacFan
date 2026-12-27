@@ -276,7 +276,7 @@ private struct MiniBandDistributionCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.white.opacity(0.06)))
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.macFanTint(0.06)))
             var x: CGFloat = 0
             for band in [ThermalBand.cool, .indigo, .violet, .amber, .hot] {
                 let width = size.width * CGFloat(bandFracs[band] ?? 0)
@@ -307,7 +307,7 @@ private struct InsightSection: View {
                 ForEach(Array(insights.enumerated()), id: \.element.id) { index, insight in
                     InsightRow(insight: insight) { onSelect(insight, evidence(insight)) }
                     if index < insights.count - 1 {
-                        Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 58)
+                        Divider().overlay(Color.macFanTint(0.06)).padding(.leading, 58)
                     }
                 }
             }

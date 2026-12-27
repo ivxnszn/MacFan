@@ -89,7 +89,7 @@ struct DashboardInspector: View {
                     .macFanCaption()
                     .foregroundStyle(Color.macFanSecondary)
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.05), in: PixelRect(8))
+                    .background(Color.macFanTint(0.05), in: PixelRect(8))
             }
             .buttonStyle(MacFanPressableStyle(pressedScale: 0.97))
             .keyboardShortcut(.cancelAction)
@@ -109,7 +109,7 @@ struct DashboardInspector: View {
                 Sparkline(values: temperatures, color: ThermalPalette.band(for: temperatures.last).color, minimumSpan: 5)
                     .frame(height: 62)
                     .padding(12)
-                    .background(Color.white.opacity(0.025), in: PixelRect(12))
+                    .background(Color.macFanTint(0.025), in: PixelRect(12))
             }
             Text(LocalizedCopy.text("The line uses CPU temperature. Long-range minimum and maximum preserve brief CPU excursions inside each rollup bucket."))
                 .macFanCallout()
@@ -160,7 +160,7 @@ struct DashboardInspector: View {
                             .macFanCallout()
                             .foregroundStyle(Color.macFanSecondary)
                     }
-                    if fan.id != snapshot.fans.last?.id { Divider().overlay(Color.white.opacity(0.06)) }
+                    if fan.id != snapshot.fans.last?.id { Divider().overlay(Color.macFanTint(0.06)) }
                 }
             }
             Text(LocalizedCopy.text("MacFan reports requested and actual RPM separately. Electrical fan wattage is not exposed reliably by Apple SMC."))
@@ -296,7 +296,7 @@ private struct InspectorMetric: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Color.white.opacity(0.025), in: PixelRect(10))
+        .background(Color.macFanTint(0.025), in: PixelRect(10))
     }
 }
 

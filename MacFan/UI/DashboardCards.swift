@@ -408,8 +408,8 @@ private struct OverviewInsightChip: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
-            .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radius))
-            .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.065), lineWidth: 1) }
+            .background(Color.macFanTint(0.035), in: PixelRect(MacFanMetrics.radius))
+            .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.macFanTint(0.065), lineWidth: 1) }
         }
         .buttonStyle(MacFanPressableStyle())
         .help(LocalizedCopy.text("Show this point on the chart"))

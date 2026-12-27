@@ -11,7 +11,7 @@ struct NowPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        DashboardScene(live: live)
+        DashboardHero(live: live)
         OverviewContextStrip(live: live)
             .padding(.bottom, MacFanMetrics.spacingS)
 
@@ -71,7 +71,7 @@ struct NowPage: View {
 
         if settings.showDashboardSupportingAnalytics {
             Rectangle()
-                .fill(Color.white.opacity(0.05))
+                .fill(Color.macFanTint(0.05))
                 .frame(height: 1)
                 .padding(.top, 12)
             Text(LocalizedCopy.text("Details")).macFanSectionLabel()
@@ -87,21 +87,5 @@ struct NowPage: View {
         selection.sample = thermal.history.min {
             abs($0.timestamp.timeIntervalSince(timestamp)) < abs($1.timestamp.timeIntervalSince(timestamp))
         }
-    }
-}
-
-/// Its own view, so a new memory reading redraws the scene and not the page.
-private struct DashboardScene: View {
-    let live: SystemUsageViewModel
-    @Environment(ThermalLiveState.self) private var thermal
-
-    var body: some View {
-        IslandScene(memoryPercent: live.usage?.memoryPercent, identifier: "dashboard", croppedSky: 44)
-            .clipShape(PixelRect(MacFanMetrics.radiusL))
-            .overlay {
-                PixelRect(MacFanMetrics.radiusL)
-                    .strokeBorder(PixelTheme(mood: thermal.mood).low, lineWidth: 2)
-                    .allowsHitTesting(false)
-            }
     }
 }
