@@ -57,29 +57,27 @@ struct NowPage: View {
             .equatable()
         }
 
-        LazyVStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
-            DashboardHistoryCharts(
-                history: thermal.history,
-                range: thermal.selectedRange,
-                hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max() ?? 0,
-                temperatureUnit: settings.temperatureUnit,
-                smartBoostThresholdCelsius: control.smartBoostPolicy.triggerCelsius,
-                showsRPMChart: settings.showDashboardRPMChart,
-                thermalChartStyle: settings.thermalChartStyle,
-                onSelectStyle: { settings.thermalChartStyle = $0 },
-                inspectedSample: $selection.sample
-            )
-            .equatable()
+        DashboardHistoryCharts(
+            history: thermal.history,
+            range: thermal.selectedRange,
+            hardwareMaximumRPM: thermal.snapshot.fans.map(\.maximumRPM).max() ?? 0,
+            temperatureUnit: settings.temperatureUnit,
+            smartBoostThresholdCelsius: control.smartBoostPolicy.triggerCelsius,
+            showsRPMChart: settings.showDashboardRPMChart,
+            thermalChartStyle: settings.thermalChartStyle,
+            onSelectStyle: { settings.thermalChartStyle = $0 },
+            inspectedSample: $selection.sample
+        )
+        .equatable()
 
-            if settings.showDashboardSupportingAnalytics {
-                Rectangle()
-                    .fill(Color.macFanTint(0.05))
-                    .frame(height: 1)
-                    .padding(.top, 12)
-                Text(LocalizedCopy.text("Details")).macFanSectionLabel()
-                SupportingAnalyticsRow(history: thermal.history, range: thermal.selectedRange)
-                    .equatable()
-            }
+        if settings.showDashboardSupportingAnalytics {
+            Rectangle()
+                .fill(Color.macFanTint(0.05))
+                .frame(height: 1)
+                .padding(.top, 12)
+            Text(LocalizedCopy.text("Details")).macFanSectionLabel()
+            SupportingAnalyticsRow(history: thermal.history, range: thermal.selectedRange)
+                .equatable()
         }
     }
 
