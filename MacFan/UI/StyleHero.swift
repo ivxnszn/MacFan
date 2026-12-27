@@ -74,7 +74,7 @@ struct HorizonHero: View {
     let cpuPercent: Double?
     let identifier: String
     /// Height, in pixels of the picture.
-    var rows = 84
+    var rows = 88
     var showsReason = false
     @State private var celebratesUntil = Date.distantPast
 
@@ -90,6 +90,7 @@ struct HorizonHero: View {
                 wind: thermal.fanShare,
                 isBusy: (cpuPercent ?? 0) > 30,
                 textColumns: showsReason ? 150 : 84,
+                textRows: 48,
                 celebrates: celebratesUntil > .now || Secrets.isElevenEleven(.now)
             ),
             pixel: Self.pixel
@@ -292,7 +293,7 @@ struct DashboardHero: View {
         Group {
             switch style {
             case .horizon:
-                HorizonHero(cpuPercent: live.usage?.cpuTotalPercent, identifier: "dashboard", rows: 72, showsReason: true)
+                HorizonHero(cpuPercent: live.usage?.cpuTotalPercent, identifier: "dashboard", rows: 80, showsReason: true)
             case .paper:
                 sheet(theme) { PaperFigure(identifier: "dashboard") }
             case .pocket:

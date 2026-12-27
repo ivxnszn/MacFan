@@ -76,8 +76,9 @@ struct PopoverButtonStyle: ButtonStyle {
                     .overlay { Rectangle().strokeBorder(theme.ink, lineWidth: 2).opacity(isSelected ? 1 : 0) }
             case .pocket:
                 PocketKey(
-                    label: configuration.label.foregroundStyle(theme.ink),
-                    face: Color(hex: 0xf4f2ff), light: 0xffffff, shade: 0xbdb8e0, edge: 0x6f689f,
+                    label: configuration.label.foregroundStyle(isSelected ? theme.raised : theme.ink),
+                    face: isSelected ? theme.label : Color(hex: 0xf4f2ff),
+                    light: isSelected ? 0x2b2749 : 0xffffff, shade: isSelected ? 0x4b4578 : 0xbdb8e0, edge: 0x6f689f,
                     isDown: isPressed || isSelected
                 )
             case .lines:
@@ -120,6 +121,10 @@ private struct PocketKey<Label: View>: View {
     }
 }
 
+extension ControlLiveState {
+    var letsOwnerSetSpeed: Bool { capability.canAttemptControl && isExpertUnlocked }
+}
+
 /// Every fan at once, on a scale from standing still to the maximum. With
 /// Manual unlocked the handle sets the speed; otherwise it only shows it.
 struct FanGauge: View {
@@ -134,7 +139,7 @@ struct FanGauge: View {
     private static let handle: CGFloat = 10
 
     private var isInteractive: Bool {
-        control.capability.canAttemptControl && control.isExpertUnlocked && !thermal.snapshot.fans.isEmpty
+        control.letsOwnerSetSpeed && !thermal.snapshot.fans.isEmpty
     }
 
     /// Where the handle stands: under the finger, at the speed the owner set,

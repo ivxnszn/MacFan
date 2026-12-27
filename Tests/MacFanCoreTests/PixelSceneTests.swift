@@ -48,6 +48,21 @@ final class PixelSceneTests: XCTestCase {
         XCTAssertLessThan(high, low)
     }
 
+    func testNeitherTheRidgeNorTheSalamanderReachesTheFigures() {
+        var scene = horizon(105, wind: 1)
+        var state = scene.state
+        state.textRows = 48
+        state.wind = 0
+        scene.show(state)
+        for (width, height) in [(140, 88), (330, 80)] {
+            let picture = scene.draw(width: width, height: height)
+            let land = [HorizonPalette.of(state.mood).ground, HorizonPalette.of(state.mood).far].map(PixelBitmap.word)
+            for y in 0..<48 {
+                for x in 0..<82 where land.contains(picture[x, y]) { return XCTFail("land behind the figures at \(x), \(y)") }
+            }
+        }
+    }
+
     func testASilentSensorHasNoSun() {
         XCTAssertNil(sunRow(horizon(nil)))
     }

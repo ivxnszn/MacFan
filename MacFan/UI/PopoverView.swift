@@ -22,9 +22,9 @@ struct PopoverView: View {
     /// screen.
     static func size(for style: AppStyle, hasFans: Bool) -> NSSize {
         let height: CGFloat = switch style {
-        case .horizon: hasFans ? 720 : 560
-        case .paper: hasFans ? 744 : 584
-        case .pocket: hasFans ? 734 : 560
+        case .horizon: hasFans ? 704 : 560
+        case .paper: hasFans ? 728 : 584
+        case .pocket: hasFans ? 684 : 500
         case .lines: hasFans ? 716 : 540
         }
         return NSSize(width: width, height: min(height, (NSScreen.main?.visibleFrame.height ?? 760) - 32))
@@ -93,15 +93,19 @@ private struct ModeRow: View {
     }
 }
 
-/// The evidence. It only scrolls when the screen is too small for it.
+/// The evidence. It only scrolls when the screen is too small for it. With
+/// fewer projects than usual a spacer takes the room that is left, so the fans
+/// stay beside the controls and nothing jumps.
 private struct EvidenceScroll<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            content.frame(maxWidth: .infinity, alignment: .leading)
+        GeometryReader { proxy in
+            ScrollView(showsIndicators: false) {
+                content.frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .topLeading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
     }
 }
 
@@ -124,7 +128,8 @@ private struct HorizonPopover: View {
                             .padding(.bottom, 16)
                         HeatingBlock()
                         PortsBlock(actions: actions).padding(.top, 8)
-                        fans.padding(.top, 16)
+                        Spacer(minLength: 16)
+                        fans
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 14)
@@ -179,7 +184,8 @@ private struct PaperPopover: View {
                         VitalsBlock(vitals: vitals, layout: .grid, actions: actions)
                         HeatingBlock(rowHeight: 26).padding(.top, 10)
                         PortsBlock(actions: actions).padding(.top, 6)
-                        fans.padding(.top, 12)
+                        Spacer(minLength: 12)
+                        fans
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
@@ -275,7 +281,8 @@ private struct PocketPopover: View {
                 VitalsBlock(vitals: vitals, layout: .columns, actions: actions)
                 screen.ink.frame(height: 3).padding(.top, 12).padding(.bottom, 6)
                 HeatingBlock(rowHeight: 25)
-                PortsBlock(actions: actions).padding(.vertical, 4)
+                PortsBlock(actions: actions).padding(.top, 4)
+                Spacer(minLength: 4)
                 if settings.showPopoverFanBank { FansBlock(layout: .rows) }
             }
             .padding(.horizontal, 16)
@@ -343,6 +350,7 @@ private struct LiquidCrystal: View {
 
 private struct LinesPopover: View {
     @Environment(ThermalLiveState.self) private var thermal
+    @Environment(ControlLiveState.self) private var control
     @Environment(AppSettings.self) private var settings
     @Environment(\.pixelTheme) private var theme
     let vitals: PopoverVitals?
@@ -357,7 +365,8 @@ private struct LinesPopover: View {
                         VitalsBlock(vitals: vitals, layout: .lines, actions: actions)
                         if settings.showPopoverFanBank {
                             FansBlock(layout: .lines)
-                            if !thermal.snapshot.fans.isEmpty { FanGauge().padding(.top, 6) }
+                            // Each fan has its bar already. The gauge is here for its handle.
+                            if control.letsOwnerSetSpeed, !thermal.snapshot.fans.isEmpty { FanGauge().padding(.top, 6) }
                         }
                         Text(LocalizedCopy.text("Who is heating"))
                             .font(.system(size: 14))
@@ -368,7 +377,8 @@ private struct LinesPopover: View {
                     }
                     .padding(.horizontal, 20)
                     HeatingBlock(rowHeight: 32)
-                    PortsBlock(actions: actions).padding(.horizontal, 20).padding(.vertical, 10)
+                    Spacer(minLength: 10)
+                    PortsBlock(actions: actions).padding(.horizontal, 20).padding(.bottom, 14)
                 }
             }
             if thermal.mayHaveFans {

@@ -163,7 +163,7 @@ final class AppModel: Observable {
     private var visibleSurfaces: Set<VisibleSurface> = []
     private var smartBoost = SmartBoostEngine()
     private var lastDashboardHistoryRefresh = Date.distantPast
-    private var lastPopoverTrailRefresh = Date.distantPast
+    private var lastTrailRefresh = Date.distantPast
     private var lastCapabilityRefresh = Date.distantPast
     private var verifiedMacFanTargets: [Int: Double] = [:]
     private let usesLiveTelemetry: Bool
@@ -176,9 +176,9 @@ final class AppModel: Observable {
     private var coolBurstExpiryTask: Task<Void, Never>?
     private var historyWriteTask: Task<Void, Never>?
     private var dashboardHistoryReloadTask: Task<Void, Never>?
-    private var popoverTrailReloadTask: Task<Void, Never>?
+    private var trailReloadTask: Task<Void, Never>?
     private var dashboardHistoryRequestToken: UInt = 0
-    private var popoverTrailRequestToken: UInt = 0
+    private var trailRequestToken: UInt = 0
     /// Invalidates late UI results when a newer control intent supersedes an
     /// in-flight request. The backend serializes hardware commands, so an
     /// emergency System request queues immediately after the active write and
@@ -271,7 +271,7 @@ final class AppModel: Observable {
         modeRequestTask?.cancel()
         coolBurstExpiryTask?.cancel()
         dashboardHistoryReloadTask?.cancel()
-        popoverTrailReloadTask?.cancel()
+        trailReloadTask?.cancel()
         toastTask?.cancel()
         vitalsTask?.cancel()
     }
@@ -337,11 +337,11 @@ final class AppModel: Observable {
         capabilityRefreshToken &+= 1
         capabilityRefreshTask = nil
         dashboardHistoryRequestToken &+= 1
-        popoverTrailRequestToken &+= 1
+        trailRequestToken &+= 1
         dashboardHistoryReloadTask?.cancel()
         dashboardHistoryReloadTask = nil
-        popoverTrailReloadTask?.cancel()
-        popoverTrailReloadTask = nil
+        trailReloadTask?.cancel()
+        trailReloadTask = nil
 
         // A quit request supersedes every pending/rule write. The helper
         // serializes commands, so this restore queues behind any already-entered
@@ -389,20 +389,19 @@ final class AppModel: Observable {
 
         if visible {
             wakeSampler()
-            switch surface {
-            case .dashboard: requestDashboardHistoryReload(force: true)
-            case .popover: requestPopoverTrailReload(force: true)
-            }
+            // Both surfaces draw the last 90 minutes.
+            requestTrailReload(force: true)
+            if surface == .dashboard { requestDashboardHistoryReload(force: true) }
         } else {
-            switch surface {
-            case .dashboard:
+            if surface == .dashboard {
                 dashboardHistoryRequestToken &+= 1
                 dashboardHistoryReloadTask?.cancel()
                 dashboardHistoryReloadTask = nil
-            case .popover:
-                popoverTrailRequestToken &+= 1
-                popoverTrailReloadTask?.cancel()
-                popoverTrailReloadTask = nil
+            }
+            if visibleSurfaces.isEmpty {
+                trailRequestToken &+= 1
+                trailReloadTask?.cancel()
+                trailReloadTask = nil
             }
         }
     }
@@ -874,15 +873,15 @@ final class AppModel: Observable {
             await purgeTask.value
             guard !Task.isCancelled, let self else { return }
             dashboardHistoryRequestToken &+= 1
-            popoverTrailRequestToken &+= 1
+            trailRequestToken &+= 1
             dashboardHistoryReloadTask?.cancel()
             dashboardHistoryReloadTask = nil
-            popoverTrailReloadTask?.cancel()
-            popoverTrailReloadTask = nil
+            trailReloadTask?.cancel()
+            trailReloadTask = nil
             history = []
             thermalTrail = []
             lastDashboardHistoryRefresh = .now
-            lastPopoverTrailRefresh = .now
+            lastTrailRefresh = .now
             presentToast(LocalizedCopy.text("Local thermal history cleared"))
         }
     }
@@ -938,12 +937,8 @@ final class AppModel: Observable {
     }
 
     private func requestVisibleHistoryReloads(force: Bool) {
-        if visibleSurfaces.contains(.dashboard) {
-            requestDashboardHistoryReload(force: force)
-        }
-        if visibleSurfaces.contains(.popover) {
-            requestPopoverTrailReload(force: force)
-        }
+        requestDashboardHistoryReload(force: force)
+        requestTrailReload(force: force)
     }
 
     private func requestDashboardHistoryReload(force: Bool) {
@@ -971,26 +966,26 @@ final class AppModel: Observable {
         }
     }
 
-    private func requestPopoverTrailReload(force: Bool) {
-        guard visibleSurfaces.contains(.popover) else { return }
-        guard force || Date.now.timeIntervalSince(lastPopoverTrailRefresh) >= 30 else { return }
-        if popoverTrailReloadTask != nil, !force { return }
+    private func requestTrailReload(force: Bool) {
+        guard !visibleSurfaces.isEmpty else { return }
+        guard force || Date.now.timeIntervalSince(lastTrailRefresh) >= 30 else { return }
+        if trailReloadTask != nil, !force { return }
 
-        popoverTrailRequestToken &+= 1
-        let token = popoverTrailRequestToken
+        trailRequestToken &+= 1
+        let token = trailRequestToken
         let pendingWrite = historyWriteTask
         let store = historyStore
-        popoverTrailReloadTask?.cancel()
-        popoverTrailReloadTask = Task { [weak self] in
+        trailReloadTask?.cancel()
+        trailReloadTask = Task { [weak self] in
             await pendingWrite?.value
             guard !Task.isCancelled else { return }
             let nextTrail = await store.thermalTrail()
             guard !Task.isCancelled, let self,
-                  token == popoverTrailRequestToken,
-                  visibleSurfaces.contains(.popover) else { return }
+                  token == trailRequestToken,
+                  !visibleSurfaces.isEmpty else { return }
             if thermalTrail != nextTrail { thermalTrail = nextTrail }
-            lastPopoverTrailRefresh = .now
-            popoverTrailReloadTask = nil
+            lastTrailRefresh = .now
+            trailReloadTask = nil
         }
     }
 
@@ -1293,10 +1288,14 @@ final class AppModel: Observable {
         for index in 0..<60 {
             let progress = Double(index) / 59
             let timestamp = now.addingTimeInterval(-Double(59 - index) * 90)
-            // Ends at the live value so the chart and the headline agree.
+            // Two short builds, then the climb to the live value, so the chart
+            // and the headline agree.
+            func hill(_ centre: Double, _ width: Double) -> Double { exp(-pow((progress - centre) / width, 2)) }
+            let climb = min(1, max(0, (progress - 0.6) / 0.4))
+            let effort = min(1, 0.4 * hill(0.2, 0.07) + 0.25 * hill(0.45, 0.06) + climb * climb * (3 - 2 * climb))
             let target = uiTestScenario?.cpuCelsius ?? 57
-            let temperature = target - 6 + sin(progress * .pi * 3.4) * 7 * (1 - progress) + progress * 6
-            let actual = (uiTestScenario?.fanRPM ?? 2_900) * (0.75 + 0.25 * progress)
+            let temperature = target - (target - 38) * 0.55 * (1 - effort)
+            let actual = (uiTestScenario?.fanRPM ?? 2_900) * (0.35 + 0.65 * effort)
             await historyStore.record(
                 TelemetrySample(
                     timestamp: timestamp,

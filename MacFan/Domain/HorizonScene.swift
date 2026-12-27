@@ -19,6 +19,9 @@ struct HorizonScene: PixelScene {
         var isBusy = false
         /// Columns from the left that hold the figures. No wind crosses them.
         var textColumns = 82
+        /// Rows from the top that hold the figures. No ridge reaches them, nor
+        /// the salamander that walks on it.
+        var textRows = 0
         /// Sunglasses and a shooting star. They never touch a reading.
         var celebrates = false
     }
@@ -42,6 +45,7 @@ struct HorizonScene: PixelScene {
         let rise: Int
         let width: Int
         let height: Int
+        let textRows: Int
         let ridge: [Double?]
         let farRidge: [Double?]
     }
@@ -129,7 +133,7 @@ struct HorizonScene: PixelScene {
             mood: mood,
             sunRow: state.celsius == nil ? nil : Int((Double(height) * (0.75 - share * 0.5)).rounded()),
             sunRadius: Int((11 + share * 7).rounded()),
-            rise: rise, width: width, height: height, ridge: state.ridge, farRidge: state.farRidge
+            rise: rise, width: width, height: height, textRows: state.textRows, ridge: state.ridge, farRidge: state.farRidge
         )
         if let kept, kept.key == key { return kept }
         return Self.paint(key)
@@ -141,14 +145,17 @@ struct HorizonScene: PixelScene {
         let sky = palette.sky.map(PixelBitmap.word), far = PixelBitmap.word(palette.far)
         let ground = PixelBitmap.word(palette.ground), sun = PixelBitmap.word(palette.sun)
         let grown = Double(key.rise) / Double(riseFrames)
+        let foothills = 5, room = max(0, height - key.textRows - (key.textRows > 0 ? salamanderHeight : 0))
+        let summit = min(rows * 0.5, Double(max(0, room - foothills)))
+        let farSummit = min(rows * 0.44, Double(max(0, room - 18)))
         let near = stretch(key.ridge, to: width).map { value -> Int in
             let share = value.map { min(1, max(0, ($0 - coldest) / (hottest - coldest))) } ?? 0
             // Steeper towards the top: ten degrees matter more when it is hot.
-            return height - 5 - Int((pow(share, 1.6) * rows * 0.5 * grown).rounded())
+            return height - foothills - Int((pow(share, 1.6) * summit * grown).rounded())
         }
         let distant = stretch(key.farRidge, to: width).enumerated().map { x, value -> Int in
             let hill = 4 + 3 * sin(Double(x) * 0.19) + 2 * sin(Double(x) * 0.07 + 2)
-            return height - 9 - Int((hill + (value ?? 0) * rows * 0.44 * grown).rounded())
+            return height - min(room, 9 + Int((hill + (value ?? 0) * farSummit * grown).rounded()))
         }
         let sunX = Double(width - 32), radius = Double(key.sunRadius), halo = 9.0
         var picture = PixelBitmap(width: width, height: height, fill: palette.ground)
@@ -221,6 +228,7 @@ struct HorizonScene: PixelScene {
 
     private static let hops = [0, 3, 5, 6, 6, 5, 3, 0]
     private static let length = 21
+    private static let salamanderHeight = 9
 
     /// Its left edge. It crosses the ridge from left to right and comes back.
     private func salamanderColumn(width: Int) -> Int {

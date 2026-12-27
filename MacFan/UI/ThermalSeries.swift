@@ -7,6 +7,14 @@ extension ThermalLiveState {
 
     private var trailEnd: Date { thermalTrail.last?.timestamp ?? snapshot.timestamp }
 
+    /// A full trail begins with its first reading, up to two samples late. Any
+    /// later than that and the empty columns tell that the trail is young.
+    private var trailStart: Date {
+        let start = trailEnd.addingTimeInterval(-Self.trailLength)
+        guard let first = thermalTrail.first?.timestamp, first.timeIntervalSince(start) <= 3 * 60 else { return start }
+        return first
+    }
+
     private var temperaturePoints: [TrailColumns.Point] {
         thermalTrail.compactMap { sample in
             sample.displayTemperatureCelsius.map { TrailColumns.Point(at: sample.timestamp, value: $0) }
@@ -14,7 +22,7 @@ extension ThermalLiveState {
     }
 
     func temperatureColumns(_ count: Int) -> [Double?] {
-        var columns = TrailColumns.make(temperaturePoints, count: count, from: trailEnd.addingTimeInterval(-Self.trailLength), to: trailEnd)
+        var columns = TrailColumns.make(temperaturePoints, count: count, from: trailStart, to: trailEnd)
         if let measuredCPUCelsius, !columns.isEmpty { columns[columns.count - 1] = measuredCPUCelsius }
         return columns
     }
@@ -25,11 +33,12 @@ extension ThermalLiveState {
         let points = thermalTrail.compactMap { sample in
             sample.averageActualRPM.map { TrailColumns.Point(at: sample.timestamp, value: $0 / maximum) }
         }
-        return TrailColumns.make(points, count: count, from: trailEnd.addingTimeInterval(-Self.trailLength), to: trailEnd)
+        return TrailColumns.make(points, count: count, from: trailStart, to: trailEnd)
     }
 
     func date(ofColumn column: Int, in count: Int) -> Date {
-        trailEnd.addingTimeInterval((Double(column + 1) / Double(max(1, count)) - 1) * Self.trailLength)
+        let end = trailEnd
+        return end.addingTimeInterval((Double(column + 1) / Double(max(1, count)) - 1) * end.timeIntervalSince(trailStart))
     }
 
     /// How fast the fans turn, from 0 when they stand still to 1.

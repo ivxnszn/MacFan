@@ -4,7 +4,7 @@ import XCTest
 final class MacFanUITests: XCTestCase {
     private enum Surface { case dashboard, popover, settings }
 
-    private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english", style: String = "horizon") -> XCUIApplication {
+    private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english", style: String? = "horizon") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
         app.launchEnvironment["MACFAN_UI_TEST_SCENARIO"] = scenario
@@ -15,7 +15,8 @@ final class MacFanUITests: XCTestCase {
         }
         // UI assertions use the English source copy. The argument domain wins
         // over a French preference left on the machine.
-        app.launchArguments += ["-macfan.language", language, "-macfan.style", style]
+        app.launchArguments += ["-macfan.language", language]
+        if let style { app.launchArguments += ["-macfan.style", style] }
         app.launch()
         return app
     }
@@ -171,12 +172,22 @@ final class MacFanUITests: XCTestCase {
             XCTAssertEqual(app.buttons["popover-mode-max"].exists, scenario != "fanless", "\(style) \(scenario)")
             // The first processor sample needs a moment.
             _ = app.staticTexts["never"].waitForExistence(timeout: 1)
+            checkMargins(of: window, in: app, "\(style) \(scenario)")
             if scenario != "fanless" {
                 let fan = app.descendants(matching: .any)["popover-fan-1"]
                 XCTAssertLessThanOrEqual(fan.frame.maxY, window.scrollViews.firstMatch.frame.maxY, "\(style) \(scenario): a fan is hidden under the controls")
             }
             capture(window, "popover-\(style)-\(scenario)")
             app.terminate()
+        }
+    }
+
+    /// A row that is too wide pushes the whole column towards both edges.
+    private func checkMargins(of window: XCUIElement, in app: XCUIApplication, _ name: String) {
+        for id in ["popover-vitals", "popover-ports"] {
+            let block = app.descendants(matching: .any)[id].frame
+            XCTAssertGreaterThanOrEqual(block.minX, window.frame.minX + 16, "\(name): \(id) touches the left edge")
+            XCTAssertLessThanOrEqual(block.maxX, window.frame.maxX - 16, "\(name): \(id) touches the right edge")
         }
     }
 
@@ -190,6 +201,7 @@ final class MacFanUITests: XCTestCase {
             XCTAssertTrue(verdict.waitForExistence(timeout: 3))
             XCTAssertEqual(verdict.value as? String ?? verdict.label, scenario == "hot" ? "Ça chauffe." : "Bridé par macOS.")
             _ = app.staticTexts["never"].waitForExistence(timeout: 1)
+            checkMargins(of: window, in: app, "\(style) \(scenario) in French")
             capture(window, "popover-\(style)-\(scenario)-fr")
             app.terminate()
         }
@@ -197,7 +209,8 @@ final class MacFanUITests: XCTestCase {
 
     /// The choice in Settings changes every window at once, without a restart.
     func testChoosingAStyleRepaintsTheWindow() {
-        let app = launchApp(.settings, scenario: "hot")
+        // Without the argument, which would win over what the test clicks.
+        let app = launchApp(.settings, scenario: "hot", style: nil)
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 5))
         app.activate()

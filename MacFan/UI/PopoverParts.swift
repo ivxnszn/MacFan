@@ -138,20 +138,27 @@ struct LineRow<Middle: View>: View {
     let name: String
     let value: String
     let unit: String
+    /// A word in the place of a figure, such as "Stopped", stays quiet.
+    var isWord = false
     @ViewBuilder let middle: Middle
 
     var body: some View {
         HStack(spacing: 12) {
             Text(name)
-                .font(.system(size: 15))
+                .font(.system(size: 14))
                 .foregroundStyle(theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(width: 112, alignment: .leading)
-            middle.frame(width: 120, height: 24)
+                .frame(width: 118, alignment: .leading)
+            // Room for "5 220 tr/min" on the right of the narrowest row.
+            middle.frame(width: 88, height: 24)
             Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(value).font(PixelFace.geist.font(39.5)).trimmedToCapitals(.geist, 39.5).foregroundStyle(theme.ink)
+                if isWord {
+                    Text(value).font(.system(size: 15)).foregroundStyle(theme.label)
+                } else {
+                    Text(value).font(PixelFace.geist.font(39.5)).trimmedToCapitals(.geist, 39.5).foregroundStyle(theme.ink)
+                }
                 if !unit.isEmpty { Text(unit).font(.system(size: 13)).foregroundStyle(theme.label) }
             }
             .lineLimit(1)
@@ -294,13 +301,23 @@ struct PortsBlock: View {
     let actions: PopoverActions
 
     var body: some View {
+        // As many as the row can hold. The last one tells how many are left.
+        ViewThatFits(in: .horizontal) {
+            ForEach([4, 3, 2], id: \.self) { row(showing: $0) }
+        }
+        .frame(height: 24)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("popover-ports")
+    }
+
+    private func row(showing count: Int) -> some View {
         HStack(spacing: 6) {
             Text(LocalizedCopy.text("Open ports")).font(.system(size: 14)).foregroundStyle(theme.label).lineLimit(1).fixedSize()
             Spacer(minLength: 4)
             if coder.listeningPorts.isEmpty {
                 Text(LocalizedCopy.text("none")).font(.system(size: 14)).foregroundStyle(theme.label)
             }
-            ForEach(coder.listeningPorts.prefix(4)) { port in
+            ForEach(coder.listeningPorts.prefix(count)) { port in
                 Button { open(port) } label: { chip(":\(port.port)") }
                     .buttonStyle(PopoverButtonStyle(role: .quiet))
                     .help(port.opensInBrowser
@@ -308,12 +325,11 @@ struct PortsBlock: View {
                         : LocalizedCopy.format("%@ · show in Machine", port.owner))
                     .accessibilityLabel(LocalizedCopy.format("Port %@, %@", String(port.port), port.owner))
             }
-            if coder.listeningPorts.count > 4 {
-                Button { actions.showDashboard(.machine) } label: { chip("+\(coder.listeningPorts.count - 4)") }
+            if coder.listeningPorts.count > count {
+                Button { actions.showDashboard(.machine) } label: { chip("+\(coder.listeningPorts.count - count)") }
                     .buttonStyle(PopoverButtonStyle(role: .quiet))
             }
         }
-        .frame(height: 24)
     }
 
     private func chip(_ text: String) -> some View {
@@ -366,7 +382,7 @@ struct FansBlock: View {
             case .lines:
                 VStack(spacing: 0) {
                     ForEach(fans) { fan in
-                        spoken(LineRow(name: fan.name, value: speed(fan), unit: fan.actualRPM < 1 ? "" : LocalizedCopy.text("RPM")) {
+                        spoken(LineRow(name: fan.name, value: speed(fan), unit: fan.actualRPM < 1 ? "" : LocalizedCopy.text("RPM"), isWord: fan.actualRPM < 1) {
                             PixelBar(fraction: fan.actualRPM / max(1, fan.maximumRPM), tint: theme.accent, track: theme.track, height: 8)
                         }, fan)
                     }
