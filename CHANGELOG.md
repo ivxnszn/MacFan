@@ -49,6 +49,7 @@ This build was tested on hosted Macs, which have no fans, no temperature sensors
 - Reading a day of history is about ten times faster.
 - History junctions, memory, network counters and battery capacity.
 - Network speeds no longer mix kilobytes with a megabyte unit, and disk sizes match the Finder.
+- The dashboard window can no longer be made so small that both of its sides are cut.
 - The dashboard opens inside the screen, whatever its size, and cards never leave one of them alone on a row.
 - Fan control explains itself once, in one sentence, instead of repeating its status three times.
 - After you stopped a server from the ports list, the confirmation stayed on screen until the next action. It now leaves by itself.

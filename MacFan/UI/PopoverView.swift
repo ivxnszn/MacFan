@@ -25,7 +25,7 @@ struct PopoverView: View {
         case .horizon: hasFans ? 720 : 576
         case .paper: hasFans ? 736 : 584
         case .pocket: hasFans ? 696 : 506
-        case .lines: hasFans ? 728 : 560
+        case .lines: hasFans ? 740 : 584
         }
         return NSSize(width: width, height: min(height, (NSScreen.main?.visibleFrame.height ?? 760) - 32))
     }
@@ -67,7 +67,8 @@ struct PopoverView: View {
                     .padding(.vertical, 10)
                     .background(theme.ink, in: PixelRect(6))
                     .padding(.horizontal, 24)
-                    .padding(.bottom, 170)
+                    // Above the buttons, whatever their height.
+                    .padding(.bottom, settings.style == .pocket ? 214 : 170)
                     .transition(.opacity)
             }
         }

@@ -624,7 +624,7 @@ final class AppModel: Observable {
                 } else {
                     smartBoostStatus = .inactive
                 }
-                if mode != .smartBoost { presentToast(LocalizedCopy.format("%@ is active", mode.title)) }
+                announce(LocalizedCopy.format("%@ is active", mode.uiTitle))
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -750,7 +750,7 @@ final class AppModel: Observable {
         modeRequestTask = nil
         if !context.silent {
             if case .accepted? = restoreResult {
-                presentToast(LocalizedCopy.text("MacFan released fan control to macOS"))
+                announce(LocalizedCopy.text("MacFan released fan control to macOS"))
             } else if let restoreFailureMessage {
                 presentToast(LocalizedCopy.format("Auto requested — %@", restoreFailureMessage))
             } else if context.hadVerifiedControl {
@@ -824,7 +824,7 @@ final class AppModel: Observable {
                 control.coolBurstStart = measuredCPUCelsius.map { TrailColumns.Point(at: .now, value: $0) }
                 coolBurstUntil = deadline
                 scheduleCoolBurstExpiry(at: deadline, expectedGeneration: generation)
-                presentToast(LocalizedCopy.text("Full speed for 10 min"))
+                announce(LocalizedCopy.text("Full speed for 10 min"))
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -1065,10 +1065,16 @@ final class AppModel: Observable {
         return max(0, min(1, coolBurstUntil.timeIntervalSinceNow / coolBurstDuration))
     }
 
+    /// For what the screen already shows: VoiceOver says it, and nothing covers
+    /// a value.
+    private func announce(_ message: String) {
+        AccessibilityNotification.Announcement(message).post()
+    }
+
     func presentToast(_ message: String) {
         toastTask?.cancel()
         toast = message
-        AccessibilityNotification.Announcement(message).post()
+        announce(message)
         toastTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }

@@ -249,6 +249,7 @@ final class MacFanUITests: XCTestCase {
             corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(CGVector(dx: -900, dy: 0)))
             _ = app.staticTexts["never"].waitForExistence(timeout: 1.5)
             XCTAssertLessThan(window.frame.width, 960, "\(style): the window did not shrink")
+            XCTAssertGreaterThanOrEqual(window.frame.width, 900, "\(style): the window is too small for its content")
             XCTAssertLessThanOrEqual(verdict.frame.maxX, window.frame.maxX - 24, "\(style): the verdict leaves the page")
             capture(window, "dashboard-narrow-\(style)")
             app.terminate()

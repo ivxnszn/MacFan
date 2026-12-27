@@ -56,6 +56,8 @@ struct HeroVerdict: View {
             .foregroundStyle(theme.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
+            // Smaller when the row is short of width, never of height.
+            .fixedSize(horizontal: false, vertical: true)
             .layoutPriority(1)
             .help(verdict.reason)
             .accessibilityIdentifier("\(identifier)-verdict")

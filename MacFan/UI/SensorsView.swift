@@ -206,11 +206,18 @@ struct SensorsView: View {
             Image(systemName: "magnifyingglass")
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
-            TextField(
-                LocalizedCopy.text("Search sensors or SMC keys"), text: $query,
-                // The system colour of a prompt does not know the style.
-                prompt: Text(LocalizedCopy.text("Search sensors or SMC keys")).foregroundStyle(Color.macFanMuted)
-            )
+            TextField("", text: $query)
+                // The field paints its own prompt in a grey that no style chose.
+                .overlay(alignment: .leading) {
+                    if query.isEmpty {
+                        Text(LocalizedCopy.text("Search sensors or SMC keys"))
+                            .foregroundStyle(Color.macFanMuted)
+                            .lineLimit(1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityLabel(LocalizedCopy.text("Search sensors or SMC keys"))
                 .accessibilityIdentifier("sensors-search")
                 .textFieldStyle(.plain)
                 .macFanCallout()
