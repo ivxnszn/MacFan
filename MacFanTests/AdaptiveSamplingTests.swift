@@ -126,9 +126,7 @@ final class AdaptiveSamplingTests: XCTestCase {
             try? await Task.sleep(nanoseconds: 5_000_000)
         }
         XCTAssertEqual(model.history.count, 1)
-        XCTAssertTrue(model.thermalTrail.isEmpty, "Dashboard reloads must not query/publish the popover trail")
-
-        model.surfaceDidShow(.popover)
+        // The head of the dashboard draws the last 90 minutes too.
         for _ in 0..<100 where model.thermalTrail.count != 1 {
             try? await Task.sleep(nanoseconds: 5_000_000)
         }
@@ -142,7 +140,6 @@ final class AdaptiveSamplingTests: XCTestCase {
 
         model.surfaceDidHide(.dashboard)
         XCTAssertFalse(model.isDashboardVisible)
-        model.surfaceDidHide(.popover)
         await store.close()
     }
 

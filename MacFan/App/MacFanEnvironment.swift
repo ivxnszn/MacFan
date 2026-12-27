@@ -15,7 +15,9 @@ private struct MacFanEnvironment: ViewModifier {
         content
             // MacFan looks its copy up itself, so SwiftUI cannot know that a
             // new language changes it. A new identity rebuilds every sentence.
-            .id(settings.language)
+            // A new style changes every colour and font the same way.
+            .id("\(settings.language.rawValue) \(settings.style.rawValue)")
+            .preferredColorScheme(settings.style.isLight ? .light : .dark)
             .environment(model)
             .environment(model.thermal)
             .environment(model.control)

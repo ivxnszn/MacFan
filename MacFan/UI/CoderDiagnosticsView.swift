@@ -49,13 +49,12 @@ struct CoderDiagnosticsView: View {
                             Text(group.project).macFanSubhead().foregroundStyle(Color.macFanPrimary).lineLimit(1)
                             Text(processText(group)).macFanCaption().foregroundStyle(Color.macFanMuted).lineLimit(1)
                             Spacer(minLength: 8)
-                            PixelBar(fraction: (group.watts ?? 0) / max(groups.compactMap(\.watts).max() ?? 1, 0.1), tint: .macFanCyan)
+                            PixelBar(fraction: ProjectEnergyGrouping.share(of: group, among: groups, systemWatts: coder.systemWatts), tint: .macFanCoral)
                                 .frame(width: 120)
-                            Text(group.watts.map { LocalizedCopy.format("%.1f W", $0) } ?? "—")
-                                .macFanSubhead()
-                                .monospacedDigit()
+                            Text(group.watts.map { Readout.watts($0) } ?? "—")
+                                .macFanNumber(15)
                                 .foregroundStyle(Color.macFanPrimary)
-                                .frame(width: 58, alignment: .trailing)
+                                .frame(width: 74, alignment: .trailing)
                         }
                         .accessibilityIdentifier("coder-project-\(group.project)")
                     }
@@ -178,7 +177,7 @@ struct CoderDiagnosticsView: View {
     private func metric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).macFanCaption().foregroundStyle(Color.macFanMuted)
-            Text(value).macFanHeadline().foregroundStyle(Color.macFanPrimary)
+            Text(value).macFanNumber(20).foregroundStyle(Color.macFanPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .macFanCard(padding: 12, radius: 12)

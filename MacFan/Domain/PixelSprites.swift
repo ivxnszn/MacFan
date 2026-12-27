@@ -1,7 +1,7 @@
 import Foundation
 
 /// Hand-drawn pixels. Each character is one pixel; `.` is transparent.
-enum IslandSprites {
+enum PixelSprites {
     static let salamander = [
         "..............####...",
         ".............#oooo#..",
@@ -14,18 +14,11 @@ enum IslandSprites {
         "....###...####......."
     ]
 
-    static let palm = [
-        ".##..##..",
-        "##o##o##.",
-        "#.#oo#.##",
-        "..#o##..#",
-        ".##o.#...",
-        ".#.o.....",
-        "...o.....",
-        "..o......",
-        "..o......",
-        "..o......",
-        "..o......"
+    /// The other half of its stride.
+    static let salamanderStride = Array(salamander.prefix(6)) + [
+        "..##oo####ooo##......",
+        ".#oo#.....#oo#.......",
+        ".###.......####......"
     ]
 
     /// The menu-bar fan, in the two positions an eighth of a turn apart.

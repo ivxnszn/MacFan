@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Measures what MacFan costs: processor time and memory, first with only the
-# menu-bar item, then with the popover open, then with the dashboard open.
+# menu-bar item, then with the popover open in each of the four styles, then
+# with the dashboard open.
 #
 #   zsh Scripts/measure-footprint.sh [path/to/MacFan.app] [seconds]
 #
@@ -25,10 +26,10 @@ processor_seconds() {
 }
 
 measure() {
-  local label=$1 limit=$2; shift 2
+  local label=$1 limit=$2 style=$3; shift 3
   # Without the argument, a first launch opens the popover.
   # A measurement must not arm a saved fan override.
-  env "$@" "$binary" -macfan.introduced YES -macfan.keepCoolAtLaunch NO >/dev/null 2>&1 &
+  env "$@" "$binary" -macfan.introduced YES -macfan.keepCoolAtLaunch NO -macfan.style "$style" >/dev/null 2>&1 &
   pid=$!
   sleep 10 # launch, first sample and first history read
   local before=$(processor_seconds $pid)
@@ -45,8 +46,10 @@ measure() {
   fi
 }
 
-measure "Menu bar only" "${MAX_REST:-}"
-measure "Popover open, island moving" "${MAX_OPEN:-}" \
-  MACFAN_UI_TEST_MODE=1 MACFAN_UI_TEST_POPOVER=1 MACFAN_UI_TEST_MOTION=1 MACFAN_UI_TEST_SCENARIO=build
-measure "Dashboard open, island moving" "${MAX_DASHBOARD:-}" \
+measure "Menu bar only" "${MAX_REST:-}" horizon
+for style in horizon paper pocket lines; do
+  measure "Popover open, $style" "${MAX_OPEN:-}" $style \
+    MACFAN_UI_TEST_MODE=1 MACFAN_UI_TEST_POPOVER=1 MACFAN_UI_TEST_MOTION=1 MACFAN_UI_TEST_SCENARIO=build
+done
+measure "Dashboard open" "${MAX_DASHBOARD:-}" horizon \
   MACFAN_UI_TEST_MODE=1 MACFAN_UI_TEST_MOTION=1 MACFAN_UI_TEST_SCENARIO=build

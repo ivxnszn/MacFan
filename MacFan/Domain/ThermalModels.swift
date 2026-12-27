@@ -118,19 +118,24 @@ struct FanReading: Identifiable, Codable, Hashable, Sendable {
         max(maximumRPM, actualRPM, firmwareTargetRPM ?? 0, minimumRPM + 1)
     }
 
-    var normalizedActual: Double {
-        guard displayCeilingRPM > minimumRPM else { return 0 }
-        return min(max((actualRPM - minimumRPM) / (displayCeilingRPM - minimumRPM), 0), 1)
-    }
+    /// Every meter counts from standing still, so a speed reads the same
+    /// everywhere and a fan that turns never looks stopped.
+    var share: Double { share(of: actualRPM) }
+    var targetShare: Double? { firmwareTargetRPM.map(share(of:)) }
 
-    var normalizedFirmwareTarget: Double? {
-        guard let firmwareTargetRPM, displayCeilingRPM > minimumRPM else { return nil }
-        return min(max((firmwareTargetRPM - minimumRPM) / (displayCeilingRPM - minimumRPM), 0), 1)
+    private func share(of rpm: Double) -> Double {
+        let share = rpm / displayCeilingRPM
+        return share.isFinite ? min(1, max(0, share)) : 0
     }
 
     var hasObservedOverspeed: Bool { actualRPM > maximumRPM * 1.005 }
     var displayActual: String { "\(Int(actualRPM.rounded()))" }
     var displayFirmwareTarget: String { firmwareTargetRPM.map { "\(Int($0.rounded()))" } ?? "Auto" }
+}
+
+extension [FanReading] {
+    /// How fast the fans turn together, from 0 when they stand still to 1.
+    var averageShare: Double { isEmpty ? 0 : map(\.share).reduce(0, +) / Double(count) }
 }
 
 struct SensorReading: Identifiable, Codable, Hashable, Sendable {

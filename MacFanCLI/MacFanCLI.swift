@@ -66,9 +66,9 @@ enum MacFanCLI {
         print(text)
     }
 
-    /// The island's resident, for anyone who looks for it.
+    /// The resident of the Horizon style, for anyone who looks for it.
     private static var salamander: String {
-        IslandSprites.salamander
+        PixelSprites.salamander
             .map { $0.map { $0 == "." ? "  " : $0 == "#" ? "▓▓" : $0 == "*" ? "██" : "▒▒" }.joined() }
             .joined(separator: "\n") + "\n\nThe salamander kept the fans honest."
     }

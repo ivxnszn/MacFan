@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Observation
 
@@ -158,13 +159,17 @@ final class AppModel: Observable {
     private var samplerTask: Task<Void, Never>?
     private var samplerSleepTask: Task<Void, Never>?
     private var samplerSleepToken: UInt = 0
+    private var vitalsTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
     private var visibleSurfaces: Set<VisibleSurface> = []
     private var smartBoost = SmartBoostEngine()
     private var lastDashboardHistoryRefresh = Date.distantPast
-    private var lastPopoverTrailRefresh = Date.distantPast
+    private var lastTrailRefresh = Date.distantPast
     private var lastCapabilityRefresh = Date.distantPast
-    private var verifiedMacFanTargets: [Int: Double] = [:]
+    private var verifiedMacFanTargets: [Int: Double] {
+        get { control.appliedTargets }
+        set { if control.appliedTargets != newValue { control.appliedTargets = newValue } }
+    }
     private let usesLiveTelemetry: Bool
     private var capabilityRefreshTask: Task<Void, Never>?
     private var capabilityRefreshToken: UInt = 0
@@ -175,14 +180,16 @@ final class AppModel: Observable {
     private var coolBurstExpiryTask: Task<Void, Never>?
     private var historyWriteTask: Task<Void, Never>?
     private var dashboardHistoryReloadTask: Task<Void, Never>?
-    private var popoverTrailReloadTask: Task<Void, Never>?
+    private var trailReloadTask: Task<Void, Never>?
     private var dashboardHistoryRequestToken: UInt = 0
-    private var popoverTrailRequestToken: UInt = 0
+    private var trailRequestToken: UInt = 0
     /// Invalidates late UI results when a newer control intent supersedes an
     /// in-flight request. The backend serializes hardware commands, so an
     /// emergency System request queues immediately after the active write and
     /// becomes the final command seen by the helper.
     private var controlRequestGeneration: UInt = 0
+    /// A speed was chosen while another request was on its way.
+    private var manualSpeedIsWaiting = false
 
     // Delta tracking for record (only persist when meaningful change)
     private var lastRecordedTemp: Double?
@@ -200,7 +207,7 @@ final class AppModel: Observable {
             self.init(
                 telemetry: FixtureTelemetryService(scenario: scenario),
                 historyStore: HistoryStore(inMemory: true),
-                controls: UnavailableControlBackend(state: scenario.capability),
+                controls: FixtureControlBackend(state: scenario.capability),
                 usesTestFixture: true,
                 uiTestScenario: scenario
             )
@@ -233,6 +240,7 @@ final class AppModel: Observable {
         let live = telemetry is AppleSMCTelemetryService && !usesTestFixture
         self.usesLiveTelemetry = live
         self.throttleJournal = ThrottleJournal(fileURL: live ? ThrottleJournal.defaultURL : nil)
+        control.isExpertUnlocked = uiTestScenario?.unlocksManual == true
         self.coolBurstDuration = coolBurstDuration.isFinite && coolBurstDuration >= 0
             ? coolBurstDuration
             : 10 * 60
@@ -274,8 +282,9 @@ final class AppModel: Observable {
         modeRequestTask?.cancel()
         coolBurstExpiryTask?.cancel()
         dashboardHistoryReloadTask?.cancel()
-        popoverTrailReloadTask?.cancel()
+        trailReloadTask?.cancel()
         toastTask?.cancel()
+        vitalsTask?.cancel()
     }
 
     func start() {
@@ -339,11 +348,11 @@ final class AppModel: Observable {
         capabilityRefreshToken &+= 1
         capabilityRefreshTask = nil
         dashboardHistoryRequestToken &+= 1
-        popoverTrailRequestToken &+= 1
+        trailRequestToken &+= 1
         dashboardHistoryReloadTask?.cancel()
         dashboardHistoryReloadTask = nil
-        popoverTrailReloadTask?.cancel()
-        popoverTrailReloadTask = nil
+        trailReloadTask?.cancel()
+        trailReloadTask = nil
 
         // A quit request supersedes every pending/rule write. The helper
         // serializes commands, so this restore queues behind any already-entered
@@ -391,20 +400,19 @@ final class AppModel: Observable {
 
         if visible {
             wakeSampler()
-            switch surface {
-            case .dashboard: requestDashboardHistoryReload(force: true)
-            case .popover: requestPopoverTrailReload(force: true)
-            }
+            // Both surfaces draw the last 90 minutes.
+            requestTrailReload(force: true)
+            if surface == .dashboard { requestDashboardHistoryReload(force: true) }
         } else {
-            switch surface {
-            case .dashboard:
+            if surface == .dashboard {
                 dashboardHistoryRequestToken &+= 1
                 dashboardHistoryReloadTask?.cancel()
                 dashboardHistoryReloadTask = nil
-            case .popover:
-                popoverTrailRequestToken &+= 1
-                popoverTrailReloadTask?.cancel()
-                popoverTrailReloadTask = nil
+            }
+            if visibleSurfaces.isEmpty {
+                trailRequestToken &+= 1
+                trailReloadTask?.cancel()
+                trailReloadTask = nil
             }
         }
     }
@@ -452,7 +460,32 @@ final class AppModel: Observable {
         enqueueHistoryRecord(for: nextSnapshot)
         requestVisibleHistoryReloads(force: false)
         refreshCoderDiagnostics(snapshot: nextSnapshot)
+        recordVitals()
         MacFanIntentBridge.consumePending()
+    }
+
+    /// Keeps the last ten minutes of load. One reading costs less than the
+    /// temperature it comes with, so it follows the same clock.
+    private func recordVitals() {
+        guard usesLiveTelemetry || uiTestScenario != nil, vitalsTask == nil else { return }
+        vitalsTask = Task { [weak self] in
+            let usage = await SystemUsageScheduler.shared.sample()
+            guard let self, !Task.isCancelled else { return }
+            vitalsTask = nil
+            // The very first reading has nothing to compare the processor with.
+            guard !usage.perCorePercent.isEmpty else { return }
+            let vitals = VitalsTrail.Vitals(cpu: usage.cpuTotalPercent, gpu: usage.gpuPercent, memory: usage.memoryPercent, watts: systemWatts)
+            if uiTestScenario != nil, thermal.vitalsTrail.columns.isEmpty {
+                for column in 0..<VitalsTrail.count {
+                    let share = 0.45 + 0.55 * Double(column) / Double(VitalsTrail.count) + 0.12 * sin(Double(column) * 0.7)
+                    thermal.vitalsTrail.record(
+                        .init(cpu: min(100, vitals.cpu * share), gpu: vitals.gpu.map { $0 * share }, memory: vitals.memory * (0.9 + share / 10), watts: vitals.watts.map { $0 * share }),
+                        at: .now.addingTimeInterval(-Double(VitalsTrail.count - column) * VitalsTrail.step)
+                    )
+                }
+            }
+            thermal.vitalsTrail.record(vitals, at: .now)
+        }
     }
 
     func terminateListeningPort(_ port: ListeningPort) {
@@ -550,7 +583,7 @@ final class AppModel: Observable {
         // available even while a slower verified Max/Manual write is pending.
         guard mode == .system || pendingMode == nil else { return }
         guard mode != .expert || isExpertUnlocked else {
-            presentToast(LocalizedCopy.text("Unlock Manual controls in the dashboard first"))
+            presentToast(LocalizedCopy.text("Manual is locked. Click it in the dashboard sidebar to unlock it."))
             return
         }
         // Intentionally do not guard on capability.canControl here for Max/Smart:
@@ -572,12 +605,7 @@ final class AppModel: Observable {
         pendingMode = mode
         modeRequestTask = Task { [weak self] in
             guard let self else { return }
-            defer {
-                if generation == controlRequestGeneration {
-                    pendingMode = nil
-                    modeRequestTask = nil
-                }
-            }
+            defer { finishModeRequest(generation) }
             // Auto may have superseded this request before Swift schedules the
             // task. Never let that stale request reach the hardware backend.
             guard generation == controlRequestGeneration, !Task.isCancelled else { return }
@@ -600,7 +628,7 @@ final class AppModel: Observable {
                 } else {
                     smartBoostStatus = .inactive
                 }
-                if mode != .smartBoost { presentToast(LocalizedCopy.format("%@ is active", mode.title)) }
+                announce(LocalizedCopy.format("%@ is active", mode.uiTitle))
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -726,7 +754,7 @@ final class AppModel: Observable {
         modeRequestTask = nil
         if !context.silent {
             if case .accepted? = restoreResult {
-                presentToast(LocalizedCopy.text("MacFan released fan control to macOS"))
+                announce(LocalizedCopy.text("MacFan released fan control to macOS"))
             } else if let restoreFailureMessage {
                 presentToast(LocalizedCopy.format("Auto requested — %@", restoreFailureMessage))
             } else if context.hadVerifiedControl {
@@ -748,6 +776,31 @@ final class AppModel: Observable {
         }
     }
 
+    /// One speed for every fan, as a share of its maximum. The low end is the
+    /// slowest speed the hardware allows, never a stopped fan.
+    func setManualSpeed(share: Double) {
+        guard isExpertUnlocked, share.isFinite, pendingMode != .system else { return }
+        let share = min(max(share, 0), 1)
+        for fan in snapshot.fans {
+            expertRPM[fan.id] = min(max(share * fan.maximumRPM, fan.minimumRPM), fan.maximumRPM)
+        }
+        expertUsesCurve = false
+        guard pendingMode == nil else {
+            manualSpeedIsWaiting = true
+            return
+        }
+        activate(.expert)
+    }
+
+    /// The gauge already shows the last speed the owner chose. If it was chosen
+    /// while this request was on its way, it goes out now.
+    private func finishModeRequest(_ generation: UInt) {
+        guard generation == controlRequestGeneration else { return }
+        pendingMode = nil
+        modeRequestTask = nil
+        if manualSpeedIsWaiting { activate(.expert) }
+    }
+
     func startCoolBurst() {
         guard pendingMode == nil else { return }
         // Do not early-guard on canControl; the apply(.max) path (and its
@@ -759,12 +812,7 @@ final class AppModel: Observable {
         pendingMode = .max
         modeRequestTask = Task { [weak self] in
             guard let self else { return }
-            defer {
-                if generation == controlRequestGeneration {
-                    pendingMode = nil
-                    modeRequestTask = nil
-                }
-            }
+            defer { finishModeRequest(generation) }
             guard generation == controlRequestGeneration, !Task.isCancelled else { return }
             let fans = snapshot.fans
             guard generation == controlRequestGeneration, !Task.isCancelled else { return }
@@ -777,9 +825,10 @@ final class AppModel: Observable {
                 verifiedMacFanTargets = confirmedTargets
                 if capability != .ready { capability = .ready }
                 let deadline = Date.now.addingTimeInterval(coolBurstDuration)
+                control.coolBurstStart = measuredCPUCelsius.map { TrailColumns.Point(at: .now, value: $0) }
                 coolBurstUntil = deadline
                 scheduleCoolBurstExpiry(at: deadline, expectedGeneration: generation)
-                presentToast(LocalizedCopy.text("Cool Burst engaged for 10 minutes"))
+                announce(LocalizedCopy.text("Full speed for 10 min"))
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -839,15 +888,15 @@ final class AppModel: Observable {
             await purgeTask.value
             guard !Task.isCancelled, let self else { return }
             dashboardHistoryRequestToken &+= 1
-            popoverTrailRequestToken &+= 1
+            trailRequestToken &+= 1
             dashboardHistoryReloadTask?.cancel()
             dashboardHistoryReloadTask = nil
-            popoverTrailReloadTask?.cancel()
-            popoverTrailReloadTask = nil
+            trailReloadTask?.cancel()
+            trailReloadTask = nil
             history = []
             thermalTrail = []
             lastDashboardHistoryRefresh = .now
-            lastPopoverTrailRefresh = .now
+            lastTrailRefresh = .now
             presentToast(LocalizedCopy.text("Local thermal history cleared"))
         }
     }
@@ -856,6 +905,12 @@ final class AppModel: Observable {
     /// probe (bypasses the normal throttle). Efficient: only one task at a time.
     func forceCapabilityRefresh() {
         scheduleCapabilityRefreshIfNeeded(force: true)
+    }
+
+    /// For a picture of the trail outside the popover and the dashboard.
+    func refreshTrail() {
+        guard visibleSurfaces.isEmpty else { return }
+        Task { thermalTrail = await historyStore.thermalTrail() }
     }
 
     /// A fixed 24-hour window for the Insights engine, independent of the
@@ -903,12 +958,8 @@ final class AppModel: Observable {
     }
 
     private func requestVisibleHistoryReloads(force: Bool) {
-        if visibleSurfaces.contains(.dashboard) {
-            requestDashboardHistoryReload(force: force)
-        }
-        if visibleSurfaces.contains(.popover) {
-            requestPopoverTrailReload(force: force)
-        }
+        requestDashboardHistoryReload(force: force)
+        requestTrailReload(force: force)
     }
 
     private func requestDashboardHistoryReload(force: Bool) {
@@ -936,26 +987,26 @@ final class AppModel: Observable {
         }
     }
 
-    private func requestPopoverTrailReload(force: Bool) {
-        guard visibleSurfaces.contains(.popover) else { return }
-        guard force || Date.now.timeIntervalSince(lastPopoverTrailRefresh) >= 30 else { return }
-        if popoverTrailReloadTask != nil, !force { return }
+    private func requestTrailReload(force: Bool) {
+        guard !visibleSurfaces.isEmpty else { return }
+        guard force || Date.now.timeIntervalSince(lastTrailRefresh) >= 30 else { return }
+        if trailReloadTask != nil, !force { return }
 
-        popoverTrailRequestToken &+= 1
-        let token = popoverTrailRequestToken
+        trailRequestToken &+= 1
+        let token = trailRequestToken
         let pendingWrite = historyWriteTask
         let store = historyStore
-        popoverTrailReloadTask?.cancel()
-        popoverTrailReloadTask = Task { [weak self] in
+        trailReloadTask?.cancel()
+        trailReloadTask = Task { [weak self] in
             await pendingWrite?.value
             guard !Task.isCancelled else { return }
             let nextTrail = await store.thermalTrail()
             guard !Task.isCancelled, let self,
-                  token == popoverTrailRequestToken,
-                  visibleSurfaces.contains(.popover) else { return }
+                  token == trailRequestToken,
+                  !visibleSurfaces.isEmpty else { return }
             if thermalTrail != nextTrail { thermalTrail = nextTrail }
-            lastPopoverTrailRefresh = .now
-            popoverTrailReloadTask = nil
+            lastTrailRefresh = .now
+            trailReloadTask = nil
         }
     }
 
@@ -1018,9 +1069,16 @@ final class AppModel: Observable {
         return max(0, min(1, coolBurstUntil.timeIntervalSinceNow / coolBurstDuration))
     }
 
+    /// For what the screen already shows: VoiceOver says it, and nothing covers
+    /// a value.
+    private func announce(_ message: String) {
+        AccessibilityNotification.Announcement(message).post()
+    }
+
     func presentToast(_ message: String) {
         toastTask?.cancel()
         toast = message
+        announce(message)
         toastTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
@@ -1029,6 +1087,7 @@ final class AppModel: Observable {
     }
 
     private func invalidateControlWork(cancelModeRequest: Bool) {
+        manualSpeedIsWaiting = false
         coolBurstExpiryTask?.cancel()
         coolBurstExpiryTask = nil
         coolBurstUntil = nil
@@ -1067,7 +1126,7 @@ final class AppModel: Observable {
             let context = beginSystemRestore(silent: true, forceHardware: true)
             await performSystemRestore(context)
             guard context.generation == controlRequestGeneration else { return }
-            presentToast(LocalizedCopy.text("Cool Burst complete — back to System"))
+            presentToast(LocalizedCopy.text("10 minutes are over. macOS drives the fans again."))
             maybeArmComfortCoolingAfterLaunch()
         }
     }
@@ -1146,7 +1205,7 @@ final class AppModel: Observable {
                 smartBoostStatus = .boosting
                 verifiedMacFanTargets = confirmedTargets
                 if capability != .ready { capability = .ready }
-                presentToast(LocalizedCopy.text("Smart Boost engaged Max"))
+                presentToast(LocalizedCopy.text("Smart asked for full speed"))
             case .unavailable(let nextCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: nextCapability,
@@ -1163,7 +1222,7 @@ final class AppModel: Observable {
             case .accepted:
                 smartBoostStatus = .armed
                 verifiedMacFanTargets = [:]
-                presentToast(LocalizedCopy.text("Smart Boost cooled down — armed in System"))
+                presentToast(LocalizedCopy.text("Cooled down. Smart keeps watching."))
             case .unavailable(let nextCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: nextCapability,
@@ -1258,10 +1317,14 @@ final class AppModel: Observable {
         for index in 0..<60 {
             let progress = Double(index) / 59
             let timestamp = now.addingTimeInterval(-Double(59 - index) * 90)
-            // Ends at the live value so the chart and the headline agree.
+            // Two short builds, then the climb to the live value, so the chart
+            // and the headline agree.
+            func hill(_ centre: Double, _ width: Double) -> Double { exp(-pow((progress - centre) / width, 2)) }
+            let climb = min(1, max(0, (progress - 0.6) / 0.4))
+            let effort = min(1, 0.4 * hill(0.2, 0.07) + 0.25 * hill(0.45, 0.06) + climb * climb * (3 - 2 * climb))
             let target = uiTestScenario?.cpuCelsius ?? 57
-            let temperature = target - 6 + sin(progress * .pi * 3.4) * 7 * (1 - progress) + progress * 6
-            let actual = (uiTestScenario?.fanRPM ?? 2_900) * (0.75 + 0.25 * progress)
+            let temperature = target - (target - 38) * 0.55 * (1 - effort)
+            let actual = (uiTestScenario?.fanRPM ?? 2_900) * (0.35 + 0.65 * effort)
             await historyStore.record(
                 TelemetrySample(
                     timestamp: timestamp,

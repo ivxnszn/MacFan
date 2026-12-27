@@ -232,6 +232,7 @@ private struct ThermalBriefCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(LocalizedCopy.text("Time in each band")).macFanSectionLabel()
                 MiniBandDistributionCanvas(bandFracs: bandFracs).frame(height: 12)
+                BandLegend { bandFracs[$0] ?? 0 }.padding(.top, 3)
             }
 
             if let advice {
@@ -258,15 +259,19 @@ private struct ThermalBriefCard: View {
         .macFanCard(padding: 0, radius: MacFanMetrics.radiusL)
     }
 
-    /// Temperature over fan effort, so a slow response is visible.
+    /// Temperature over fan speed, so a slow response is visible.
     private var trend: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(LocalizedCopy.text("Trend")).macFanSectionLabel()
+            HStack(spacing: 8) {
+                Text(LocalizedCopy.text("CPU")).foregroundStyle(currentBand.color)
+                Text(LocalizedCopy.text("Fans")).foregroundStyle(Color.macFanCyan)
+            }
+            .macFanSectionLabel()
             Sparkline(values: recentValues, color: currentBand.color, minimumSpan: 4).frame(height: 18)
             Sparkline(values: recentFanEffort, color: .macFanCyan, minimumSpan: 0.15).frame(height: 10)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .help(LocalizedCopy.text("CPU temperature above, fan effort below"))
+        .help(LocalizedCopy.text("CPU temperature above, fan speed below"))
     }
 }
 
@@ -276,7 +281,7 @@ private struct MiniBandDistributionCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.white.opacity(0.06)))
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.macFanTint(0.06)))
             var x: CGFloat = 0
             for band in [ThermalBand.cool, .indigo, .violet, .amber, .hot] {
                 let width = size.width * CGFloat(bandFracs[band] ?? 0)
@@ -307,7 +312,7 @@ private struct InsightSection: View {
                 ForEach(Array(insights.enumerated()), id: \.element.id) { index, insight in
                     InsightRow(insight: insight) { onSelect(insight, evidence(insight)) }
                     if index < insights.count - 1 {
-                        Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 58)
+                        Divider().overlay(Color.macFanTint(0.06)).padding(.leading, 58)
                     }
                 }
             }

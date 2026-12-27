@@ -46,13 +46,13 @@ struct DashboardView: View {
                 // while restoring comfortable Apple-style text measure.
                 .frame(width: 328)
                 .background(Color.macFanSurface.opacity(0.94))
-                Divider().overlay(Color.white.opacity(0.05))
+                Divider().overlay(Color.macFanTint(0.05))
             }
             VStack(spacing: 0) {
                 DashboardHeader(router: router, showsSidebar: showsSidebar, onToggleSidebar: toggleSidebar)
                     .padding(.horizontal, MacFanMetrics.spacingL)
                     .frame(height: 72)
-                Divider().overlay(Color.white.opacity(0.05))
+                Divider().overlay(Color.macFanTint(0.05))
                 page
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -62,7 +62,6 @@ struct DashboardView: View {
         // would push the window off a small screen when the inspector appears.
         .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
         .background { MacFanBackdrop() }
-        .preferredColorScheme(.dark)
         .overlay(alignment: .bottom) { DashboardToast() }
         .task(id: needsLiveUsage) {
             guard needsLiveUsage else { return }
@@ -132,7 +131,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
                 switch router.selectedTab {
                 case .now:
-                    NowPage(live: router.systemSession, selection: $selection)
+                    NowPage(live: router.systemSession, selection: $selection) { router.selectedTab = .machine }
                 case .history:
                     InsightsView { insight, sample in
                         selection.insight = insight

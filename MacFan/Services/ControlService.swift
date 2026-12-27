@@ -17,9 +17,10 @@ protocol FanControlBackend: Sendable {
     func restoreSystem() async -> ControlResult
 }
 
-/// A deterministic monitoring-only backend used by UI tests. Tests must never
-/// depend on, connect to, or alter a developer machine's installed helper.
-actor UnavailableControlBackend: FanControlBackend {
+/// A deterministic backend for UI tests. Tests must never depend on, connect
+/// to, or alter a developer machine's installed helper. In the ready state it
+/// accepts every request, and no fan hears of it.
+actor FixtureControlBackend: FanControlBackend {
     private let state: ControlCapability
 
     init(state: ControlCapability = .helperUnavailable) {
@@ -29,10 +30,11 @@ actor UnavailableControlBackend: FanControlBackend {
     func capability() async -> ControlCapability { state }
 
     func apply(mode: FanMode, fans: [FanReading], targets: [Int: Double]) async -> ControlResult {
-        .unavailable(state, state.detail)
+        guard state == .ready else { return .unavailable(state, state.detail) }
+        return .accepted(mode == .max ? Dictionary(uniqueKeysWithValues: fans.map { ($0.id, $0.maximumRPM) }) : targets)
     }
 
-    func restoreSystem() async -> ControlResult { .unavailable(state, state.detail) }
+    func restoreSystem() async -> ControlResult { state == .ready ? .accepted([:]) : .unavailable(state, state.detail) }
 }
 
 private struct HelperCapabilities: Sendable {
@@ -391,8 +393,10 @@ actor LocalHelperControlBackend: FanControlBackend {
         preflightInProgress = true
         lastPreflightAttempt = now
         let result = await requestPreflight()
+        var passed = result.accepted
+        if !passed, PreflightPolicy.wasRefusedForHeat(result.message) { passed = await proveWithMaximum() }
         preflightInProgress = false
-        guard result.accepted else {
+        guard passed else {
             consecutivePreflightFailures += 1
             return .firmwareLimited
         }
@@ -401,6 +405,11 @@ actor LocalHelperControlBackend: FanControlBackend {
               verified.preflightPassed,
               !verified.limits.isEmpty else {
             consecutivePreflightFailures += 1
+            // Nothing asked for keeps running after an answer nobody understood.
+            if hasActiveOverride {
+                _ = await requestRestore()
+                finishOverrideLocally()
+            }
             return .firmwareLimited
         }
         consecutivePreflightFailures = 0
@@ -408,13 +417,27 @@ actor LocalHelperControlBackend: FanControlBackend {
         return .ready
     }
 
+    /// Leaves the fans at full speed for the mode that is about to be applied.
+    private func proveWithMaximum() async -> Bool {
+        guard let status = cachedCapabilities else { return false }
+        guard case .accepted = await requestOverride(
+            helperMode: "max",
+            fanIDs: [],
+            rpms: [],
+            status: status,
+            expectedTargets: Dictionary(uniqueKeysWithValues: status.limits.map { ($0.id, $0.maximumRPM) })
+        ) else { return false }
+        return true
+    }
+
+    /// The helper's own words: `PreflightPolicy` reads them.
     private func requestPreflight() async -> (accepted: Bool, message: String) {
         await call(timeout: 40, { finish in
             guard let proxy = self.remoteProxy(onError: { _ in finish(nil) }) else {
                 finish(nil)
                 return
             }
-            proxy.preflight { accepted, message in finish((accepted, HelperMessageCopy.localized(message))) }
+            proxy.preflight { accepted, message in finish((accepted, message)) }
         }) ?? (false, LocalizedCopy.text("The root helper did not answer the hardware check."))
     }
 

@@ -1,6 +1,6 @@
 # MacFan
 
-MacFan lives in the menu bar and shows how your Mac is coping, right now, as a small volcanic island. It is made for people who compile: it says which project is heating the machine, when macOS slowed it down, and what is listening on which port.
+MacFan lives in the menu bar and shows how your Mac is coping, right now, in pixels. It is made for people who compile: it says which project is heating the machine, when macOS slowed it down, and what is listening on which port.
 
 ![The MacFan popover on a calm Mac, during a build, and while macOS slows the machine down](docs/screenshots/popover-moods.png)
 
@@ -26,21 +26,30 @@ zsh /Applications/MacFan.app/Contents/Resources/Installer/uninstall.sh
 
 Everything stays on your Mac. There is no account, no cloud service and no analytics.
 
-In our CI, the menu-bar item alone uses 0.1% of one core and 14 MB of memory; with the popover open and the island moving, up to 1% and 24 MB; with the dashboard open, just under 2% and 40 MB. Those machines have no sensors to read, so measure yours with `zsh Scripts/measure-footprint.sh`.
+In our CI, the menu-bar item alone uses 0.1% of one core and 14 MB of memory; with the popover open and its picture moving, 0.5% to 1.2% and up to 26 MB, depending on the style; with the dashboard open, about 1.3% and 41 MB. Those machines have no sensors to read, so measure yours with `zsh Scripts/measure-footprint.sh`.
 
-## The island tells the truth
+## Four styles, one truth
 
-The scene is drawn from readings, not from a mood board. When a reading is missing, the island goes grey and says so.
+![The four styles of MacFan: Horizon, Paper, Pocket and Lines](docs/screenshots/styles.png)
 
-| You see | It means |
-| --- | --- |
-| Blue sky, calm sea | CPU under 62 °C |
-| Violet dusk | CPU from 62 °C |
-| Orange eruption | CPU from 82 °C |
-| Red sky, "Slowed by macOS." | macOS reports thermal pressure, or the CPU reached 97 °C |
-| Grey | No temperature reading. Nothing is estimated |
+Choose one in **Settings**, or from the menu of the popover. Every window follows. The readings and the buttons are the same in all four.
 
-Colours change with two degrees of slack, so a Mac that hovers around a limit does not flicker. The island runs at eight frames a second, only while you can see it, and stands still when Reduce Motion is on.
+- **Horizon.** The sun is as high as the processor is hot. The near ridge is its temperature over the last 90 minutes, the far ridge is the speed of the fans, and the wind blows as fast as they turn.
+- **Paper.** Big black figures on white. The last 90 minutes are a field of dots.
+- **Pocket.** A handheld machine with a liquid-crystal screen, a fan that turns with yours, and keys that go down.
+- **Lines.** One line for each value, with its last ten minutes.
+
+The colours are readings too. They say one thing only: how hot the processor is.
+
+| Horizon | Paper | Pocket | Lines | It means |
+| --- | --- | --- | --- | --- |
+| Green dawn | Green | Mint | Blue | CPU under 62 °C |
+| Violet dusk | Violet | Yellow | Yellow | CPU from 62 °C |
+| Orange sunset | Orange | Apricot | Orange | CPU from 82 °C |
+| Red sky | Crimson | Red | Pink | macOS reports thermal pressure, or the CPU reached 97 °C |
+| Grey, no sun | Grey | Grey | Grey | No temperature reading. Nothing is estimated |
+
+Colours change with two degrees of slack, so a Mac that hovers around a limit does not flicker. Pictures move at ten frames a second, only while something in them moves and you can see it, and stand still when Reduce Motion or Low Power Mode is on.
 
 ## For coders
 
@@ -79,7 +88,7 @@ Control is optional, experimental in 0.9, and off until you install the helper f
 
 - **Auto** leaves the fans to macOS. This is the default.
 - **Smart** starts them earlier when the CPU crosses your threshold, and lets go once it has settled.
-- **Max** asks for full speed. **Cool Burst** does it for ten minutes.
+- **Max** asks for full speed. **Cool for 10 min** does it for ten minutes.
 - **Manual** sets a target or a curve for each fan, within the limits the hardware reports.
 
 Before the first command, the helper checks that the fans obey. That check briefly runs them at full speed, so MacFan never starts it on its own while the Mac is cool: it waits for heat, or for you to choose a mode.

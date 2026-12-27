@@ -148,7 +148,7 @@ struct DashboardHistoryCharts: View, Equatable {
                         .background {
                             if thermalChartStyle == style {
                                 PixelRect(MacFanMetrics.radiusS)
-                                    .fill(Color.white.opacity(0.10))
+                                    .fill(Color.macFanTint(0.10))
                                     .matchedGeometryEffect(id: "thermal-style-pill", in: styleNamespace)
                             }
                         }
@@ -160,8 +160,8 @@ struct DashboardHistoryCharts: View, Equatable {
             }
         }
         .padding(2)
-        .background(Color.white.opacity(0.04), in: PixelRect(MacFanMetrics.radiusS))
-        .overlay { PixelRect(MacFanMetrics.radiusS).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .background(Color.macFanTint(0.04), in: PixelRect(MacFanMetrics.radiusS))
+        .overlay { PixelRect(MacFanMetrics.radiusS).strokeBorder(Color.macFanTint(0.06), lineWidth: 1) }
         .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86), value: thermalChartStyle)
     }
 
@@ -561,7 +561,7 @@ struct ThermalCanvas: View {
         rule.move(to: CGPoint(x: point.x, y: box.maxY + 1))
         rule.addLine(to: CGPoint(x: point.x, y: plot.maxY))
         if isPinnedOnly {
-            context.stroke(rule, with: .color(Color.white.opacity(0.5)), lineWidth: 1)
+            context.stroke(rule, with: .color(Color.macFanTint(0.5)), lineWidth: 1)
         } else {
             context.stroke(rule, with: .color(Color.macFanPrimary.opacity(0.4)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
         }
@@ -631,7 +631,7 @@ struct ThermalCanvas: View {
             let fraction = CGFloat((value - data.temperatureFloor) / domain)
             let y = plot.maxY - fraction * plot.height
             var line = Path(); line.move(to: CGPoint(x: plot.minX, y: y)); line.addLine(to: CGPoint(x: plot.maxX, y: y))
-            context.stroke(line, with: .color(Color.white.opacity(index == 0 ? 0.11 : 0.05)), lineWidth: 1)
+            context.stroke(line, with: .color(Color.macFanTint(index == 0 ? 0.11 : 0.05)), lineWidth: 1)
             context.draw(Text(temperatureUnit.degrees(value)).font(.macFanChartAxis).foregroundStyle(Color.macFanMuted), at: CGPoint(x: plot.minX - 8, y: y), anchor: .trailing)
         }
         drawTimeLabels(&context, plot: plot)
@@ -653,9 +653,8 @@ struct ThermalCanvas: View {
 
     /// Area fill that inherits the thermal story: the fill under a hot spike
     /// warms exactly where the line does, fading to nothing at the baseline.
-    /// The island tones, hot to cool. The temperature line and its fill share
-    /// them, so the chart and the scene above it say the same thing.
-    nonisolated static let thermalSpectrum: [(celsius: Double, color: Color)] = [
+    /// The temperature line and its fill share these tones, hot to cool.
+    nonisolated static var thermalSpectrum: [(celsius: Double, color: Color)] { [
         (97, .macFanCoral),
         (90, .macFanAmber),
         (82, .macFanAmberLight),
@@ -663,7 +662,7 @@ struct ThermalCanvas: View {
         (66, .macFanPurple),
         (58, .macFanIndigo),
         (44, .macFanCyan)
-    ]
+    ] }
     nonisolated private static let thermalAreaOpacity: [Double] = [0.18, 0.16, 0.13, 0.11, 0.09, 0.06, 0.0]
 
     nonisolated private func thermalAreaShading(in plot: CGRect) -> GraphicsContext.Shading {
@@ -783,7 +782,7 @@ struct RPMCanvas: View {
             var line = Path()
             line.move(to: CGPoint(x: plot.minX, y: yy))
             line.addLine(to: CGPoint(x: plot.maxX, y: yy))
-            context.stroke(line, with: .color(Color.white.opacity(index == 0 ? 0.11 : 0.05)), lineWidth: 1)
+            context.stroke(line, with: .color(Color.macFanTint(index == 0 ? 0.11 : 0.05)), lineWidth: 1)
             let label = rpmValue >= 1_000
                 ? "\(Readout.decimal(rpmValue / 1_000, digits: rpmValue.truncatingRemainder(dividingBy: 1_000) == 0 ? 0 : 1))k"
                 : "\(Int(rpmValue.rounded()))"
@@ -916,7 +915,7 @@ private func drawChartTimeAxis(
             var line = Path()
             line.move(to: CGPoint(x: x, y: plot.minY))
             line.addLine(to: CGPoint(x: x, y: plot.maxY))
-            context.stroke(line, with: .color(Color.white.opacity(0.035)), lineWidth: 1)
+            context.stroke(line, with: .color(Color.macFanTint(0.035)), lineWidth: 1)
         }
         let date = domainStart.addingTimeInterval(span * Double(index) / 4)
         context.draw(

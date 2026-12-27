@@ -1,9 +1,9 @@
 import Foundation
 
-/// Hidden island moments. They never replace a temperature, never fire from
-/// an alert, and never keep the animation running in Low Power Mode.
-enum IslandSecrets {
-    static let keyboardCode = "volcano"
+/// Hidden moments of the salamander. They never replace a temperature, never
+/// fire from an alert, and never keep the animation running in Low Power Mode.
+enum Secrets {
+    static let keyboardCode = "salamander"
 
     static func isElevenEleven(_ date: Date, calendar: Calendar = .current) -> Bool {
         let parts = calendar.dateComponents([.hour, .minute], from: date)

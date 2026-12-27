@@ -29,9 +29,10 @@ struct DashboardSidebar: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
 
-            Divider().overlay(Color.white.opacity(0.05))
+            Divider().overlay(Color.macFanTint(0.05))
 
-            ScrollView {
+            // The list is cut at the bottom, which shows that it scrolls.
+            ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
 
                 VStack(alignment: .leading, spacing: MacFanMetrics.spacingXS) {
@@ -84,13 +85,13 @@ struct DashboardSidebar: View {
                             } label: {
                                 FanMeter(fan: fan, isSelected: selectedFanID == fan.id)
                                     .padding(MacFanMetrics.cardPaddingS)
-                                    .background(Color.white.opacity(0.025), in: PixelRect(MacFanMetrics.radius))
+                                    .background(Color.macFanTint(0.025), in: PixelRect(MacFanMetrics.radius))
                             }
                             .buttonStyle(.plain)
                             .contentShape(Rectangle())
                             .overlay {
                                 PixelRect(MacFanMetrics.radius)
-                                    .strokeBorder(selectedFanID == fan.id ? Color.macFanAmber.opacity(0.45) : Color.white.opacity(0.06), lineWidth: 1)
+                                    .strokeBorder(selectedFanID == fan.id ? Color.macFanAmber.opacity(0.45) : Color.macFanTint(0.06), lineWidth: 1)
                             }
                             .accessibilityIdentifier("fan-select-\(fan.id)")
                             .accessibilityHint(LocalizedCopy.text("Select this fan for manual tuning"))
@@ -199,7 +200,7 @@ struct DashboardSidebar: View {
             ZStack {
                 PixelRect(13)
                     .fill(Color.macFanRaised)
-                PixelGlyph(rows: IslandSprites.salamander)
+                PixelGlyph(rows: PixelSprites.salamander)
                     .foregroundStyle(Color.macFanCoral)
             }
             .frame(width: 46, height: 46)
@@ -250,10 +251,10 @@ struct DashboardSidebar: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MacFanMetrics.cardPaddingS)
-        .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radius))
+        .background(Color.macFanTint(0.035), in: PixelRect(MacFanMetrics.radius))
         .overlay {
             PixelRect(MacFanMetrics.radius)
-                .strokeBorder(Color.white.opacity(0.065), lineWidth: 1)
+                .strokeBorder(Color.macFanTint(0.065), lineWidth: 1)
         }
         .help(capability.howToFix)
         .accessibilityElement(children: .contain)
@@ -266,18 +267,17 @@ struct DashboardSidebar: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let remaining = max(0, Int(until.timeIntervalSince(context.date)))
                 MacFanSmallButton(
-                    LocalizedCopy.format("Stop Cool Burst · %@", String(format: "%d:%02d", remaining / 60, remaining % 60)),
+                    LocalizedCopy.format("Stop · %@ left", String(format: "%d:%02d", remaining / 60, remaining % 60)),
                     isSelected: true, isWide: true
                 ) { model.stopCoolBurst() }
             }
             .accessibilityIdentifier("sidebar-cool-burst")
         } else if control.capability.canAttemptControl {
-            MacFanSmallButton(LocalizedCopy.text("Max for 10 min"), isWide: true) {
+            MacFanSmallButton(LocalizedCopy.text("Cool for 10 min"), isWide: true) {
                 model.startCoolBurst()
                 MacFanHaptics.success()
             }
             .disabled(control.pendingMode != nil)
-            .accessibilityLabel(LocalizedCopy.text("Start a 10-minute Cool Burst"))
             .accessibilityIdentifier("sidebar-cool-burst")
         }
     }
@@ -297,7 +297,7 @@ struct DashboardSidebar: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(on ? tint : Color.macFanSecondary)
                     .frame(width: 34, height: 34)
-                    .background((on ? tint : Color.white).opacity(on ? 0.18 : 0.05), in: PixelRect(10))
+                    .background((on ? tint : Color.macFanPrimary).opacity(on ? 0.18 : 0.05), in: PixelRect(10))
                     .macFanEngagePulse(isActive: on, accent: tint, cornerRadius: 10, maxScale: 1.6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LocalizedCopy.text("Keep my lap cool"))
@@ -310,13 +310,13 @@ struct DashboardSidebar: View {
                 }
                 Spacer(minLength: 8)
                 ZStack {
-                    PixelRect(4).fill(on ? tint : Color.white.opacity(0.12)).frame(width: 38, height: 22)
+                    PixelRect(4).fill(on ? tint : Color.macFanTint(0.12)).frame(width: 38, height: 22)
                     PixelRect(4).fill(on ? Color.macFanCanvas : Color.macFanSecondary).frame(width: 14, height: 14).offset(x: on ? 8 : -8)
                 }
             }
             .padding(10)
-            .background(on ? tint.opacity(0.08) : Color.white.opacity(0.025), in: PixelRect(12))
-            .overlay { PixelRect(12).strokeBorder(on ? tint.opacity(0.30) : Color.white.opacity(0.06), lineWidth: on ? 1 : 0.5) }
+            .background(on ? tint.opacity(0.08) : Color.macFanTint(0.025), in: PixelRect(12))
+            .overlay { PixelRect(12).strokeBorder(on ? tint.opacity(0.30) : Color.macFanTint(0.06), lineWidth: on ? 1 : 0.5) }
         }
         .buttonStyle(MacFanPressableStyle(pressedScale: 0.985))
         .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.80), value: on)
@@ -363,8 +363,8 @@ struct DashboardSidebar: View {
                     .foregroundStyle(selected ? Color.macFanPrimary : Color.macFanSecondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 26)
-                    .background(selected ? Color.macFanBlue.opacity(0.18) : Color.white.opacity(0.04), in: PixelRect(7))
-                    .overlay { PixelRect(7).strokeBorder(selected ? Color.macFanBlue.opacity(0.32) : Color.white.opacity(0.06), lineWidth: selected ? 1 : 0.5) }
+                    .background(selected ? Color.macFanBlue.opacity(0.18) : Color.macFanTint(0.04), in: PixelRect(7))
+                    .overlay { PixelRect(7).strokeBorder(selected ? Color.macFanBlue.opacity(0.32) : Color.macFanTint(0.06), lineWidth: selected ? 1 : 0.5) }
                 }
             }
             .disabled(!control.capability.canAttemptControl)
@@ -383,8 +383,8 @@ struct DashboardSidebar: View {
         }
         .opacity(control.capability.canAttemptControl ? 1 : 0.55)
         .padding(MacFanMetrics.cardPaddingS)
-        .background(Color.white.opacity(0.025), in: PixelRect(MacFanMetrics.radius))
-        .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .background(Color.macFanTint(0.025), in: PixelRect(MacFanMetrics.radius))
+        .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.macFanTint(0.06), lineWidth: 1) }
     }
 
     @ViewBuilder
@@ -400,7 +400,7 @@ struct DashboardSidebar: View {
                 expertControls
             }
             .padding(MacFanMetrics.cardPaddingS)
-            .background(Color.white.opacity(0.025), in: PixelRect(MacFanMetrics.radius))
+            .background(Color.macFanTint(0.025), in: PixelRect(MacFanMetrics.radius))
             .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.macFanAmber.opacity(0.18), lineWidth: 1) }
         } else {
             Button { showExpertConfirmation = true } label: {
@@ -480,8 +480,8 @@ struct DashboardSidebar: View {
                         .macFanCaption()
                         .foregroundStyle(selected ? Color.macFanPrimary : Color.macFanSecondary)
                         .frame(maxWidth: .infinity, minHeight: 28)
-                        .background(selected ? Color.macFanAmber.opacity(0.16) : Color.white.opacity(0.035), in: PixelRect(7))
-                        .overlay { PixelRect(7).strokeBorder(selected ? Color.macFanAmber.opacity(0.42) : Color.white.opacity(0.07), lineWidth: selected ? 1 : 0.5) }
+                        .background(selected ? Color.macFanAmber.opacity(0.16) : Color.macFanTint(0.035), in: PixelRect(7))
+                        .overlay { PixelRect(7).strokeBorder(selected ? Color.macFanAmber.opacity(0.42) : Color.macFanTint(0.07), lineWidth: selected ? 1 : 0.5) }
                     }
                     .buttonStyle(MacFanPressableStyle(pressedScale: 0.96))
                     .accessibilityIdentifier("manual-fan-\(fan.id)")
@@ -527,7 +527,7 @@ struct DashboardSidebar: View {
             }
         }
         .padding(MacFanMetrics.cardPaddingS)
-        .background(Color.white.opacity(0.03), in: PixelRect(MacFanMetrics.radiusS))
+        .background(Color.macFanTint(0.03), in: PixelRect(MacFanMetrics.radiusS))
     }
 
     private func setExpertTarget(fan: FanReading, fraction: Double) {
@@ -578,7 +578,7 @@ struct DashboardSidebar: View {
                 .foregroundStyle(Color.macFanMuted)
         }
         .padding(MacFanMetrics.spacingS)
-        .background(Color.white.opacity(0.03), in: PixelRect(MacFanMetrics.radiusS))
+        .background(Color.macFanTint(0.03), in: PixelRect(MacFanMetrics.radiusS))
     }
 
     private func curveBinding(fan: FanReading, index: Int, keyPath: WritableKeyPath<FanCurvePoint, Double>) -> Binding<Double> {
@@ -618,7 +618,7 @@ struct SidebarModeButton: View {
                     .foregroundStyle(isActive ? accent : Color.macFanSecondary)
                     .frame(width: 34, height: 34)
                     .background(
-                        isActive ? accent.opacity(0.20) : Color.white.opacity(0.05),
+                        isActive ? accent.opacity(0.20) : Color.macFanTint(0.05),
                         in: PixelRect(10)
                     )
                     .macFanEngagePulse(isActive: isActive, accent: accent, cornerRadius: 10, maxScale: 1.12)
@@ -646,7 +646,7 @@ struct SidebarModeButton: View {
                         .frame(width: 18, height: 18)
                 } else {
                     PixelRect(4)
-                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 2)
+                        .strokeBorder(Color.macFanTint(0.14), lineWidth: 2)
                         .frame(width: 18, height: 18)
                         .transition(.opacity)
                 }
@@ -658,10 +658,10 @@ struct SidebarModeButton: View {
             .animation(reduceMotion ? nil : MacFanMetrics.springFast, value: isPending)
             .padding(.horizontal, 11)
             .padding(.vertical, 9)
-            .background(isActive ? Color.white.opacity(0.07) : Color.white.opacity(0.025), in: PixelRect(12))
+            .background(isActive ? Color.macFanTint(0.07) : Color.macFanTint(0.025), in: PixelRect(12))
             .overlay {
                 PixelRect(12)
-                    .strokeBorder(isActive ? accent.opacity(0.28) : Color.white.opacity(0.055), lineWidth: isActive ? 1 : 0.5)
+                    .strokeBorder(isActive ? accent.opacity(0.28) : Color.macFanTint(0.055), lineWidth: isActive ? 1 : 0.5)
             }
         }
         .buttonStyle(MacFanPressableStyle(pressedScale: 0.98))

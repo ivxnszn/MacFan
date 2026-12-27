@@ -17,7 +17,7 @@ enum HelperMessageCopy {
                 TemperatureUnit.current.degreesWithUnit(92)
             )
         }
-        if let match = firstInteger(in: trimmed, prefix: "Preflight is disabled while the Mac is hot (", suffix: "°C).") {
+        if let match = firstInteger(in: trimmed, prefix: PreflightPolicy.hotRefusal, suffix: "°C).") {
             return LocalizedCopy.format(
                 "The hardware check stays off while the Mac is hot (%@).",
                 TemperatureUnit.current.degreesWithUnit(Double(match))

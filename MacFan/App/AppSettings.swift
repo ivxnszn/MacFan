@@ -83,6 +83,11 @@ final class AppSettings {
         didSet { defaults.set(language.rawValue, forKey: Keys.language) }
     }
 
+    /// `AppStyle.current` reads the same key.
+    var style: AppStyle {
+        didSet { defaults.set(style.rawValue, forKey: AppStyle.defaultsKey) }
+    }
+
     var locale: Locale { language.locale }
     var menuBarFormat: MenuBarFormat {
         didSet { defaults.set(menuBarFormat.rawValue, forKey: Keys.menuBarFormat) }
@@ -104,9 +109,6 @@ final class AppSettings {
     }
     var showPopoverFanBank: Bool {
         didSet { defaults.set(showPopoverFanBank, forKey: Keys.showPopoverFanBank) }
-    }
-    var showPopoverTimeline: Bool {
-        didSet { defaults.set(showPopoverTimeline, forKey: Keys.showPopoverTimeline) }
     }
     var showDashboardRPMChart: Bool {
         didSet { defaults.set(showDashboardRPMChart, forKey: Keys.showDashboardRPMChart) }
@@ -155,10 +157,10 @@ final class AppSettings {
         self.defaults = defaults
         temperatureUnit = defaults.string(forKey: Keys.temperatureUnit).flatMap(TemperatureUnit.init) ?? .celsius
         language = defaults.string(forKey: Keys.language).flatMap(AppLanguage.init) ?? .system
+        style = defaults.string(forKey: AppStyle.defaultsKey).flatMap(AppStyle.init) ?? .horizon
         menuBarFormat = defaults.string(forKey: Keys.menuBarFormat).flatMap(MenuBarFormat.init) ?? .temperatureAndMode
         launchAtLogin = readsLoginItemStatus && SMAppService.mainApp.status == .enabled
         showPopoverFanBank = defaults.object(forKey: Keys.showPopoverFanBank) as? Bool ?? true
-        showPopoverTimeline = defaults.object(forKey: Keys.showPopoverTimeline) as? Bool ?? false
         showDashboardRPMChart = defaults.object(forKey: Keys.showDashboardRPMChart) as? Bool ?? true
         showDashboardInlineInsights = defaults.object(forKey: Keys.showDashboardInlineInsights) as? Bool ?? true
         showDashboardLiveModules = defaults.object(forKey: Keys.showDashboardLiveModules) as? Bool ?? true
@@ -178,7 +180,6 @@ final class AppSettings {
         static let language = "macfan.language"
         static let menuBarFormat = "macfan.menuBarFormat"
         static let showPopoverFanBank = "macfan.popover.fanBank"
-        static let showPopoverTimeline = "macfan.popover.timeline"
         static let showDashboardRPMChart = "macfan.dashboard.rpmChart"
         static let showDashboardInlineInsights = "macfan.dashboard.inlineInsights"
         static let showDashboardLiveModules = "macfan.dashboard.liveModules"
