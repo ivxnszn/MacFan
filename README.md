@@ -26,7 +26,7 @@ zsh /Applications/MacFan.app/Contents/Resources/Installer/uninstall.sh
 
 Everything stays on your Mac. There is no account, no cloud service and no analytics.
 
-In our CI, the menu-bar item alone uses 0.1% of one core and 14 MB of memory; with the popover open and the picture moving, up to 1% and 24 MB; with the dashboard open, just under 2% and 40 MB. Those machines have no sensors to read, so measure yours with `zsh Scripts/measure-footprint.sh`.
+In our CI, the menu-bar item alone uses 0.1% of one core and 14 MB of memory; with the popover open and its picture moving, 0.5% to 1.2% and up to 26 MB, depending on the style; with the dashboard open, about 1.3% and 41 MB. Those machines have no sensors to read, so measure yours with `zsh Scripts/measure-footprint.sh`.
 
 ## Four styles, one truth
 
