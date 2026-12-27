@@ -400,7 +400,7 @@ private struct BatteryLevelTrail: View {
     let tint: Color
 
     var body: some View {
-        Canvas(rendersAsynchronously: true) { @Sendable context, size in
+        VisibleCanvas(rendersAsynchronously: true) { @Sendable context, size in
             guard values.count > 1 else { return }
             let low = max(0, (values.min() ?? 0) - 1)
             let high = min(100, (values.max() ?? 100) + 1)
@@ -454,7 +454,7 @@ private struct BatterySessionChart: View {
     }
 
     var body: some View {
-        Canvas(rendersAsynchronously: true) { @Sendable context, size in
+        VisibleCanvas(rendersAsynchronously: true) { @Sendable context, size in
             guard points.count > 1, let first = points.first, let last = points.last else { return }
             let elapsed = max(last.timestamp.timeIntervalSince(first.timestamp), 1)
             let low = max(0, minimumPercent - 1)

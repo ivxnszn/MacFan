@@ -13,13 +13,16 @@ enum AppStyle: String, CaseIterable, Identifiable, Sendable {
     case lines
 
     static let defaultsKey = "macfan.style"
+    static let fixtureSuite = "local.macfan.ui-fixture"
+    private static let isFixture = ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1"
 
     var id: String { rawValue }
 
     /// The style chosen in Settings. Colours and fonts are looked up here, so
     /// every surface follows one preference.
     static var current: AppStyle {
-        UserDefaults.standard.string(forKey: defaultsKey).flatMap(AppStyle.init) ?? .horizon
+        let defaults = isFixture ? UserDefaults(suiteName: fixtureSuite) : .standard
+        return defaults?.string(forKey: defaultsKey).flatMap(AppStyle.init) ?? .horizon
     }
 
     var title: String {

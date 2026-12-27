@@ -90,7 +90,9 @@ struct SystemSessionChart: View {
             SystemSessionLines(data: data, metric: metric)
                 .equatable()
             if let data {
-                SystemSessionCrosshair(data: data, metric: metric, date: inspectedDate)
+                if let inspectedDate {
+                    SystemSessionCrosshair(data: data, metric: metric, date: inspectedDate)
+                }
                 GeometryReader { proxy in
                     Color.clear
                         .contentShape(Rectangle())
@@ -150,7 +152,7 @@ private struct SystemSessionLines: View, Equatable {
     let metric: SystemChartMetric
 
     var body: some View {
-        Canvas(rendersAsynchronously: true) { @Sendable context, size in
+        VisibleCanvas(rendersAsynchronously: true) { @Sendable context, size in
             let plot = metric.plot(in: size)
             let ceiling = data?.ceiling ?? 100
             for quarter in 0...4 {
@@ -200,12 +202,11 @@ private struct SystemSessionLines: View, Equatable {
 private struct SystemSessionCrosshair: View {
     let data: SystemChartPresentation
     let metric: SystemChartMetric
-    let date: Date?
+    let date: Date
 
     var body: some View {
-        Canvas { context, size in
-            guard let date,
-                  let datum = nearestSystemPoint(to: date, in: data.values, tolerance: data.hoverTolerance) else { return }
+        VisibleCanvas { context, size in
+            guard let datum = nearestSystemPoint(to: date, in: data.values, tolerance: data.hoverTolerance) else { return }
             let plot = metric.plot(in: size)
             let span = max(data.end.timeIntervalSince(data.start), 1)
             let x = plot.minX + CGFloat(datum.timestamp.timeIntervalSince(data.start) / span) * plot.width

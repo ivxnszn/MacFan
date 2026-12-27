@@ -333,11 +333,11 @@ private struct LiquidCrystal: View {
     let ink: Color
 
     var body: some View {
-        Canvas { context, size in
+        PixelDrawing { context, size in
             var grid = Path()
             for x in stride(from: 0, to: size.width, by: 3) { grid.addRect(CGRect(x: x, y: 0, width: 0.5, height: size.height)) }
             for y in stride(from: 0, to: size.height, by: 3) { grid.addRect(CGRect(x: 0, y: y, width: size.width, height: 0.5)) }
-            context.fill(grid, with: .color(ink.opacity(0.07)))
+            context.fill(grid, color: ink.opacity(0.07))
         }
         .accessibilityHidden(true)
     }

@@ -1,4 +1,69 @@
+import AppKit
 import SwiftUI
+
+/// The small graphs only fill paths. Quartz draws directly into a bitmap
+/// at display resolution, avoiding a GPU render pass for each tiny graph.
+struct PixelDrawing: View {
+    @Environment(\.displayScale) private var scale
+    let render: @MainActor (CGContext, CGSize) -> Void
+
+    var body: some View {
+        GeometryReader { proxy in
+            if let bitmap = image(size: proxy.size, scale: scale) {
+                Image(decorative: bitmap, scale: scale).interpolation(.none)
+            }
+        }
+    }
+
+    /// These are small indicators. Reject invalid layout proposals before
+    /// integer conversion and bound a single RGBA allocation to 16 MiB.
+    func image(size: CGSize, scale: CGFloat) -> CGImage? {
+        let w = (size.width * scale).rounded(.up), h = (size.height * scale).rounded(.up)
+        guard scale > 0, w > 0, h > 0, w * h <= 4_194_304,
+              let context = CGContext(data: nil, width: Int(w), height: Int(h),
+                                      bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.translateBy(x: 0, y: h)
+        context.scaleBy(x: scale, y: -scale)
+        render(context, size)
+        return context.makeImage()
+    }
+}
+
+extension CGContext {
+    @MainActor func fill(_ path: Path, color: Color) {
+        setFillColor(NSColor(color).cgColor)
+        addPath(path.cgPath)
+        fillPath()
+    }
+}
+
+/// Keep the chart's layout and interaction area in the scroll view, but
+/// only mount its drawing surface while it intersects the viewport.
+struct VisibleCanvas: View {
+    var rendersAsynchronously = false
+    let renderer: (inout GraphicsContext, CGSize) -> Void
+    @State private var visible = false
+
+    var body: some View {
+        Color.clear
+            .overlay {
+                if visible {
+                    Canvas(rendersAsynchronously: rendersAsynchronously, renderer: renderer)
+                }
+            }
+            .onGeometryChange(for: Bool.self) { proxy in
+                Self.intersectsViewport(size: proxy.size, viewport: proxy.bounds(of: .scrollView))
+            } action: { visible = $0 }
+    }
+
+    nonisolated static func intersectsViewport(size: CGSize, viewport: CGRect?) -> Bool {
+        guard size.width > 0, size.height > 0 else { return false }
+        guard let viewport else { return true }
+        return !viewport.intersection(CGRect(origin: .zero, size: size)).isEmpty
+    }
+}
 
 /// The colours a surface paints with, and the style they belong to.
 struct PixelTheme: Equatable {
@@ -160,9 +225,9 @@ struct PixelBar: View {
     var height: CGFloat = 6
 
     var body: some View {
-        Canvas { context, size in
+        PixelDrawing { context, size in
             let pixel: CGFloat = 2
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(track))
+            context.fill(Path(CGRect(origin: .zero, size: size)), color: track)
             let value = fraction.isFinite ? min(1, max(0, fraction)) : 0
             let columns = Int(size.width / pixel), rows = Int((size.height / pixel).rounded(.up))
             let filled = Int((Double(columns) * value).rounded())
@@ -176,7 +241,7 @@ struct PixelBar: View {
                     path.addRect(CGRect(x: CGFloat(filled - edge + step) * pixel, y: CGFloat(row) * pixel, width: pixel, height: pixel))
                 }
             }
-            context.fill(path, with: .color(tint))
+            context.fill(path, color: tint)
         }
         .frame(height: height)
         .accessibilityHidden(true)

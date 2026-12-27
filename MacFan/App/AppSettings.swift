@@ -147,7 +147,7 @@ final class AppSettings {
     /// Start each UI run with the shipping layout. Launch arguments (including
     /// language) still win, while edits stay outside the user's preferences.
     static func uiFixture() -> AppSettings {
-        let suite = "local.macfan.ui-fixture"
+        let suite = AppStyle.fixtureSuite
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         return AppSettings(defaults: defaults, readsLoginItemStatus: false)

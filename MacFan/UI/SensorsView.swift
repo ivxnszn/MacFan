@@ -633,9 +633,9 @@ private struct SensorSeriesSwatch: View {
     let dash: PixelTrace.Dash?
 
     var body: some View {
-        Canvas { context, size in
+        PixelDrawing { context, size in
             let ends = [CGPoint(x: 0, y: size.height / 2), CGPoint(x: size.width - 1, y: size.height / 2)]
-            context.fill(.pixelLine(ends, dash: dash), with: .color(color))
+            context.fill(.pixelLine(ends, dash: dash), color: color)
         }
         .frame(width: 14, height: 6)
         .accessibilityHidden(true)
@@ -707,7 +707,9 @@ private struct SensorComparisonChart: View {
         ZStack(alignment: .topLeading) {
             if let data {
                 SensorLinesCanvas(data: data, unit: unit).equatable()
-                SensorCrosshairOverlay(data: data, date: inspectedDate, unit: unit)
+                if let inspectedDate {
+                    SensorCrosshairOverlay(data: data, date: inspectedDate)
+                }
                 GeometryReader { proxy in
                     Color.clear
                         .contentShape(Rectangle())
@@ -787,7 +789,7 @@ private struct SensorLinesCanvas: View, Equatable {
     let unit: TemperatureUnit
 
     var body: some View {
-        Canvas(rendersAsynchronously: true) { @Sendable context, size in
+        VisibleCanvas(rendersAsynchronously: true) { @Sendable context, size in
             let plot = CGRect(x: 38, y: 10, width: max(size.width - 50, 1), height: max(size.height - 34, 1))
             let domain = max(data.maximumCelsius - data.minimumCelsius, 1)
             let timeSpan = max(data.end.timeIntervalSince(data.start), 1)
@@ -831,12 +833,10 @@ private struct SensorLinesCanvas: View, Equatable {
 
 private struct SensorCrosshairOverlay: View {
     let data: SensorChartPresentation
-    let date: Date?
-    let unit: TemperatureUnit
+    let date: Date
 
     var body: some View {
-        Canvas { context, size in
-            guard let date else { return }
+        VisibleCanvas { context, size in
             let plot = CGRect(x: 38, y: 10, width: max(size.width - 50, 1), height: max(size.height - 34, 1))
             let timeSpan = max(data.end.timeIntervalSince(data.start), 1)
             let xx = plot.minX + CGFloat(date.timeIntervalSince(data.start) / timeSpan) * plot.width

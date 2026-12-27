@@ -513,7 +513,7 @@ struct Sparkline: View {
     var minimumSpan: Double = 0
 
     var body: some View {
-        Canvas { context, size in
+        PixelDrawing { context, size in
             guard values.count > 1, let low = values.min(), let high = values.max() else { return }
             let span = max(high - low, minimumSpan, 0.001), floor = (high + low) / 2 - span / 2
             let points = values.enumerated().map { index, value in
@@ -522,8 +522,8 @@ struct Sparkline: View {
                     y: (size.height - 2) * CGFloat(1 - (value - floor) / span)
                 )
             }
-            context.fill(.pixelArea(points, to: size.height), with: .color(color.opacity(0.12)))
-            context.fill(.pixelLine(points), with: .color(color))
+            context.fill(.pixelArea(points, to: size.height), color: color.opacity(0.12))
+            context.fill(.pixelLine(points), color: color)
         }
         .accessibilityHidden(true)
     }

@@ -43,11 +43,11 @@ final class AppSettingsTests: XCTestCase {
         let first = AppSettings.uiFixture()
         first.showDashboardLiveModules = false
         first.showPopoverFanBank = false
-        first.showPopoverTimeline = true
+        first.style = .lines
         let reopened = AppSettings.uiFixture()
         XCTAssertTrue(reopened.showDashboardLiveModules)
         XCTAssertTrue(reopened.showPopoverFanBank)
-        XCTAssertFalse(reopened.showPopoverTimeline)
+        XCTAssertEqual(reopened.style, .horizon)
     }
 
     func testTemperatureUnitConversion() {
