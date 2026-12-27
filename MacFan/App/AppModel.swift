@@ -128,7 +128,7 @@ final class AppModel: Observable {
     /// dashboard is closed, while avoiding any subscription from AppModel to
     /// its high-frequency publications.
     let sensorSession = SensorSessionModel()
-    let throttleJournal = ThrottleJournal()
+    let throttleJournal: ThrottleJournal
     let buildReplay = BuildReplayDetector()
     var projectEnergy: [ProjectEnergyGroup] {
         get { coder.projectEnergy }
@@ -194,7 +194,9 @@ final class AppModel: Observable {
     private var lastCurveTemp: Double?
 
     convenience init() {
-        if let scenario = UITestScenario.current {
+        // The XCTest host must never start a hardware sampler or contact the installed helper.
+        let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        if let scenario = UITestScenario.current ?? (isTestHost ? .named("idle") : nil) {
             self.init(
                 telemetry: FixtureTelemetryService(scenario: scenario),
                 historyStore: HistoryStore(inMemory: true),
@@ -228,7 +230,9 @@ final class AppModel: Observable {
         self.controls = controls
         self.usesTestFixture = usesTestFixture
         self.uiTestScenario = uiTestScenario
-        self.usesLiveTelemetry = telemetry is AppleSMCTelemetryService
+        let live = telemetry is AppleSMCTelemetryService && !usesTestFixture
+        self.usesLiveTelemetry = live
+        self.throttleJournal = ThrottleJournal(fileURL: live ? ThrottleJournal.defaultURL : nil)
         self.coolBurstDuration = coolBurstDuration.isFinite && coolBurstDuration >= 0
             ? coolBurstDuration
             : 10 * 60
@@ -249,7 +253,7 @@ final class AppModel: Observable {
             }
         }
         control.onKeepCoolChange = { [weak self] enabled in
-            guard let self, !self.usesTestFixture else { return }
+            guard let self, self.usesLiveTelemetry else { return }
             UserDefaults.standard.set(enabled, forKey: Self.keepCoolDefaultsKey)
         }
         // Only the production live-telemetry model may read the user's
@@ -452,7 +456,7 @@ final class AppModel: Observable {
     }
 
     func terminateListeningPort(_ port: ListeningPort) {
-        guard !usesTestFixture else { return }
+        guard usesLiveTelemetry else { return }
         if CoderSampler.terminate(port: port) {
             listeningPorts.removeAll { $0.id == port.id }
             presentToast(LocalizedCopy.format("Stop signal sent to %@", port.processName))
@@ -484,7 +488,7 @@ final class AppModel: Observable {
             scenario.replayBuilds(into: buildReplay)
             return
         }
-        guard !usesTestFixture else { return }
+        guard usesLiveTelemetry else { return }
         let thermalRaw = ProcessInfo.processInfo.thermalState.rawValue
         throttleJournal.observe(thermalStateRaw: thermalRaw)
         let now = Date()

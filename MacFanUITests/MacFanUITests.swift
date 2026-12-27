@@ -5,6 +5,7 @@ final class MacFanUITests: XCTestCase {
     private enum Surface { case dashboard, popover, settings }
 
     private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english") -> XCUIApplication {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
         app.launchEnvironment["MACFAN_UI_TEST_SCENARIO"] = scenario

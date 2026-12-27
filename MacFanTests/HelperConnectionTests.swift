@@ -1,16 +1,13 @@
 import XCTest
 @testable import MacFan
 
-/// The one part of the helper client that a Mac without the helper can prove:
-/// a failed connection is reported, promptly and as often as it is asked for.
-/// The callbacks arrive on a queue that belongs to XPC.
 final class HelperConnectionTests: XCTestCase {
     func testAMissingHelperIsReportedAndNeverMistakenForControl() async throws {
-        try XCTSkipIf(
-            FileManager.default.fileExists(atPath: "/Library/PrivilegedHelperTools/local.macfan.helper"),
-            "This Mac has the helper, and a test must not reach the fans."
+        // Use a nonexistent privileged endpoint even on a Mac with fan control installed.
+        let backend = LocalHelperControlBackend(
+            machServiceName: "local.macfan.tests.missing.\(UUID().uuidString)",
+            competingHelperPaths: [], requestTimeout: 1
         )
-        let backend = LocalHelperControlBackend(competingHelperPaths: [], requestTimeout: 1)
         for _ in 0..<3 {
             let capability = await backend.capability()
             XCTAssertEqual(capability, .helperUnavailable)

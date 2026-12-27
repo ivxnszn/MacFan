@@ -15,11 +15,11 @@ final class ThrottleJournal {
     @ObservationIgnored private(set) var observedSlowdownSeconds: TimeInterval = 0
     @ObservationIgnored private var lastObservedAt: Date?
     @ObservationIgnored private var lastPressured = false
-    @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private let fileURL: URL?
 
-    init(fileURL: URL = ThrottleJournal.defaultURL) {
+    init(fileURL: URL? = ThrottleJournal.defaultURL) {
         self.fileURL = fileURL
-        episodes = Self.load(from: fileURL)
+        if let fileURL { episodes = Self.load(from: fileURL) }
     }
 
     func closeOpenEpisode(at date: Date = .now) {
@@ -95,7 +95,7 @@ final class ThrottleJournal {
     private func persist() {
         let trimmed = Array(episodes.suffix(200))
         episodes = trimmed
-        guard let data = try? JSONEncoder().encode(trimmed) else { return }
+        guard let fileURL, let data = try? JSONEncoder().encode(trimmed) else { return }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: fileURL, options: .atomic)
     }
