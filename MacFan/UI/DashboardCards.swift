@@ -23,90 +23,48 @@ enum DashboardDetail: Equatable, Identifiable {
 
 struct OverviewStatRow: View, Equatable {
     let history: [TelemetrySample]
-    let displayTemperature: SensorReading?
     let fans: [FanReading]
     let mode: FanMode
     let rangeTitle: String
     let temperatureUnit: TemperatureUnit
     let thresholdCelsius: Double
     let onSelect: (DashboardDetail) -> Void
+    let onShowMachine: () -> Void
 
     var body: some View {
-        let temperatures = history.compactMap(\.displayTemperatureCelsius)
-        let secondsAbove = InsightsEngine.secondsAbove(
-            thresholdCelsius,
-            history: history,
-            now: history.last?.timestamp ?? .now
-        )
-        let currentTemperature = displayTemperature?.celsius
-        let currentBand = ThermalPalette.band(for: currentTemperature)
-        let delta = history.first?.displayTemperatureCelsius.flatMap { first in
-            currentTemperature.map { $0 - first }
-        }
-
-        return ViewThatFits(in: .horizontal) {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
-                ThermalSummaryCard(
-                    temperature: currentTemperature,
-                    sensorName: displayTemperature?.name,
-                    band: currentBand,
-                    delta: delta,
-                    values: temperatures,
-                    rangeTitle: rangeTitle,
-                    unit: temperatureUnit,
-                    action: { onSelect(.cpu) }
-                )
-                .frame(minWidth: 330)
-                .layoutPriority(2)
-
-                CoolingSummaryCard(
-                    fans: fans,
-                    mode: mode,
-                    action: { onSelect(.fans) }
-                )
-                .frame(minWidth: 270)
-
-                ThermalLoadCard(
-                    secondsAbove: secondsAbove,
-                    thresholdCelsius: thresholdCelsius,
-                    rangeTitle: rangeTitle,
-                    unit: temperatureUnit,
-                    action: { onSelect(.cpu) }
-                )
-                .frame(minWidth: 230)
+                HeatingCard(action: onShowMachine).frame(minWidth: 340).layoutPriority(2)
+                cooling.frame(minWidth: 260)
+                load.frame(minWidth: 230)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(minWidth: 860)
 
             VStack(spacing: 12) {
-                ThermalSummaryCard(
-                    temperature: currentTemperature,
-                    sensorName: displayTemperature?.name,
-                    band: currentBand,
-                    delta: delta,
-                    values: temperatures,
-                    rangeTitle: rangeTitle,
-                    unit: temperatureUnit,
-                    action: { onSelect(.cpu) }
-                )
-                HStack(spacing: 12) {
-                    CoolingSummaryCard(fans: fans, mode: mode, action: { onSelect(.fans) })
-                    ThermalLoadCard(
-                        secondsAbove: secondsAbove,
-                        thresholdCelsius: thresholdCelsius,
-                        rangeTitle: rangeTitle,
-                        unit: temperatureUnit,
-                        action: { onSelect(.cpu) }
-                    )
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                HeatingCard(action: onShowMachine)
+                HStack(spacing: 12) { cooling; load }
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
+    private var cooling: some View {
+        CoolingSummaryCard(fans: fans, mode: mode, action: { onSelect(.fans) })
+    }
+
+    private var load: some View {
+        ThermalLoadCard(
+            secondsAbove: InsightsEngine.secondsAbove(thresholdCelsius, history: history, now: history.last?.timestamp ?? .now),
+            thresholdCelsius: thresholdCelsius,
+            rangeTitle: rangeTitle,
+            unit: temperatureUnit,
+            action: { onSelect(.cpu) }
+        )
+    }
+
     nonisolated static func == (lhs: OverviewStatRow, rhs: OverviewStatRow) -> Bool {
         lhs.history == rhs.history &&
-        lhs.displayTemperature == rhs.displayTemperature &&
         lhs.fans == rhs.fans &&
         lhs.mode == rhs.mode &&
         lhs.rangeTitle == rhs.rangeTitle &&
@@ -115,53 +73,51 @@ struct OverviewStatRow: View, Equatable {
     }
 }
 
-private struct ThermalSummaryCard: View {
-    let temperature: Double?
-    let sensorName: String?
-    let band: ThermalBand
-    let delta: Double?
-    let values: [Double]
-    let rangeTitle: String
-    let unit: TemperatureUnit
+/// The projects and apps behind the heat. The bar is their share of the whole
+/// Mac, as in the popover.
+private struct HeatingCard: View {
+    @Environment(CoderLiveState.self) private var coder
     let action: () -> Void
 
     var body: some View {
+        let heating = ProjectEnergyGrouping.heating(coder.projectEnergy, limit: 3)
         Button(action: action) {
-            HStack(alignment: .bottom, spacing: 18) {
-                VStack(alignment: .leading, spacing: 7) {
-                    Label(LocalizedCopy.text("CPU temperature"), systemImage: "thermometer.medium")
+            VStack(alignment: .leading, spacing: 9) {
+                HStack {
+                    Label(LocalizedCopy.text("Who is heating"), systemImage: "bolt.fill")
                         .macFanHeadline()
                         .foregroundStyle(Color.macFanSecondary)
-                    HStack(alignment: .lastTextBaseline, spacing: 6) {
-                        Text(temperature.map { "\(Int(unit.convert($0).rounded()))°" } ?? "—")
-                            .macFanDisplayNumber(42)
-                            .foregroundStyle(Color.macFanPrimary)
-                        Text(band.label)
-                            .macFanSubhead()
-                            .foregroundStyle(band.color)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(band.color.opacity(0.11), in: PixelRect(4))
+                    Spacer()
+                    if let watts = coder.systemWatts {
+                        Text(verbatim: "\(LocalizedCopy.text("Whole Mac")) \(Readout.watts(watts, digits: 0))")
+                            .macFanCallout()
+                            .foregroundStyle(Color.macFanSecondary)
                     }
-                    HStack(spacing: 6) {
-                        Text(sensorName ?? LocalizedCopy.text("Waiting for sensor")).macFanCallout()
-                        if let delta, abs(delta) >= 0.5 {
-                            let displayDelta = unit == .celsius ? delta : delta * 9 / 5
-                            Text(LocalizedCopy.format("%@%d° in %@", displayDelta > 0 ? "+" : "", Int(displayDelta.rounded()), rangeTitle))
-                                .macFanChartTick()
-                                .foregroundStyle(delta > 0 ? Color.macFanAmberLight : Color.macFanSky)
-                        }
-                    }
-                    .foregroundStyle(Color.macFanSecondary)
                 }
-                Spacer(minLength: 8)
-                if values.count > 1 {
-                    Sparkline(values: Array(values.suffix(60)), color: band.color, minimumSpan: 5)
-                        .frame(minWidth: 150, idealWidth: 220, maxWidth: 260, minHeight: 52, maxHeight: 52)
-                } else {
-                    Text(LocalizedCopy.text("Collecting trend"))
-                        .macFanCallout()
-                        .foregroundStyle(Color.macFanMuted)
+                if heating.isEmpty {
+                    Text(LocalizedCopy.text(coder.projectEnergy.contains { $0.watts != nil } ? "Nothing stands out." : "Measuring…"))
+                        .macFanBody()
+                        .foregroundStyle(Color.macFanSecondary)
+                }
+                ForEach(heating) { group in
+                    HStack(spacing: 12) {
+                        Text(group.project)
+                            .macFanHeadline()
+                            .foregroundStyle(Color.macFanPrimary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .frame(width: 112, alignment: .leading)
+                        PixelBar(
+                            fraction: ProjectEnergyGrouping.share(of: group, among: heating, systemWatts: coder.systemWatts),
+                            tint: .macFanCoral, height: 8
+                        )
+                        HStack(alignment: .lastTextBaseline, spacing: 4) {
+                            Text(Readout.decimal(group.watts ?? 0)).macFanNumber(20).foregroundStyle(Color.macFanPrimary)
+                            Text(verbatim: "W").macFanCallout().foregroundStyle(Color.macFanSecondary)
+                        }
+                        .frame(width: 74, alignment: .trailing)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 108, maxHeight: .infinity, alignment: .topLeading)
@@ -170,8 +126,8 @@ private struct ThermalSummaryCard: View {
         }
         .buttonStyle(MacFanPressableStyle())
         .macFanHoverSpecial()
-        .help(LocalizedCopy.text("Inspect CPU temperature details"))
-        .accessibilityIdentifier("overview-cpu-detail")
+        .help(LocalizedCopy.text("Every project, port and build is on the Machine page"))
+        .accessibilityIdentifier("overview-heating")
     }
 }
 
@@ -184,9 +140,8 @@ private struct CoolingSummaryCard: View {
         fans.isEmpty ? nil : fans.map(\.actualRPM).reduce(0, +) / Double(fans.count)
     }
 
-    private var effort: Double {
-        fans.isEmpty ? 0 : fans.map(\.normalizedActual).reduce(0, +) / Double(fans.count)
-    }
+    /// Of the maximum, the scale the popover and the menu bar use too.
+    private var share: Double { fans.averageShare }
 
     var body: some View {
         Button(action: action) {
@@ -211,9 +166,9 @@ private struct CoolingSummaryCard: View {
                         Text(LocalizedCopy.text("RPM")).macFanCallout().foregroundStyle(Color.macFanSecondary)
                     }
                 }
-                PixelBar(fraction: effort, tint: .macFanViolet)
+                PixelBar(fraction: share, tint: .macFanViolet)
                 HStack(spacing: 10) {
-                    Text(fans.isEmpty ? LocalizedCopy.text("This Mac reports no fan.") : LocalizedCopy.format("%d%% effort · %d fans", Int((effort * 100).rounded()), fans.count))
+                    Text(fans.isEmpty ? LocalizedCopy.text("This Mac reports no fan.") : LocalizedCopy.format("%d%% of maximum · %d fans", Int((share * 100).rounded()), fans.count))
                         .macFanBody()
                         .foregroundStyle(Color.macFanPrimary)
                 }
@@ -408,8 +363,8 @@ private struct OverviewInsightChip: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
             .frame(maxWidth: .infinity, minHeight: 52, maxHeight: .infinity)
-            .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radius))
-            .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.065), lineWidth: 1) }
+            .background(Color.macFanTint(0.035), in: PixelRect(MacFanMetrics.radius))
+            .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.macFanTint(0.065), lineWidth: 1) }
         }
         .buttonStyle(MacFanPressableStyle())
         .help(LocalizedCopy.text("Show this point on the chart"))
@@ -501,22 +456,31 @@ private struct BandDistributionView: View {
                 .clipShape(PixelRect(4))
             }
             .frame(height: 6)
-            HStack(spacing: 8) {
-                ForEach([ThermalBand.cool, .indigo, .violet, .amber, .hot], id: \.self) { band in
-                    let fraction = total > 0 ? (durations[band] ?? 0) / total : 0
-                    if fraction >= 0.01 {
-                        HStack(spacing: 4) {
-                            band.color.frame(width: 6, height: 6)
-                            Text("\(band.label) \(Readout.percent(fraction * 100))")
-                                .macFanChartTick()
-                                .foregroundStyle(Color.macFanSecondary)
-                        }
+            BandLegend { total > 0 ? (durations[$0] ?? 0) / total : 0 }
+        }
+    }
+
+}
+
+/// The name and the share of every band that was reached.
+struct BandLegend: View {
+    let share: (ThermalBand) -> Double
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach([ThermalBand.cool, .indigo, .violet, .amber, .hot], id: \.self) { band in
+                if share(band) >= 0.01 {
+                    HStack(spacing: 4) {
+                        band.color.frame(width: 7, height: 7)
+                        Text(verbatim: "\(band.label) \(Readout.percent(share(band) * 100))")
+                            .macFanCallout()
+                            .foregroundStyle(Color.macFanSecondary)
                     }
+                    .fixedSize()
                 }
             }
         }
     }
-
 }
 
 private struct ModeBreakdownView: View {

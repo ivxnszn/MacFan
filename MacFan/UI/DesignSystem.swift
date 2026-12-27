@@ -39,52 +39,56 @@ enum MacFanMetrics {
 
 }
 
-// The window keeps one night-blue ground, because charts need a stable field.
-// Every accent is a tone from the island ramps, so a colour means the same
-// thing in the popover, on the island and in a chart.
+// The windows keep one ground, because charts need a stable field. The style
+// chooses it, and every accent stays readable on it.
 extension Color {
-    static let macFanCanvas = Color(hex: MacFanTone.canvas)
-    static let macFanSurface = Color(hex: MacFanTone.surface)
-    static let macFanSurfaceHigh = Color(hex: MacFanTone.surfaceHigh)
-    static let macFanRaised = Color(hex: MacFanTone.raised)
-    static let macFanStroke = Color(hex: MacFanTone.stroke)
-    static let macFanPrimary = Color(hex: MacFanTone.primary)
-    static let macFanSecondary = Color(hex: MacFanTone.secondary)
-    static let macFanMuted = Color(hex: MacFanTone.muted)
+    static var macFanCanvas: Color { Color(hex: WindowTones.current.canvas) }
+    static var macFanSurface: Color { Color(hex: WindowTones.current.surface) }
+    static var macFanSurfaceHigh: Color { Color(hex: WindowTones.current.surfaceHigh) }
+    static var macFanRaised: Color { Color(hex: WindowTones.current.raised) }
+    static var macFanStroke: Color { Color(hex: WindowTones.current.stroke) }
+    static var macFanPrimary: Color { Color(hex: WindowTones.current.primary) }
+    static var macFanSecondary: Color { Color(hex: WindowTones.current.secondary) }
+    static var macFanMuted: Color { Color(hex: WindowTones.current.muted) }
 
-    static let macFanBlue = Color(hex: MacFanTone.blue)
-    static let macFanSky = Color(hex: MacFanTone.sky)
-    static let macFanCyan = Color(hex: MacFanTone.cyan)
-    static let macFanMint = Color(hex: MacFanTone.mint)
-    static let macFanIndigo = Color(hex: MacFanTone.indigo)
-    static let macFanViolet = Color(hex: MacFanTone.violet)
-    static let macFanVioletLight = Color(hex: MacFanTone.rose)
-    static let macFanPurple = Color(hex: MacFanTone.purple)
-    static let macFanAmber = Color(hex: MacFanTone.amber)
-    static let macFanAmberLight = Color(hex: MacFanTone.amberLight)
-    static let macFanCoral = Color(hex: MacFanTone.coral)
+    static var macFanBlue: Color { Color(hex: WindowTones.current.blue) }
+    static var macFanSky: Color { Color(hex: WindowTones.current.sky) }
+    static var macFanCyan: Color { Color(hex: WindowTones.current.cyan) }
+    static var macFanMint: Color { Color(hex: WindowTones.current.mint) }
+    static var macFanIndigo: Color { Color(hex: WindowTones.current.indigo) }
+    static var macFanViolet: Color { Color(hex: WindowTones.current.violet) }
+    static var macFanVioletLight: Color { Color(hex: WindowTones.current.rose) }
+    static var macFanPurple: Color { Color(hex: WindowTones.current.purple) }
+    static var macFanAmber: Color { Color(hex: WindowTones.current.amber) }
+    static var macFanAmberLight: Color { Color(hex: WindowTones.current.amberLight) }
+    static var macFanCoral: Color { Color(hex: WindowTones.current.coral) }
+
+    /// A veil of the text colour, for quiet frames and grounds. It darkens a
+    /// light style and lightens a dark one.
+    static func macFanTint(_ opacity: Double) -> Color { macFanPrimary.opacity(opacity) }
 }
 
 // MARK: - Typography scale
-// Jersey 10 carries titles and large readings. Running text and small figures
+// A pixel face carries titles and large readings. Running text and small figures
 // stay in the system face, where they are easier to read. Ten points is the
 // floor for visible text.
 extension Font {
-    static let macFanLargeTitle = Font.pixel(37)
-    static let macFanTitle1 = Font.pixel(37)
-    static let macFanTitle2 = Font.pixel(28)
+    static var macFanLargeTitle: Font { .pixel(37) }
+    static var macFanTitle1: Font { .pixel(37) }
+    static var macFanTitle2: Font { .pixel(28) }
     static let macFanHeadline = Font.system(size: 14, weight: .semibold)
     static let macFanBody = Font.system(size: 13, weight: .regular)
     static let macFanCallout = Font.system(size: 12, weight: .regular)
     static let macFanSubhead = Font.system(size: 12, weight: .medium)
     static let macFanCaption = Font.system(size: 11, weight: .medium)
 
-    /// Jersey 10 is drawn on a grid of 75 units in a 1400-unit em. Its pixels
-    /// are only sharp at sizes where one of them is a whole half-point, so
-    /// every request snaps to the nearest such size.
+    /// The pixel face of the chosen style. `size` speaks the scale of Jersey 10;
+    /// Geist Pixel is taller for its size, so it is set smaller.
     static func pixel(_ size: CGFloat) -> Font {
-        let step: CGFloat = 1_400 / 75 / 2
-        return .custom("Jersey10-Regular", fixedSize: max(2, (size / step).rounded()) * step)
+        switch AppStyle.current {
+        case .horizon, .pocket: PixelFace.jersey10.font(size)
+        case .paper, .lines: PixelFace.geist.font(size < 20 ? 14 : max(26, size * 0.74))
+        }
     }
 
     /// A live reading. `size` speaks the system scale; the pixel face is
@@ -99,6 +103,37 @@ extension Font {
     static let macFanChartValue = Font.system(size: 11, weight: .semibold, design: .default)
 }
 
+/// The pixel fonts and their grids. A font pixel is only sharp when it is a
+/// whole half-point, so every size snaps to the nearest one that is.
+enum PixelFace: String, CaseIterable {
+    /// Sturdy and coarse: titles and medium figures.
+    case jersey10 = "Jersey10-Regular"
+    /// The same letters on a finer grid, for large figures.
+    case jersey25 = "Jersey25-Regular"
+    /// Thin and technical: the figures of Paper and Lines.
+    case geist = "GeistPixel-Square"
+
+    /// Units of the em, and of one pixel, the ascent, the descent and the capitals.
+    private var metrics: (em: CGFloat, pixel: CGFloat, ascent: CGFloat, descent: CGFloat, capitals: CGFloat) {
+        switch self {
+        case .jersey10: (1_400, 75, 1_125, 375, 750)
+        case .jersey25: (1_230, 30, 988, 242, 750)
+        case .geist: (1_000, 38, 1_005, 295, 722)
+        }
+    }
+
+    /// The nearest size whose pixels are whole half-points.
+    func snapped(_ size: CGFloat) -> CGFloat {
+        let step = metrics.em / metrics.pixel / 2
+        return max(1, (size / step).rounded()) * step
+    }
+
+    func font(_ size: CGFloat) -> Font { .custom(rawValue, fixedSize: snapped(size)) }
+
+    func roomAbove(_ size: CGFloat) -> CGFloat { snapped(size) * (metrics.ascent - metrics.capitals) / metrics.em }
+    func roomBelow(_ size: CGFloat) -> CGFloat { snapped(size) * metrics.descent / metrics.em }
+}
+
 extension View {
     func macFanLargeTitle() -> some View { font(.macFanLargeTitle) }
     func macFanTitle1() -> some View { font(.macFanTitle1) }
@@ -108,6 +143,12 @@ extension View {
     func macFanCallout() -> some View { font(.macFanCallout) }
     func macFanSubhead() -> some View { font(.macFanSubhead) }
     func macFanCaption() -> some View { font(.macFanCaption) }
+
+    /// Cuts the line box down to the capitals, so a figure sits where the layout
+    /// puts it and not where the margins of its font do.
+    func trimmedToCapitals(_ face: PixelFace, _ size: CGFloat) -> some View {
+        padding(.top, -face.roomAbove(size)).padding(.bottom, -face.roomBelow(size))
+    }
 
     /// Compact label with restrained tracking. Wide letter spacing is reserved
     /// for the handful of uppercase section labels.
@@ -371,7 +412,7 @@ struct SpinningFanBlades: View {
     var color: Color = .macFanVioletLight
 
     var body: some View {
-        PixelGlyph(rows: IslandSprites.fan[rpm < 1 ? 1 : 0], pixel: pixel).foregroundStyle(color)
+        PixelGlyph(rows: PixelSprites.fan[rpm < 1 ? 1 : 0], pixel: pixel).foregroundStyle(color)
     }
 }
 
@@ -397,7 +438,7 @@ struct FanMeter: View {
     var isSelected: Bool = false
 
     private var coolingPercent: Int {
-        Int((fan.normalizedActual * 100).rounded())
+        Int((fan.share * 100).rounded())
     }
 
     var body: some View {
@@ -423,10 +464,10 @@ struct FanMeter: View {
                     }
                 }
             }
-            PixelBar(fraction: fan.normalizedActual, tint: .macFanCyan)
+            PixelBar(fraction: fan.share, tint: .macFanCyan)
                 .overlay {
                     GeometryReader { proxy in
-                        if let target = fan.normalizedFirmwareTarget {
+                        if let target = fan.targetShare {
                             Color.macFanPrimary
                                 .frame(width: 2)
                                 .offset(x: max(0, proxy.size.width * target - 1))
@@ -435,7 +476,7 @@ struct FanMeter: View {
                 }
             HStack {
                 let targetHigh = fan.firmwareTargetRPM.map { $0 > fan.maximumRPM * 0.9 } ?? false
-                Text(fan.actualRPM < 1 ? (targetHigh ? LocalizedCopy.text("Target max (ramping...)") : LocalizedCopy.text("Stopped / ramping")) : LocalizedCopy.format("%d%% of range", coolingPercent))
+                Text(fan.actualRPM < 1 ? (targetHigh ? LocalizedCopy.text("Target max (ramping...)") : LocalizedCopy.text("Stopped / ramping")) : LocalizedCopy.format("%d%% of maximum", coolingPercent))
                     .macFanNumber(11, weight: .medium)
                     .foregroundStyle(Color.macFanSecondary)
                 Spacer()

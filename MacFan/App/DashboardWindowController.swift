@@ -10,6 +10,9 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     // tell us whether the SwiftUI hierarchy is attached.
     private var isContentAttached = false
     private let router = DashboardRouter()
+    private var styleLoop: ObservationLoop?
+    /// Below this the sidebar and the page no longer stand side by side.
+    private static let smallestSize = NSSize(width: 900, height: 560)
     nonisolated static let windowIdentifier = NSUserInterfaceItemIdentifier("macfan.dashboard")
 
     init(model: AppModel, settings: AppSettings) {
@@ -23,12 +26,13 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
         )
         window.identifier = Self.windowIdentifier
         window.title = "MacFan"
-        window.minSize = NSSize(width: 900, height: 560)
+        window.minSize = Self.smallestSize
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.center()
         super.init()
         window.delegate = self
+        styleLoop = ObservationLoop { [weak self] in self?.window.wear(settings.style) }
     }
 
     /// As large as is useful, and never wider or taller than the screen.
@@ -59,6 +63,12 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         model.surfaceDidShow(.dashboard)
+    }
+
+    /// The hosting view clears the smallest size of the window it fills, so the
+    /// limit is held here.
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        NSSize(width: max(frameSize.width, Self.smallestSize.width), height: max(frameSize.height, Self.smallestSize.height))
     }
 
     func windowWillClose(_ notification: Notification) {

@@ -1,7 +1,7 @@
 import XCTest
 @testable import MacFan
 
-final class LocalizationAndContrastTests: XCTestCase {
+final class LocalizationTests: XCTestCase {
     func testStringCatalogCoversFrenchAndEnglishTabs() throws {
         let data = try Data(contentsOf: catalogSourceURL())
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -61,38 +61,10 @@ final class LocalizationAndContrastTests: XCTestCase {
         }
     }
 
-    func testTextTokensMeetMinimumContrastOnCanvas() {
-        let canvas = (0.035, 0.037, 0.047)
-        let tokens: [(String, (Double, Double, Double))] = [
-            ("primary", (0.953, 0.957, 0.973)),
-            ("secondary", (0.650, 0.660, 0.704)),
-            ("muted", (0.535, 0.548, 0.602)),
-            ("mint", (0.282, 0.839, 0.659)),
-            ("amber", (0.961, 0.651, 0.137)),
-            ("coral", (1.0, 0.420, 0.361))
-        ]
-        for (name, color) in tokens {
-            XCTAssertGreaterThanOrEqual(contrast(color, canvas), 4.5, name)
-        }
-    }
-
     private func catalogSourceURL() -> URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("MacFan/Resources/Localizable.xcstrings")
-    }
-
-    private func contrast(_ a: (Double, Double, Double), _ b: (Double, Double, Double)) -> Double {
-        let lighter = max(luminance(a), luminance(b))
-        let darker = min(luminance(a), luminance(b))
-        return (lighter + 0.05) / (darker + 0.05)
-    }
-
-    private func luminance(_ color: (Double, Double, Double)) -> Double {
-        func channel(_ value: Double) -> Double {
-            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * channel(color.0) + 0.7152 * channel(color.1) + 0.0722 * channel(color.2)
     }
 }

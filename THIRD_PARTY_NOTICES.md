@@ -9,6 +9,6 @@ The following MIT-licensed projects were read as public references for Apple Sil
 - [Stats](https://github.com/exelban/stats) — menu-bar sensor presentation and SMC temperature keys
 - [MacThrottle](https://github.com/angristan/MacThrottle) — thermal-pressure observation through `com.apple.system.thermalpressurelevel`
 
-Jersey 10, used for live numeric readouts, is licensed under the SIL Open Font License 1.1. The font and its license are in `MacFan/Resources/Fonts/`.
+Titles and large figures use Jersey 10 and Jersey 25, by the Soft Type Project Authors, and Geist Pixel, by Vercel in collaboration with basement.studio. All three are licensed under the SIL Open Font License 1.1. The fonts and their licenses are in `MacFan/Resources/Fonts/`. Jersey 25 and Geist Pixel are reduced to the characters MacFan needs.
 
 MacFan does not include code, binaries, XPC services, or privileged helpers from Macs Fan Control, TG Pro, MacPulse, or any other commercial fan-control application.

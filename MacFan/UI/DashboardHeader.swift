@@ -22,8 +22,8 @@ struct DashboardHeader: View {
                     .macFanHeadline()
                     .foregroundStyle(Color.macFanSecondary)
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.05), in: PixelRect(MacFanMetrics.radiusS))
-                    .overlay { PixelRect(MacFanMetrics.radiusS).strokeBorder(Color.white.opacity(0.07), lineWidth: 1) }
+                    .background(Color.macFanTint(0.05), in: PixelRect(MacFanMetrics.radiusS))
+                    .overlay { PixelRect(MacFanMetrics.radiusS).strokeBorder(Color.macFanTint(0.07), lineWidth: 1) }
             }
             .buttonStyle(.plain)
             .macFanHoverLift(scale: 1.08)
@@ -68,7 +68,7 @@ struct DashboardHeader: View {
                         .macFanCallout()
                         .foregroundStyle(Color.macFanSecondary)
                         .frame(width: 30, height: 30)
-                        .background(Color.white.opacity(0.05), in: PixelRect(MacFanMetrics.radiusS))
+                        .background(Color.macFanTint(0.05), in: PixelRect(MacFanMetrics.radiusS))
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
@@ -96,7 +96,7 @@ struct DashboardHeader: View {
                             .background {
                                 if thermal.selectedRange == range {
                                     PixelRect(MacFanMetrics.radiusS)
-                                        .fill(Color.white.opacity(0.10))
+                                        .fill(Color.macFanTint(0.10))
                                         .matchedGeometryEffect(id: "range-pill", in: pillNamespace)
                                 }
                             }
@@ -104,8 +104,8 @@ struct DashboardHeader: View {
                     }
                 }
                 .padding(3)
-                .background(Color.white.opacity(0.04), in: PixelRect(MacFanMetrics.radius))
-                .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+                .background(Color.macFanTint(0.04), in: PixelRect(MacFanMetrics.radius))
+                .overlay { PixelRect(MacFanMetrics.radius).strokeBorder(Color.macFanTint(0.06), lineWidth: 1) }
                 // Scoped to this segmented control only: the pill glides on a
                 // spring while the chart trees still swap instantly outside
                 // this animation's subtree.
@@ -139,7 +139,7 @@ struct DashboardHeader: View {
                     .background {
                         if selectedTab == tab {
                             PixelRect(MacFanMetrics.radiusS)
-                                .fill(Color.white.opacity(0.095))
+                                .fill(Color.macFanTint(0.095))
                                 .matchedGeometryEffect(id: "dashboard-tab-\(showsTitles)", in: tabNamespace)
                         }
                     }
@@ -154,10 +154,10 @@ struct DashboardHeader: View {
             }
         }
         .padding(3)
-        .background(Color.white.opacity(0.035), in: PixelRect(MacFanMetrics.radiusS))
+        .background(Color.macFanTint(0.035), in: PixelRect(MacFanMetrics.radiusS))
         .overlay {
             PixelRect(MacFanMetrics.radiusS)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                .strokeBorder(Color.macFanTint(0.06), lineWidth: 1)
         }
         .animation(reduceMotion ? nil : MacFanMetrics.springSelection, value: selectedTab)
     }

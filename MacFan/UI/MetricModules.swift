@@ -237,8 +237,8 @@ struct MetricModuleCard<Viz: View>: View {
         }
         .frame(maxWidth: .infinity, minHeight: 128, maxHeight: .infinity, alignment: .topLeading)
         .padding(EdgeInsets(top: 15, leading: 16, bottom: 15, trailing: 16))
-        .background(Color.white.opacity(0.032), in: PixelRect(MacFanMetrics.radiusL))
-        .overlay { PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .background(Color.macFanTint(0.032), in: PixelRect(MacFanMetrics.radiusL))
+        .overlay { PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.macFanTint(0.06), lineWidth: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
         .accessibilityValue("\(value)\(unit), \(sub), \(badge)")
@@ -280,7 +280,7 @@ struct BlockGauge: View {
         VStack(spacing: 2) {
             ForEach(0..<Self.blocks, id: \.self) { row in
                 let level = Double(Self.blocks - 1 - row) / Double(Self.blocks)
-                (fraction > level ? tint : Color.white.opacity(0.08)).frame(width: 40, height: 4)
+                (fraction > level ? tint : Color.macFanTint(0.08)).frame(width: 40, height: 4)
             }
         }
         .accessibilityHidden(true)
@@ -298,7 +298,7 @@ struct MirrorBars: View {
             var midline = Path()
             midline.move(to: CGPoint(x: 0, y: mid))
             midline.addLine(to: CGPoint(x: size.width, y: mid))
-            context.stroke(midline, with: .color(Color.white.opacity(0.08)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+            context.stroke(midline, with: .color(Color.macFanTint(0.08)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
 
             guard !pairs.isEmpty else { return }
             let rates: [Double] = pairs.map { max($0.down, $0.up) }

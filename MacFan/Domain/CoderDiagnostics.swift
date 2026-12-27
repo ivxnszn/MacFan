@@ -148,6 +148,12 @@ enum ProjectEnergyGrouping {
     static func heating(_ groups: [ProjectEnergyGroup], limit: Int) -> [ProjectEnergyGroup] {
         Array(groups.filter { ($0.watts ?? 0) >= visibleWatts }.prefix(limit))
     }
+
+    /// Of the whole Mac when its power is known, of what is listed otherwise.
+    static func share(of group: ProjectEnergyGroup, among listed: [ProjectEnergyGroup], systemWatts: Double?) -> Double {
+        let whole = max(systemWatts ?? 0, listed.compactMap(\.watts).reduce(0, +))
+        return whole > 0 ? min(1, (group.watts ?? 0) / whole) : 0
+    }
 }
 
 struct ListeningPort: Equatable, Sendable, Codable, Identifiable {

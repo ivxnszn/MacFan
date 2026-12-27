@@ -1,6 +1,6 @@
 import Foundation
 
-/// The two sentences over the island: how the Mac is doing, and why. Both are
+/// Two sentences: how the Mac is doing, and why. Both are
 /// built only from readings, so an unknown stays unsaid.
 struct MachineVerdict: Equatable, Sendable {
     let title: String
@@ -23,7 +23,7 @@ struct MachineVerdict: Equatable, Sendable {
         title = switch mood {
         case .critical: LocalizedCopy.text(thermalPressure ? "Slowed by macOS." : "Very hot.")
         case .hot: LocalizedCopy.text("Running hot.")
-        case .working: LocalizedCopy.text("Hard at work.")
+        case .working: LocalizedCopy.text("Warm.")
         case .cool, .silent: LocalizedCopy.text("All good.")
         }
 

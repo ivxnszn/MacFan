@@ -16,6 +16,8 @@ final class ThermalLiveState {
     var measurementSerial: UInt = 0
     var history: [TelemetrySample] = []
     var thermalTrail: [TelemetrySample] = []
+    /// The last ten minutes of load, for the curves of the Lines style.
+    var vitalsTrail = VitalsTrail()
     var selectedRange: HistoryRange = .hour {
         didSet {
             guard selectedRange != oldValue else { return }
@@ -48,11 +50,19 @@ final class ControlLiveState {
     }
     var smartBoostStatus: SmartBoostStatus = .inactive
     var isExpertUnlocked = false
+    /// What the owner is choosing. The fans may not have it yet.
     var expertRPM: [Int: Double] = [:]
+    /// The targets the helper has accepted and read back.
+    var appliedTargets: [Int: Double] = [:]
     var expertCurves: [Int: FanCurve] = [:]
     var expertUsesCurve = false
     var toast: String?
-    var coolBurstUntil: Date?
+    var coolBurstUntil: Date? {
+        didSet { if coolBurstUntil == nil { coolBurstStart = nil } }
+    }
+    /// When it began and how hot the CPU was, so the interface can say what it
+    /// achieved. Nil without a reading.
+    var coolBurstStart: TrailColumns.Point?
     /// The owner picked Auto by hand, which pauses keep-cool until re-engaged.
     var keepCoolIsPaused = false
     var keepCoolAtLaunch = false {

@@ -26,7 +26,7 @@ struct LiveModuleDetailPage: View {
         }
         .padding(12)
         .background(Color.macFanSurface.opacity(0.6), in: PixelRect(MacFanMetrics.radiusL))
-        .overlay { PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.white.opacity(0.06), lineWidth: 1) }
+        .overlay { PixelRect(MacFanMetrics.radiusL).strokeBorder(Color.macFanTint(0.06), lineWidth: 1) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("live-module-detail")
     }
@@ -42,7 +42,7 @@ struct LiveModuleDetailPage: View {
                 .foregroundStyle(Color.macFanVioletLight)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Color.white.opacity(0.04), in: PixelRect(4))
+                .background(Color.macFanTint(0.04), in: PixelRect(4))
                 .contentShape(Rectangle())
             }
             .buttonStyle(MacFanPressableStyle())
@@ -112,7 +112,7 @@ struct LiveModuleDetailPage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color.white.opacity(0.028), in: PixelRect(MacFanMetrics.radius))
+        .background(Color.macFanTint(0.028), in: PixelRect(MacFanMetrics.radius))
         .accessibilityElement(children: .combine)
     }
 }

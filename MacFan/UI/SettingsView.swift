@@ -12,6 +12,7 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var settings = settings
         Form {
+            section("Style") { StylePicker() }
             section("General") {
                 Toggle(LocalizedCopy.text("Launch MacFan at login"), isOn: $settings.launchAtLogin)
                     .accessibilityIdentifier("settings-launch-at-login")
@@ -66,7 +67,6 @@ struct SettingsView: View {
             }
             section("Popover") {
                 Toggle(LocalizedCopy.text("Show live fan speeds"), isOn: $settings.showPopoverFanBank)
-                Toggle(LocalizedCopy.text("Show 90-minute heat curve"), isOn: $settings.showPopoverTimeline)
             }
             section("Dashboard") {
                 Toggle(LocalizedCopy.text("Show fan response chart"), isOn: $settings.showDashboardRPMChart)
@@ -103,8 +103,7 @@ struct SettingsView: View {
         .scrollContentBackground(.hidden)
         .background(Color.macFanCanvas)
         .accessibilityIdentifier("settings-form")
-        .frame(width: 480, height: 560)
-        .preferredColorScheme(.dark)
+        .frame(width: 500, height: 640)
         .confirmationDialog(LocalizedCopy.text("Clear all local history?"), isPresented: $showClearHistoryConfirmation, titleVisibility: .visible) {
             Button(LocalizedCopy.text("Clear history"), role: .destructive) { model.clearHistory() }
             Button(LocalizedCopy.text("Keep history"), role: .cancel) { }

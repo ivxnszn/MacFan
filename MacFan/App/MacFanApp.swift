@@ -48,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        registerJerseyFont()
+        registerPixelFonts()
         dashboardController = DashboardWindowController(model: model, settings: settings)
         settingsController = SettingsWindowController(model: model, settings: settings)
         statusController = StatusItemController(model: model, settings: settings) { [weak self] tab in
@@ -73,7 +73,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // preferences have the optional popover modules hidden.
         if UITestScenario.isActive {
             settings.showPopoverFanBank = true
-            settings.showPopoverTimeline = false
         }
         if !UITestScenario.isActive {
             alertCoordinator = AlertCoordinator(model: model, settings: settings)
@@ -110,12 +109,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    private func registerJerseyFont() {
-        guard let url = Bundle.main.url(forResource: "Jersey10-Regular", withExtension: "ttf") else { return }
-        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    private func registerPixelFonts() {
+        for face in PixelFace.allCases {
+            guard let url = Bundle.main.url(forResource: face.rawValue, withExtension: "ttf") else { continue }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
     }
 
-    /// The island caption is a secret, so the code must work without first
+    /// The caption in the sky is a secret, so the code must work without first
     /// focusing the drawing. Letters are observed and never swallowed.
     private func observeSecretKeyboardCode() {
         secretKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -126,7 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if self.secretTyped.count > 16 {
                 self.secretTyped.removeFirst(self.secretTyped.count - 16)
             }
-            if IslandSecrets.consumeKeyboardCode(&self.secretTyped) {
+            if Secrets.consumeKeyboardCode(&self.secretTyped) {
                 NotificationCenter.default.post(name: .macFanSalamanderNoticed, object: nil)
             }
             return event
@@ -222,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// isolated UI-test fixture process; production still uses `NSPopover`.
     private func showPopoverFixture() {
         let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: PopoverView.size),
+            contentRect: NSRect(origin: .zero, size: PopoverView.size(for: settings.style, hasFans: true)),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -231,16 +232,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.contentView = NSHostingView(
-            rootView: PopoverView(
-                onShowDashboard: { [weak self] tab in
+            rootView: PopoverView(actions: PopoverActions(
+                showDashboard: { [weak self] tab in
                     self?.fixturePopoverWindow?.orderOut(nil)
                     self?.dashboardController?.show(tab: tab)
                 },
-                onShowSettings: {
-                    SettingsOpener.show()
-                },
-                onQuit: { NSApp.terminate(nil) }
-            )
+                showSettings: { SettingsOpener.show() },
+                quit: { NSApp.terminate(nil) }
+            ))
             .macFanEnvironment(model: model, settings: settings)
         )
         fixturePopoverWindow = window

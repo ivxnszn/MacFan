@@ -45,7 +45,7 @@ enum HelperSMCError: Error, LocalizedError {
         case .temperatureUnavailable:
             "No trustworthy CPU/GPU temperature telemetry is available."
         case .preflightTooHot(let temperature):
-            "Preflight is disabled while the Mac is hot (\(Int(temperature.rounded()))°C)."
+            "\(PreflightPolicy.hotRefusal)\(Int(temperature.rounded()))°C)."
         case .unsupportedHardware:
             "This Apple SMC revision does not expose a supported fan mode key."
         case .unlockTimedOut:

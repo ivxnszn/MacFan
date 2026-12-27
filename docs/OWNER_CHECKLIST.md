@@ -36,7 +36,7 @@ CI installs and removes the download on a Mac without fans. What it cannot show:
 - Confirm `macfan --json` matches the running app, from a new Terminal window.
 - Run the command from **Machine → Claude Code**, then ask Claude Code for the temperature.
 - Confirm `macfan mcp` answers `thermal_status` and never offers fan control.
-- Run the Cool Burst shortcut once. It should ask for authentication, then start the burst in the running app. A `defaults write` of `macfan.coolBurstRequestedAt` must not start a burst.
+- Run the **Cool for 10 minutes** shortcut once. It should ask for authentication, then start the burst in the running app. A `defaults write` of `macfan.coolBurstRequestedAt` must not start a burst.
 - Stop a local development server from Machine only after the confirmation dialog.
 
 ## 1.0 measurements
@@ -44,13 +44,20 @@ CI installs and removes the download on a Mac without fans. What it cannot show:
 `zsh Scripts/measure-footprint.sh` prints the first three figures below. CI runs it on every pull request, on a virtual machine without sensors, so a real Mac has the last word.
 
 - Popover closed: under 0.5% CPU and under 60 MB.
-- Popover open with the island animating: under 3% CPU.
+- Popover open with the picture moving, in every style: under 3% CPU.
 - Dashboard open: under 4% CPU.
 - 48 hours with sleep and wake, no crash.
 - Without helper, without fans, without a battery, or with a silent sensor, the copy stays clear.
 
-## Island secrets
+## Styles
 
-- Click the salamander.
-- Type `volcano`. The caption should appear once, even if the island is not focused.
-- At 11:11, the caption stays under the island and does not cover the temperature.
+- Choose each of the four styles in Settings with the popover and the dashboard open. Every window must follow at once, without a flash of the old colours.
+- In Manual, drag the gauge of the popover. Every fan must reach the chosen share of its range, and never stop.
+- On a Mac above 80 °C whose fans have not been checked since the start, choose Smart. The fans must go to full speed, without a first refusal.
+- In Horizon, the wind and the fan of the menu bar must stand still when the real fans do. So must the fan in Pocket.
+
+## Secrets
+
+- In Horizon, click the salamander.
+- Type `salamander`. The caption should appear once, even if the picture is not focused.
+- At 11:11, nothing covers the temperature.
