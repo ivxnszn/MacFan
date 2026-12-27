@@ -88,7 +88,7 @@ Control is optional, experimental in 0.9, and off until you install the helper f
 
 - **Auto** leaves the fans to macOS. This is the default.
 - **Smart** starts them earlier when the CPU crosses your threshold, and lets go once it has settled.
-- **Max** asks for full speed. **Cool Burst** does it for ten minutes.
+- **Max** asks for full speed. **Cool for 10 min** does it for ten minutes.
 - **Manual** sets a target or a curve for each fan, within the limits the hardware reports.
 
 Before the first command, the helper checks that the fans obey. That check briefly runs them at full speed, so MacFan never starts it on its own while the Mac is cool: it waits for heat, or for you to choose a mode.

@@ -15,6 +15,7 @@ struct UITestScenario: Sendable {
     var projects: [(name: String, process: String, share: Double)] = []
     var ports: [(port: Int, process: String, project: String?)] = []
     var capability: ControlCapability = .helperUnavailable
+    var unlocksManual = false
 
     static let isActive = ProcessInfo.processInfo.environment["MACFAN_UI_TEST_MODE"] == "1"
     /// Screenshots need a still picture. `Scripts/measure-footprint.sh` needs it moving.
@@ -34,6 +35,10 @@ struct UITestScenario: Sendable {
             return UITestScenario(cpuCelsius: 44, fanRPM: 0, cpuPercent: 4, gpuPercent: 2, memoryPercent: 31, watts: 6, projects: [("Music", "Music", 0.12)], ports: Array(servers.prefix(1)), capability: .ready)
         case "build":
             return UITestScenario(cpuCelsius: 76, fanRPM: 2_600, cpuPercent: 58, gpuPercent: 12, memoryPercent: 58, watts: 27, projects: [("mobile-app", "swift-frontend", 0.52), ("api-server", "node", 0.21), ("Docker", "com.docker.krun", 0.13)], ports: Array(servers.prefix(3)), capability: .ready)
+        case "manual":
+            var scenario = named("build")
+            scenario.unlocksManual = true
+            return scenario
         case "hot":
             return UITestScenario(cpuCelsius: 91, fanRPM: 5_200, cpuPercent: 83, gpuPercent: 29, memoryPercent: 74, watts: 38, projects: [("mobile-app", "swift-frontend", 0.52), ("api-server", "node", 0.21), ("Docker", "com.docker.krun", 0.13)], ports: Array(servers.prefix(4)), capability: .firmwareLimited)
         case "throttled":

@@ -149,6 +149,35 @@ final class AppModelControlTests: XCTestCase {
         await store.close()
     }
 
+    /// The gauge showed the second speed while the fans kept the first.
+    func testASpeedChosenDuringARequestIsSentAfterIt() async {
+        let fixture = makeFixture(temperature: 50)
+        let backend = BlockingControlBackend()
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+
+        await model.refresh()
+        await waitForReady(model)
+        model.unlockExpert()
+        model.setManualSpeed(share: 0.4)
+        await backend.waitUntilApplyStarts()
+        model.setManualSpeed(share: 0.6)
+        model.setManualSpeed(share: 1)
+        var requests = await backend.requestedTargets()
+        XCTAssertEqual(requests.count, 1, "one request at a time")
+
+        for _ in 0..<200 where requests.count < 2 || model.pendingMode != nil {
+            await backend.releaseApply()
+            try? await Task.sleep(nanoseconds: 5_000_000)
+            requests = await backend.requestedTargets()
+        }
+        XCTAssertEqual(requests.count, 2, "only the latest speed follows")
+        XCTAssertEqual(requests.last, [0: 6_800, 1: 7_000])
+        XCTAssertEqual(model.activeMode, .expert)
+        XCTAssertNil(model.pendingMode)
+        await store.close()
+    }
+
     func testExpertCurveApplyFailureRestoresSystemAndClearsActiveMode() async {
         let fixture = makeFixture(temperature: 50)
         let backend = RecordingControlBackend(applyResults: [
@@ -384,7 +413,7 @@ final class AppModelControlTests: XCTestCase {
         XCTAssertNil(model.coolBurstUntil)
         let restoreCount = await backend.restoreCallCount()
         XCTAssertEqual(restoreCount, 1)
-        XCTAssertEqual(model.toast, "Cool Burst complete — back to System")
+        XCTAssertEqual(model.toast, "10 minutes are over. macOS drives the fans again.")
         await store.close()
     }
 
@@ -563,11 +592,13 @@ private actor BlockingControlBackend: FanControlBackend {
     private var startWaiters: [CheckedContinuation<Void, Never>] = []
     private var releaseContinuation: CheckedContinuation<Void, Never>?
     private var restores = 0
+    private var requests: [[Int: Double]] = []
 
     func capability() async -> ControlCapability { .ready }
 
     func apply(mode: FanMode, fans: [FanReading], targets: [Int: Double]) async -> ControlResult {
         didStart = true
+        requests.append(targets)
         startWaiters.forEach { $0.resume() }
         startWaiters.removeAll()
         await withCheckedContinuation { releaseContinuation = $0 }
@@ -590,6 +621,7 @@ private actor BlockingControlBackend: FanControlBackend {
     }
 
     func restoreCallCount() -> Int { restores }
+    func requestedTargets() -> [[Int: Double]] { requests }
 }
 
 private actor BlockingCapabilityBackend: FanControlBackend {

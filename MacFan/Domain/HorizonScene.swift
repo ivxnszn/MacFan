@@ -28,6 +28,8 @@ struct HorizonScene: PixelScene {
 
     static let coldest = 35.0
     static let hottest = 105.0
+    /// From the centre of the sun to the right edge. It never meets the figures.
+    static let sunInset = 22
     private static let fadeFrames = 9
     private static let riseFrames = 9
 
@@ -157,10 +159,11 @@ struct HorizonScene: PixelScene {
             let hill = 4 + 3 * sin(Double(x) * 0.19) + 2 * sin(Double(x) * 0.07 + 2)
             return height - min(room, 9 + Int((hill + (value ?? 0) * farSummit * grown).rounded()))
         }
-        let sunX = Double(width - 32), radius = Double(key.sunRadius), halo = 9.0
+        let sunX = Double(width - sunInset), radius = Double(key.sunRadius), halo = 9.0
         var picture = PixelBitmap(width: width, height: height, fill: palette.ground)
         for y in 0..<height {
-            let tone = min(3.999, Double(y) / (rows - 14) * 4), band = Int(tone), blend = Float(tone - Double(band))
+            // The light gathers low, so the sky stays dark behind the figures.
+            let tone = min(3.999, pow(Double(y) / (rows - 14), 1.6) * 4), band = Int(tone), blend = Float(tone - Double(band))
             for x in 0..<width {
                 if y > near[x] { continue }
                 let threshold = PixelDither.thresholds[(y & 7) * 8 + (x & 7)]

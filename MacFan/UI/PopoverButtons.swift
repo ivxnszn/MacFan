@@ -85,6 +85,7 @@ struct PopoverButtonStyle: ButtonStyle {
                 configuration.label
                     .foregroundStyle(isSelected || isAwake ? theme.ink : theme.label)
                     .background(isPressed || isSelected ? theme.raised : isAwake ? theme.track : .clear)
+                    .overlay(alignment: .top) { theme.ink.frame(height: 3).opacity(isSelected ? 1 : 0) }
             }
         }
 
@@ -133,7 +134,7 @@ struct FanGauge: View {
     @Environment(ControlLiveState.self) private var control
     @Environment(\.pixelTheme) private var theme
     @State private var width: CGFloat = 1
-    @State private var dragged: Double?
+    @GestureState private var dragged: Double?
 
     static let height: CGFloat = 22
     private static let handle: CGFloat = 10
@@ -142,12 +143,19 @@ struct FanGauge: View {
         control.letsOwnerSetSpeed && !thermal.snapshot.fans.isEmpty
     }
 
-    /// Where the handle stands: under the finger, at the speed the owner set,
-    /// or at the speed measured now.
+    /// Where the handle stands: under the finger, at the speed on its way or in
+    /// force, or at the speed measured now.
     private var handleShare: Double {
         if let dragged { return dragged }
-        guard control.activeMode == .expert || control.pendingMode == .expert, !control.expertUsesCurve else { return thermal.fanShare }
-        let targets = thermal.snapshot.fans.compactMap { fan in control.expertRPM[fan.id].map { $0 / max(1, fan.maximumRPM) } }
+        let chosen: [Int: Double]
+        if control.pendingMode == .expert, !control.expertUsesCurve {
+            chosen = control.expertRPM
+        } else if control.activeMode == .expert {
+            chosen = control.appliedTargets
+        } else {
+            return thermal.fanShare
+        }
+        let targets = thermal.snapshot.fans.compactMap { fan in chosen[fan.id].map { $0 / max(1, fan.maximumRPM) } }
         return targets.isEmpty ? thermal.fanShare : targets.reduce(0, +) / Double(targets.count)
     }
 
@@ -156,23 +164,28 @@ struct FanGauge: View {
         ZStack(alignment: .leading) {
             theme.track.frame(height: 5)
             theme.ink.frame(width: max(0, share * width), height: 5)
+            // Where the maximum is.
+            theme.ink.frame(width: 2, height: 9).offset(x: width - 2)
             if isInteractive {
                 theme.ink.frame(width: Self.handle, height: Self.height).offset(x: handleX)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: isInteractive ? Self.height : 5)
+        .frame(height: isInteractive ? Self.height : 9)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max(1, $0) }
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { dragged = Self.share(at: $0.location.x, width: width) }
-                .onEnded {
-                    model.setManualSpeed(share: Self.share(at: $0.location.x, width: width))
-                    dragged = nil
-                },
+                .updating($dragged) { value, dragged, _ in dragged = Self.share(at: value.location.x, width: width) }
+                .onEnded { model.setManualSpeed(share: Self.share(at: $0.location.x, width: width)) },
             including: isInteractive ? .all : .subviews
         )
+        .focusable(isInteractive, interactions: .activate)
+        .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+            guard isInteractive else { return .ignored }
+            model.setManualSpeed(share: handleShare + (press.key == .rightArrow ? 0.05 : -0.05))
+            return .handled
+        }
         .help(isInteractive ? LocalizedCopy.text("Drag to set the speed of every fan") : "")
         .accessibilityRepresentation {
             if isInteractive {

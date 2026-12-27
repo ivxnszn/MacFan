@@ -20,7 +20,7 @@ This build was tested on hosted Macs, which have no fans, no temperature sensors
 
 - Horizon, Paper, Pocket and Lines: four complete looks, chosen in Settings or in the menu of the popover. Each has its own layout, figures, buttons and colours, in the popover, the dashboard and the settings. All of them show the same readings.
 - The temperature is the largest thing on the screen, and colour means one thing only: how hot the processor is.
-- The trend says how the temperature moved in ten minutes, or since you asked for cooling.
+- The trend says how the temperature moved in ten minutes, or since the click that asked for cooling.
 - Point at a curve to read the time and the temperature.
 - When a reading is missing, the picture goes grey instead of guessing.
 - A few secrets. None of them ever covers a live temperature.
@@ -31,7 +31,9 @@ This build was tested on hosted Macs, which have no fans, no temperature sensors
 - Once Manual is unlocked, a gauge in the popover sets the speed of every fan at once.
 - MacFan no longer runs the fans at full speed on a cool Mac. The hardware check waits for heat, or for you to choose a mode.
 - The helper answers only the exact build it was installed with, and Release builds refuse debuggers.
-- Cool Burst from Shortcuts asks for authentication.
+- The ten-minute shortcut asks for authentication.
+- Smart and Keep cool start on a Mac that is already hot. The hardware check refused to run from 80 °C, just when they were needed; the first verified full speed now counts as the check.
+- The last speed you choose is the one the fans get, even if you change your mind while the previous one is being applied.
 
 ### For coders
 

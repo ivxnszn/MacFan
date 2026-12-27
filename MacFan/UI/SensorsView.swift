@@ -206,7 +206,11 @@ struct SensorsView: View {
             Image(systemName: "magnifyingglass")
                 .macFanCaption()
                 .foregroundStyle(Color.macFanMuted)
-            TextField(LocalizedCopy.text("Search sensors or SMC keys"), text: $query)
+            TextField(
+                LocalizedCopy.text("Search sensors or SMC keys"), text: $query,
+                // The system colour of a prompt does not know the style.
+                prompt: Text(LocalizedCopy.text("Search sensors or SMC keys")).foregroundStyle(Color.macFanMuted)
+            )
                 .accessibilityIdentifier("sensors-search")
                 .textFieldStyle(.plain)
                 .macFanCallout()
@@ -595,7 +599,7 @@ private struct SensorFocusCard: View {
     private func detailMetric(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).macFanChartTick().foregroundStyle(Color.macFanMuted)
-            Text(value).macFanNumber(11.5, weight: .medium).foregroundStyle(Color.macFanPrimary)
+            Text(value).macFanNumber(18, weight: .medium).foregroundStyle(Color.macFanPrimary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

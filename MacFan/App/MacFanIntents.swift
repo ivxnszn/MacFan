@@ -16,8 +16,8 @@ struct ThermalStatusIntent: AppIntent {
 }
 
 struct CoolBurstIntent: AppIntent {
-    static let title: LocalizedStringResource = "Start Cool Burst"
-    static let description = IntentDescription("Asks the running MacFan app to start a 10-minute Cool Burst. Fan control still requires the verified helper.")
+    static let title: LocalizedStringResource = "Cool for 10 minutes"
+    static let description = IntentDescription("Asks the running MacFan app to run the fans at full speed for 10 minutes. Fan control still requires the verified helper.")
     static let openAppWhenRun = true
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
@@ -56,7 +56,7 @@ enum MacFanIntentBridge {
 struct MacFanShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ThermalStatusIntent(), phrases: ["Mac thermal status in \(.applicationName)"], shortTitle: "Thermal status", systemImageName: "thermometer.medium")
-        AppShortcut(intent: CoolBurstIntent(), phrases: ["Cool Burst in \(.applicationName)"], shortTitle: "Cool Burst", systemImageName: "fanblades")
+        AppShortcut(intent: CoolBurstIntent(), phrases: ["Cool my Mac with \(.applicationName)", "Cool Burst in \(.applicationName)"], shortTitle: "Cool for 10 min", systemImageName: "fanblades")
     }
 }
 

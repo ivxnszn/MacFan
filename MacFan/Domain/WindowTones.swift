@@ -46,15 +46,15 @@ struct WindowTones: Equatable, Sendable {
     private static let paper = WindowTones(
         canvas: 0xfafbfd, surface: 0xf4f5f9, surfaceHigh: 0xffffff, raised: 0xe9ebf2, stroke: 0xcfd3de,
         primary: 0x12141d, secondary: 0x4a5061, muted: 0x5a6072,
-        blue: 0x2e69b2, sky: 0x0b7290, cyan: 0x0a7575, mint: 0x047755, indigo: 0x655cb8, violet: 0x8252b2,
-        rose: 0xa7486a, purple: 0x97499c, amber: 0x925d0b, amberLight: 0x846305, coral: 0xbb3f00
+        blue: 0x2c65ab, sky: 0x0b6d8a, cyan: 0x0a7070, mint: 0x047252, indigo: 0x6158b1, violet: 0x7d4fab,
+        rose: 0xa04566, purple: 0x924797, amber: 0x8c590b, amberLight: 0x806005, coral: 0xb23c00
     )
 
     private static let pocket = WindowTones(
         canvas: 0xdcd8f3, surface: 0xd3ceee, surfaceHigh: 0xf1effc, raised: 0xc6c0e8, stroke: 0x938cc4,
         primary: 0x1c1b2b, secondary: 0x3a3560, muted: 0x4a4574,
-        blue: 0x115096, sky: 0x01576f, cyan: 0x085a5a, mint: 0x095b41, indigo: 0x4f439d, violet: 0x693996,
-        rose: 0x8b2f52, purple: 0x7c2f82, amber: 0x734701, amberLight: 0x684c00, coral: 0x902f00
+        blue: 0x114e93, sky: 0x01566e, cyan: 0x085858, mint: 0x095a40, indigo: 0x4d429a, violet: 0x673893,
+        rose: 0x872e50, purple: 0x7a2e7f, amber: 0x704501, amberLight: 0x664a00, coral: 0x8d2e00
     )
 
     private static let lines = WindowTones(

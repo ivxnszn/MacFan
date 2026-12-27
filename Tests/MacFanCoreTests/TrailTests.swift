@@ -31,19 +31,27 @@ final class TrailTests: XCTestCase {
         let trend = try XCTUnwrap(TemperatureTrend(current: 84, trail: trail, since: start.addingTimeInterval(310), now: now))
         XCTAssertEqual(trend.delta, 14)
         XCTAssertEqual(trend.minutes, 10)
-        XCTAssertFalse(trend.isPartial)
         XCTAssertFalse(trend.isSteady)
     }
 
     func testTrendSaysWhenTheTrailIsShorterAndStaysSilentWithoutOne() throws {
         let now = start.addingTimeInterval(130)
         let trend = try XCTUnwrap(TemperatureTrend(current: 61, trail: [point(0, 60)], since: start.addingTimeInterval(-500), now: now))
-        XCTAssertTrue(trend.isPartial)
         XCTAssertEqual(trend.minutes, 2)
         XCTAssertTrue(trend.isSteady)
         XCTAssertNil(TemperatureTrend(current: 61, trail: [], since: start, now: now))
         XCTAssertNil(TemperatureTrend(current: nil, trail: [point(0, 60)], since: start, now: now))
         XCTAssertNil(TemperatureTrend(current: 61, trail: [point(100, 60)], since: start, now: now), "thirty seconds are no trend")
+    }
+
+    /// The kept trail is ninety seconds coarse. A burst counts from its click.
+    func testABurstIsMeasuredFromItsClick() throws {
+        let click = point(600, 88)
+        func trend(_ current: Double, after seconds: TimeInterval) -> TemperatureTrend? {
+            TemperatureTrend(current: current, trail: [click], since: click.at, now: click.at.addingTimeInterval(seconds), shortest: 15)
+        }
+        XCTAssertNil(trend(88, after: 5))
+        XCTAssertEqual(try XCTUnwrap(trend(82, after: 40)).delta, -6)
     }
 
     func testVitalsKeepTheHighestOfEachColumnAndTheLastTenMinutes() {

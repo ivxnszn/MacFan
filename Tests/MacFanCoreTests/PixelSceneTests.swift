@@ -19,7 +19,7 @@ final class PixelSceneTests: XCTestCase {
         var scene = scene
         let picture = scene.draw(width: width, height: height)
         let sun = PixelBitmap.word(HorizonPalette.of(scene.state.mood).sun)
-        return (0..<height).first { picture[width - 32, $0] == sun }
+        return (0..<height).first { picture[width - HorizonScene.sunInset, $0] == sun }
     }
 
     /// First row of the ground at the right edge.

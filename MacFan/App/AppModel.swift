@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Observation
 
@@ -165,7 +166,10 @@ final class AppModel: Observable {
     private var lastDashboardHistoryRefresh = Date.distantPast
     private var lastTrailRefresh = Date.distantPast
     private var lastCapabilityRefresh = Date.distantPast
-    private var verifiedMacFanTargets: [Int: Double] = [:]
+    private var verifiedMacFanTargets: [Int: Double] {
+        get { control.appliedTargets }
+        set { if control.appliedTargets != newValue { control.appliedTargets = newValue } }
+    }
     private let usesLiveTelemetry: Bool
     private var capabilityRefreshTask: Task<Void, Never>?
     private var capabilityRefreshToken: UInt = 0
@@ -184,6 +188,8 @@ final class AppModel: Observable {
     /// emergency System request queues immediately after the active write and
     /// becomes the final command seen by the helper.
     private var controlRequestGeneration: UInt = 0
+    /// A speed was chosen while another request was on its way.
+    private var manualSpeedIsWaiting = false
 
     // Delta tracking for record (only persist when meaningful change)
     private var lastRecordedTemp: Double?
@@ -199,7 +205,7 @@ final class AppModel: Observable {
             self.init(
                 telemetry: FixtureTelemetryService(scenario: scenario),
                 historyStore: HistoryStore(inMemory: true),
-                controls: UnavailableControlBackend(state: scenario.capability),
+                controls: FixtureControlBackend(state: scenario.capability),
                 usesTestFixture: true,
                 uiTestScenario: scenario
             )
@@ -230,6 +236,7 @@ final class AppModel: Observable {
         self.usesTestFixture = usesTestFixture
         self.uiTestScenario = uiTestScenario
         self.usesLiveTelemetry = telemetry is AppleSMCTelemetryService
+        control.isExpertUnlocked = uiTestScenario?.unlocksManual == true
         self.coolBurstDuration = coolBurstDuration.isFinite && coolBurstDuration >= 0
             ? coolBurstDuration
             : 10 * 60
@@ -572,7 +579,7 @@ final class AppModel: Observable {
         // available even while a slower verified Max/Manual write is pending.
         guard mode == .system || pendingMode == nil else { return }
         guard mode != .expert || isExpertUnlocked else {
-            presentToast(LocalizedCopy.text("Unlock Manual controls in the dashboard first"))
+            presentToast(LocalizedCopy.text("Manual is locked. Click it in the dashboard sidebar to unlock it."))
             return
         }
         // Intentionally do not guard on capability.canControl here for Max/Smart:
@@ -594,12 +601,7 @@ final class AppModel: Observable {
         pendingMode = mode
         modeRequestTask = Task { [weak self] in
             guard let self else { return }
-            defer {
-                if generation == controlRequestGeneration {
-                    pendingMode = nil
-                    modeRequestTask = nil
-                }
-            }
+            defer { finishModeRequest(generation) }
             // Auto may have superseded this request before Swift schedules the
             // task. Never let that stale request reach the hardware backend.
             guard generation == controlRequestGeneration, !Task.isCancelled else { return }
@@ -770,16 +772,29 @@ final class AppModel: Observable {
         }
     }
 
-    /// One speed for every fan, as a share of its own range. Zero is the slowest
-    /// speed the hardware allows, never a stopped fan.
+    /// One speed for every fan, as a share of its maximum. The low end is the
+    /// slowest speed the hardware allows, never a stopped fan.
     func setManualSpeed(share: Double) {
-        guard isExpertUnlocked, share.isFinite else { return }
+        guard isExpertUnlocked, share.isFinite, pendingMode != .system else { return }
         let share = min(max(share, 0), 1)
         for fan in snapshot.fans {
             expertRPM[fan.id] = min(max(share * fan.maximumRPM, fan.minimumRPM), fan.maximumRPM)
         }
         expertUsesCurve = false
+        guard pendingMode == nil else {
+            manualSpeedIsWaiting = true
+            return
+        }
         activate(.expert)
+    }
+
+    /// The gauge already shows the last speed the owner chose. If it was chosen
+    /// while this request was on its way, it goes out now.
+    private func finishModeRequest(_ generation: UInt) {
+        guard generation == controlRequestGeneration else { return }
+        pendingMode = nil
+        modeRequestTask = nil
+        if manualSpeedIsWaiting { activate(.expert) }
     }
 
     func startCoolBurst() {
@@ -793,12 +808,7 @@ final class AppModel: Observable {
         pendingMode = .max
         modeRequestTask = Task { [weak self] in
             guard let self else { return }
-            defer {
-                if generation == controlRequestGeneration {
-                    pendingMode = nil
-                    modeRequestTask = nil
-                }
-            }
+            defer { finishModeRequest(generation) }
             guard generation == controlRequestGeneration, !Task.isCancelled else { return }
             let fans = snapshot.fans
             guard generation == controlRequestGeneration, !Task.isCancelled else { return }
@@ -811,9 +821,10 @@ final class AppModel: Observable {
                 verifiedMacFanTargets = confirmedTargets
                 if capability != .ready { capability = .ready }
                 let deadline = Date.now.addingTimeInterval(coolBurstDuration)
+                control.coolBurstStart = measuredCPUCelsius.map { TrailColumns.Point(at: .now, value: $0) }
                 coolBurstUntil = deadline
                 scheduleCoolBurstExpiry(at: deadline, expectedGeneration: generation)
-                presentToast(LocalizedCopy.text("Cool Burst engaged for 10 minutes"))
+                presentToast(LocalizedCopy.text("Full speed for 10 min"))
             case .unavailable(let newCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: newCapability,
@@ -890,6 +901,12 @@ final class AppModel: Observable {
     /// probe (bypasses the normal throttle). Efficient: only one task at a time.
     func forceCapabilityRefresh() {
         scheduleCapabilityRefreshIfNeeded(force: true)
+    }
+
+    /// For a picture of the trail outside the popover and the dashboard.
+    func refreshTrail() {
+        guard visibleSurfaces.isEmpty else { return }
+        Task { thermalTrail = await historyStore.thermalTrail() }
     }
 
     /// A fixed 24-hour window for the Insights engine, independent of the
@@ -1051,6 +1068,7 @@ final class AppModel: Observable {
     func presentToast(_ message: String) {
         toastTask?.cancel()
         toast = message
+        AccessibilityNotification.Announcement(message).post()
         toastTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
@@ -1059,6 +1077,7 @@ final class AppModel: Observable {
     }
 
     private func invalidateControlWork(cancelModeRequest: Bool) {
+        manualSpeedIsWaiting = false
         coolBurstExpiryTask?.cancel()
         coolBurstExpiryTask = nil
         coolBurstUntil = nil
@@ -1097,7 +1116,7 @@ final class AppModel: Observable {
             let context = beginSystemRestore(silent: true, forceHardware: true)
             await performSystemRestore(context)
             guard context.generation == controlRequestGeneration else { return }
-            presentToast(LocalizedCopy.text("Cool Burst complete — back to System"))
+            presentToast(LocalizedCopy.text("10 minutes are over. macOS drives the fans again."))
             maybeArmComfortCoolingAfterLaunch()
         }
     }
@@ -1176,7 +1195,7 @@ final class AppModel: Observable {
                 smartBoostStatus = .boosting
                 verifiedMacFanTargets = confirmedTargets
                 if capability != .ready { capability = .ready }
-                presentToast(LocalizedCopy.text("Smart Boost engaged Max"))
+                presentToast(LocalizedCopy.text("Smart asked for full speed"))
             case .unavailable(let nextCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: nextCapability,
@@ -1193,7 +1212,7 @@ final class AppModel: Observable {
             case .accepted:
                 smartBoostStatus = .armed
                 verifiedMacFanTargets = [:]
-                presentToast(LocalizedCopy.text("Smart Boost cooled down — armed in System"))
+                presentToast(LocalizedCopy.text("Cooled down. Smart keeps watching."))
             case .unavailable(let nextCapability, let message):
                 await failSafeAfterControlFailure(
                     capability: nextCapability,

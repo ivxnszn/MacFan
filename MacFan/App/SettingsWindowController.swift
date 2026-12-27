@@ -21,9 +21,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         self.settings = settings
         super.init()
         preferencesLoop = ObservationLoop { [weak self] in
+            // Read before the window exists, or the loop would never watch them.
+            let style = settings.style
             _ = settings.language
             self?.window?.title = LocalizedCopy.text("MacFan Settings")
-            self?.window?.wear(settings.style)
+            self?.window?.wear(style)
         }
     }
 
@@ -47,6 +49,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window?.contentView = NSHostingView(rootView: SettingsView().macFanEnvironment(model: model, settings: settings))
             isContentAttached = true
         }
+        model.refreshTrail()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }

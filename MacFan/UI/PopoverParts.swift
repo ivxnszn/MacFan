@@ -27,15 +27,18 @@ struct Vital: Identifiable {
     let value: String?
     let unit: String
     let series: (VitalsTrail.Vitals) -> Double?
-    /// The top of its curve. Nil scales to the highest column.
-    var ceiling: Double? = 100
+    /// The top of its curve, unless a reading goes higher.
+    var ceiling = 100.0
+
+    /// A curve that fills its own scale would look the same at 6 W and at 45 W.
+    func top(of series: [Double?]) -> Double { max(ceiling, series.compactMap(\.self).max() ?? 0) }
 
     static func all(_ vitals: PopoverVitals?, watts: Double?) -> [Vital] {
         [
             Vital(id: "cpu", name: "CPU", value: vitals.map { "\($0.cpuPercent)" }, unit: "%", series: { $0.cpu }),
             Vital(id: "gpu", name: "GPU", value: vitals?.gpuPercent.map { "\($0)" }, unit: "%", series: { $0.gpu }),
             Vital(id: "memory", name: LocalizedCopy.text("Memory"), value: vitals.map { "\($0.memoryPercent)" }, unit: "%", series: { $0.memory }),
-            Vital(id: "power", name: LocalizedCopy.text("Whole Mac"), value: watts.map { "\(Int($0.rounded()))" }, unit: "W", series: { $0.watts }, ceiling: nil)
+            Vital(id: "power", name: LocalizedCopy.text("Whole Mac"), value: watts.map { "\(Int($0.rounded()))" }, unit: "W", series: { $0.watts }, ceiling: 40)
         ]
     }
 }
@@ -115,7 +118,7 @@ private struct VitalLine: View {
     var body: some View {
         LineRow(name: vital.name, value: vital.value ?? "—", unit: vital.value == nil ? "" : vital.unit) {
             let series = thermal.vitalsTrail.series(vital.series)
-            StepCurve(values: series, ceiling: vital.ceiling ?? max(1, series.compactMap(\.self).max() ?? 1))
+            StepCurve(values: series, ceiling: vital.top(of: series))
         }
         .accessibilityElement(children: .combine)
     }
@@ -128,7 +131,7 @@ struct VitalStrip: View {
 
     var body: some View {
         let vital = Vital.all(nil, watts: nil)[line], series = thermal.vitalsTrail.series(vital.series)
-        StepCurve(values: series, ceiling: vital.ceiling ?? max(1, series.compactMap(\.self).max() ?? 1)).frame(height: 11)
+        StepCurve(values: series, ceiling: vital.top(of: series)).frame(height: 11)
     }
 }
 
@@ -207,17 +210,12 @@ struct HeatingBlock: View {
                     .frame(height: rowHeight)
                     .padding(.horizontal, theme.style == .lines ? 20 : 0)
             }
-            ForEach(heating) { group in row(group, share: share(of: group, among: heating)) }
+            ForEach(heating) { group in
+                row(group, share: ProjectEnergyGrouping.share(of: group, among: heating, systemWatts: coder.systemWatts))
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(LocalizedCopy.text("Who is heating"))
-    }
-
-    /// Of the whole Mac when its power is known, of the first in the list otherwise.
-    private func share(of group: ProjectEnergyGroup, among heating: [ProjectEnergyGroup]) -> Double {
-        let watts = group.watts ?? 0, listed = heating.compactMap(\.watts).reduce(0, +)
-        let whole = max(coder.systemWatts ?? 0, listed)
-        return whole > 0 ? min(1, watts / whole) : 0
     }
 
     private func row(_ group: ProjectEnergyGroup, share: Double) -> some View {
@@ -265,7 +263,7 @@ struct HeatingBlock: View {
 
     private func watts(_ value: Double) -> some View {
         let isJersey = theme.style == .horizon || theme.style == .pocket
-        let face = isJersey ? PixelFace.jersey10 : .geist, size: CGFloat = isJersey ? 28 : 26
+        let face = isJersey ? PixelFace.jersey10 : .geist, size: CGFloat = isJersey ? 37.3 : 26
         return HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(Readout.decimal(value)).font(face.font(size)).trimmedToCapitals(face, size).foregroundStyle(theme.ink)
             Text(verbatim: "W").font(.system(size: 13, weight: .medium)).foregroundStyle(theme.label)
@@ -303,6 +301,7 @@ struct PortsBlock: View {
     var body: some View {
         // As many as the row can hold. The last one tells how many are left.
         ViewThatFits(in: .horizontal) {
+            if (1...2).contains(coder.listeningPorts.count) { row(showing: 2, named: true) }
             ForEach([4, 3, 2], id: \.self) { row(showing: $0) }
         }
         .frame(height: 24)
@@ -310,7 +309,7 @@ struct PortsBlock: View {
         .accessibilityIdentifier("popover-ports")
     }
 
-    private func row(showing count: Int) -> some View {
+    private func row(showing count: Int, named: Bool = false) -> some View {
         HStack(spacing: 6) {
             Text(LocalizedCopy.text("Open ports")).font(.system(size: 14)).foregroundStyle(theme.label).lineLimit(1).fixedSize()
             Spacer(minLength: 4)
@@ -318,7 +317,7 @@ struct PortsBlock: View {
                 Text(LocalizedCopy.text("none")).font(.system(size: 14)).foregroundStyle(theme.label)
             }
             ForEach(coder.listeningPorts.prefix(count)) { port in
-                Button { open(port) } label: { chip(":\(port.port)") }
+                Button { open(port) } label: { chip(named ? ":\(port.port) \(port.owner)" : ":\(port.port)") }
                     .buttonStyle(PopoverButtonStyle(role: .quiet))
                     .help(port.opensInBrowser
                         ? LocalizedCopy.format("%@ · open in the browser", port.owner)
@@ -328,6 +327,8 @@ struct PortsBlock: View {
             if coder.listeningPorts.count > count {
                 Button { actions.showDashboard(.machine) } label: { chip("+\(coder.listeningPorts.count - count)") }
                     .buttonStyle(PopoverButtonStyle(role: .quiet))
+                    .help(LocalizedCopy.text("Show every open port"))
+                    .accessibilityLabel(LocalizedCopy.text("Show every open port"))
             }
         }
     }
@@ -360,7 +361,10 @@ struct FansBlock: View {
 
     var body: some View {
         let fans = thermal.snapshot.fans
-        if fans.isEmpty {
+        if fans.isEmpty, thermal.mayHaveFans {
+            // The first reading is on its way.
+            Color.clear.frame(height: 24)
+        } else if fans.isEmpty {
             Text(LocalizedCopy.text("This Mac reports no fan."))
                 .font(.system(size: 14))
                 .foregroundStyle(theme.label)
@@ -370,20 +374,25 @@ struct FansBlock: View {
             switch layout {
             case .columns:
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .top, spacing: 18) {
-                        ForEach(fans) { fan in spoken(column(fan), fan) }
-                        Spacer(minLength: 0)
-                        FanNote().multilineTextAlignment(.trailing).padding(.top, 1)
+                    if fans.count > 2 {
+                        rows(fans)
+                        FanNote()
+                    } else {
+                        HStack(alignment: .top, spacing: 18) {
+                            ForEach(fans) { fan in spoken(column(fan), fan) }
+                            Spacer(minLength: 0)
+                            FanNote().multilineTextAlignment(.trailing).padding(.top, 1)
+                        }
                     }
                     FanGauge()
                 }
             case .rows:
-                VStack(spacing: 0) { ForEach(fans) { fan in spoken(row(fan), fan) } }
+                rows(fans)
             case .lines:
                 VStack(spacing: 0) {
                     ForEach(fans) { fan in
                         spoken(LineRow(name: fan.name, value: speed(fan), unit: fan.actualRPM < 1 ? "" : LocalizedCopy.text("RPM"), isWord: fan.actualRPM < 1) {
-                            PixelBar(fraction: fan.actualRPM / max(1, fan.maximumRPM), tint: theme.accent, track: theme.track, height: 8)
+                            PixelBar(fraction: fan.share, tint: theme.accent, track: theme.track, height: 8)
                         }, fan)
                     }
                 }
@@ -398,16 +407,22 @@ struct FansBlock: View {
     }
 
     private var figures: (face: PixelFace, size: CGFloat) {
-        theme.style == .horizon || theme.style == .pocket ? (.jersey10, 28) : (.geist, 26)
+        theme.style == .horizon || theme.style == .pocket ? (.jersey10, 37.3) : (.geist, 26)
     }
 
     private func figure(_ fan: FanReading) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(speed(fan)).font(figures.face.font(figures.size)).trimmedToCapitals(figures.face, figures.size).foregroundStyle(theme.ink)
-            if fan.actualRPM >= 1 { Text(LocalizedCopy.text("RPM")).font(.system(size: 12)).foregroundStyle(theme.label) }
+            if fan.actualRPM < 1 {
+                // Most Macs stop their fans when they are cool. It is no news.
+                Text(speed(fan)).font(.system(size: 15)).foregroundStyle(theme.label)
+            } else {
+                Text(speed(fan)).font(figures.face.font(figures.size)).trimmedToCapitals(figures.face, figures.size).foregroundStyle(theme.ink)
+                Text(LocalizedCopy.text("RPM")).font(.system(size: 12)).foregroundStyle(theme.label)
+            }
         }
         .lineLimit(1)
         .fixedSize()
+        .frame(minHeight: 18, alignment: .bottom)
     }
 
     private func column(_ fan: FanReading) -> some View {
@@ -417,13 +432,17 @@ struct FansBlock: View {
         }
     }
 
+    private func rows(_ fans: [FanReading]) -> some View {
+        VStack(spacing: 0) { ForEach(fans) { fan in spoken(row(fan), fan) } }
+    }
+
     private func row(_ fan: FanReading) -> some View {
         HStack {
             Text(fan.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.ink).lineLimit(1)
             Spacer(minLength: 8)
             figure(fan)
         }
-        .frame(height: 26)
+        .frame(height: 28)
     }
 
     private func spoken(_ view: some View, _ fan: FanReading) -> some View {
@@ -432,6 +451,25 @@ struct FansBlock: View {
             .accessibilityLabel(fan.name)
             .accessibilityValue(fan.actualRPM < 1 ? LocalizedCopy.text("Stopped") : Readout.rpm(fan.actualRPM))
             .accessibilityIdentifier("popover-fan-\(fan.id)")
+    }
+}
+
+/// The fans of Horizon and Paper. Without the details the handle stays, once
+/// the owner has unlocked it.
+struct FansArea: View {
+    @Environment(ThermalLiveState.self) private var thermal
+    @Environment(ControlLiveState.self) private var control
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        if settings.showPopoverFanBank {
+            FansBlock(layout: .columns)
+        } else if thermal.mayHaveFans {
+            VStack(alignment: .leading, spacing: 10) {
+                FanNote()
+                if control.letsOwnerSetSpeed { FanGauge() }
+            }
+        }
     }
 }
 
@@ -448,6 +486,7 @@ struct FanNote: View {
                 .font(.system(size: 13))
                 .foregroundStyle(theme.label)
                 .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .help([control.capability.detail, control.capability.howToFix].filter { !$0.isEmpty }.joined(separator: " "))
                 .accessibilityIdentifier("popover-control-status")
         }

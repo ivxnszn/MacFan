@@ -25,6 +25,13 @@ enum PreflightPolicy {
         let scaled = initialBackoff * pow(2, Double(failures - 1))
         return min(maximumBackoff, scaled)
     }
+
+    /// The check ends by slowing the fans down again, so the helper refuses it
+    /// on a hot Mac. The first Max it verifies is the same proof, and it is
+    /// what a hot Mac needs.
+    static let hotRefusal = "Preflight is disabled while the Mac is hot ("
+
+    static func wasRefusedForHeat(_ message: String) -> Bool { message.hasPrefix(hotRefusal) }
 }
 
 /// Keep-cool re-arms from the persisted preference after launch, wake, or a
@@ -83,7 +90,7 @@ enum ThermalStatusCopy {
 
     static func systemHeaderTitle(thermalStateRaw: Int?) -> String {
         guard let thermalStateRaw else { return LocalizedCopy.text("Waiting for thermal state") }
-        if thermalStateRaw <= 0 { return LocalizedCopy.text("Your Mac is running normally") }
+        if thermalStateRaw <= 0 { return LocalizedCopy.text("macOS is not slowing this Mac") }
         if thermalStateRaw == 1 { return LocalizedCopy.text("macOS reports a fair thermal state") }
         return LocalizedCopy.text("macOS reports thermal pressure")
     }

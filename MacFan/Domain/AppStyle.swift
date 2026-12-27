@@ -88,7 +88,9 @@ enum AppStyle: String, CaseIterable, Identifiable, Sendable {
             }
             return StylePalette(
                 ground: 0x1d1424, ink: 0xf6effa, label: 0xc6b7cf, accent: accent,
-                track: 0x3b2c45, raised: 0x463450, action: accent, onAction: 0x170f1d
+                track: 0x3b2c45, raised: 0x463450,
+                // Grey would look switched off.
+                action: mood == .silent ? 0xf6effa : accent, onAction: 0x170f1d
             )
         }
     }

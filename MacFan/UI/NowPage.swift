@@ -5,6 +5,7 @@ import SwiftUI
 struct NowPage: View {
     let live: SystemUsageViewModel
     @Binding var selection: DashboardSelection
+    let onShowMachine: () -> Void
     @Environment(ThermalLiveState.self) private var thermal
     @Environment(ControlLiveState.self) private var control
     @Environment(AppSettings.self) private var settings
@@ -18,13 +19,13 @@ struct NowPage: View {
         if selection.liveModule == nil {
             OverviewStatRow(
                 history: thermal.history,
-                displayTemperature: thermal.snapshot.displayTemperature,
                 fans: thermal.snapshot.fans,
                 mode: control.activeMode,
                 rangeTitle: thermal.selectedRange.title,
                 temperatureUnit: settings.temperatureUnit,
                 thresholdCelsius: control.smartBoostPolicy.triggerCelsius,
-                onSelect: revealDetail
+                onSelect: revealDetail,
+                onShowMachine: onShowMachine
             )
             .equatable()
         }

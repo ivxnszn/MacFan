@@ -36,7 +36,7 @@ CI installs and removes the download on a Mac without fans. What it cannot show:
 - Confirm `macfan --json` matches the running app, from a new Terminal window.
 - Run the command from **Machine → Claude Code**, then ask Claude Code for the temperature.
 - Confirm `macfan mcp` answers `thermal_status` and never offers fan control.
-- Run the Cool Burst shortcut once. It should ask for authentication, then start the burst in the running app. A `defaults write` of `macfan.coolBurstRequestedAt` must not start a burst.
+- Run the **Cool for 10 minutes** shortcut once. It should ask for authentication, then start the burst in the running app. A `defaults write` of `macfan.coolBurstRequestedAt` must not start a burst.
 - Stop a local development server from Machine only after the confirmation dialog.
 
 ## 1.0 measurements
@@ -53,6 +53,7 @@ CI installs and removes the download on a Mac without fans. What it cannot show:
 
 - Choose each of the four styles in Settings with the popover and the dashboard open. Every window must follow at once, without a flash of the old colours.
 - In Manual, drag the gauge of the popover. Every fan must reach the chosen share of its range, and never stop.
+- On a Mac above 80 °C whose fans have not been checked since the start, choose Smart. The fans must go to full speed, without a first refusal.
 - In Horizon, the wind and the fan of the menu bar must stand still when the real fans do. So must the fan in Pocket.
 
 ## Secrets

@@ -438,7 +438,7 @@ struct FanMeter: View {
     var isSelected: Bool = false
 
     private var coolingPercent: Int {
-        Int((fan.normalizedActual * 100).rounded())
+        Int((fan.share * 100).rounded())
     }
 
     var body: some View {
@@ -464,10 +464,10 @@ struct FanMeter: View {
                     }
                 }
             }
-            PixelBar(fraction: fan.normalizedActual, tint: .macFanCyan)
+            PixelBar(fraction: fan.share, tint: .macFanCyan)
                 .overlay {
                     GeometryReader { proxy in
-                        if let target = fan.normalizedFirmwareTarget {
+                        if let target = fan.targetShare {
                             Color.macFanPrimary
                                 .frame(width: 2)
                                 .offset(x: max(0, proxy.size.width * target - 1))
@@ -476,7 +476,7 @@ struct FanMeter: View {
                 }
             HStack {
                 let targetHigh = fan.firmwareTargetRPM.map { $0 > fan.maximumRPM * 0.9 } ?? false
-                Text(fan.actualRPM < 1 ? (targetHigh ? LocalizedCopy.text("Target max (ramping...)") : LocalizedCopy.text("Stopped / ramping")) : LocalizedCopy.format("%d%% of range", coolingPercent))
+                Text(fan.actualRPM < 1 ? (targetHigh ? LocalizedCopy.text("Target max (ramping...)") : LocalizedCopy.text("Stopped / ramping")) : LocalizedCopy.format("%d%% of maximum", coolingPercent))
                     .macFanNumber(11, weight: .medium)
                     .foregroundStyle(Color.macFanSecondary)
                 Spacer()

@@ -20,7 +20,6 @@ struct CoolButton: View {
         } else if control.capability.canAttemptControl {
             button(LocalizedCopy.text("Cool for 10 min"), identifier: "popover-cool-burst") { model.startCoolBurst() }
                 .disabled(control.pendingMode != nil)
-                .accessibilityLabel(LocalizedCopy.text("Start a 10-minute Cool Burst"))
         } else if control.capability == .monitoring {
             button(control.capability.title, identifier: "popover-cool-burst") {}.disabled(true)
         } else {
@@ -65,13 +64,15 @@ struct ModeButton: View {
     static let modes: [FanMode] = [.system, .smartBoost, .max, .expert]
 
     var body: some View {
+        let needsUnlock = mode == .expert && !control.isExpertUnlocked
         let isLocked = mode != .system && !control.capability.canAttemptControl
         // A Cool Burst is Max with an end. The large button already says so.
         let isSelected = control.activeMode == mode && control.coolBurstUntil == nil
         let reason = [control.capability.detail, control.capability.howToFix].filter { !$0.isEmpty }.joined(separator: " ")
+        let hint = needsUnlock ? LocalizedCopy.text("Manual is locked. Click it in the dashboard sidebar to unlock it.") : mode.subtitle
         Button(action: activate) {
             HStack(spacing: 5) {
-                if isLocked { PixelGlyph(.lock, pixel: 1) }
+                if isLocked || needsUnlock { PixelGlyph(.lock, pixel: 1) }
                 Text(mode.uiTitle).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity)
@@ -79,8 +80,8 @@ struct ModeButton: View {
         }
         .buttonStyle(PopoverButtonStyle(role: .mode(isSelected: isSelected)))
         .disabled(mode != .system && control.pendingMode != nil)
-        .help(isLocked ? reason : mode.subtitle)
-        .accessibilityHint(isLocked ? control.capability.howToFix : mode.subtitle)
+        .help(isLocked ? reason : hint)
+        .accessibilityHint(isLocked ? control.capability.howToFix : hint)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("popover-mode-\(mode.rawValue)")
     }
@@ -88,6 +89,7 @@ struct ModeButton: View {
     private func activate() {
         if mode == .expert, !control.isExpertUnlocked {
             actions.showDashboard(nil)
+            model.activate(mode)
             return
         }
         if mode != .system, !control.capability.canControl { model.forceCapabilityRefresh() }
@@ -98,13 +100,11 @@ struct ModeButton: View {
 /// Where to go from here.
 struct PopoverFooter: View {
     @Environment(AppSettings.self) private var settings
-    var showsTrend = true
     let actions: PopoverActions
 
     var body: some View {
         @Bindable var settings = settings
         HStack(spacing: 6) {
-            if showsTrend { TrendText() }
             Spacer(minLength: 0)
             Button { actions.showDashboard(nil) } label: {
                 Text(LocalizedCopy.text("Dashboard")).font(.system(size: 13, weight: .medium)).fixedSize().padding(.horizontal, 10).frame(height: 28)

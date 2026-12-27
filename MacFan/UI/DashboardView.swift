@@ -131,7 +131,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
                 switch router.selectedTab {
                 case .now:
-                    NowPage(live: router.systemSession, selection: $selection)
+                    NowPage(live: router.systemSession, selection: $selection) { router.selectedTab = .machine }
                 case .history:
                     InsightsView { insight, sample in
                         selection.insight = insight

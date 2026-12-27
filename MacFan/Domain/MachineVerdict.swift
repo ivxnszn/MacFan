@@ -23,7 +23,7 @@ struct MachineVerdict: Equatable, Sendable {
         title = switch mood {
         case .critical: LocalizedCopy.text(thermalPressure ? "Slowed by macOS." : "Very hot.")
         case .hot: LocalizedCopy.text("Running hot.")
-        case .working: LocalizedCopy.text("Hard at work.")
+        case .working: LocalizedCopy.text("Warm.")
         case .cool, .silent: LocalizedCopy.text("All good.")
         }
 

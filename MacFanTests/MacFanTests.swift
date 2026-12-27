@@ -59,16 +59,18 @@ final class MacFanTests: XCTestCase {
         XCTAssertEqual(ThermalPalette.band(for: 85), .hot)
     }
 
-    func testFanReadingNormalizesToHardwareBounds() {
+    func testAFanIsMeasuredFromStandingStill() {
         let fan = FanReading(id: 0, name: "Left", actualRPM: 4_500, minimumRPM: 2_000, maximumRPM: 7_000, firmwareTargetRPM: nil)
-        XCTAssertEqual(fan.normalizedActual, 0.5, accuracy: 0.001)
+        XCTAssertEqual(fan.share, 4_500.0 / 7_000, accuracy: 0.001)
+        XCTAssertEqual([FanReading]().averageShare, 0)
+        XCTAssertEqual([fan, FanReading(id: 1, name: "Right", actualRPM: 0, minimumRPM: 2_000, maximumRPM: 7_000, firmwareTargetRPM: nil)].averageShare, 4_500.0 / 14_000, accuracy: 0.001)
     }
 
     func testFanMeterSeparatesReportedMaximumFromObservedOverspeed() {
         let fan = FanReading(id: 1, name: "Right", actualRPM: 6_890, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: 6_800)
         XCTAssertTrue(fan.hasObservedOverspeed)
         XCTAssertEqual(fan.displayCeilingRPM, 6_890)
-        XCTAssertEqual(fan.normalizedActual, 1, accuracy: 0.001)
+        XCTAssertEqual(fan.share, 1, accuracy: 0.001)
     }
 
     func testCurveInterpolatesAndPinsTopPoint() {

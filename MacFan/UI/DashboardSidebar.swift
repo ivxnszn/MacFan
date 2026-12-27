@@ -31,7 +31,8 @@ struct DashboardSidebar: View {
 
             Divider().overlay(Color.macFanTint(0.05))
 
-            ScrollView {
+            // The list is cut at the bottom, which shows that it scrolls.
+            ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: MacFanMetrics.spacing) {
 
                 VStack(alignment: .leading, spacing: MacFanMetrics.spacingXS) {
@@ -266,18 +267,17 @@ struct DashboardSidebar: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let remaining = max(0, Int(until.timeIntervalSince(context.date)))
                 MacFanSmallButton(
-                    LocalizedCopy.format("Stop Cool Burst · %@", String(format: "%d:%02d", remaining / 60, remaining % 60)),
+                    LocalizedCopy.format("Stop · %@ left", String(format: "%d:%02d", remaining / 60, remaining % 60)),
                     isSelected: true, isWide: true
                 ) { model.stopCoolBurst() }
             }
             .accessibilityIdentifier("sidebar-cool-burst")
         } else if control.capability.canAttemptControl {
-            MacFanSmallButton(LocalizedCopy.text("Max for 10 min"), isWide: true) {
+            MacFanSmallButton(LocalizedCopy.text("Cool for 10 min"), isWide: true) {
                 model.startCoolBurst()
                 MacFanHaptics.success()
             }
             .disabled(control.pendingMode != nil)
-            .accessibilityLabel(LocalizedCopy.text("Start a 10-minute Cool Burst"))
             .accessibilityIdentifier("sidebar-cool-burst")
         }
     }

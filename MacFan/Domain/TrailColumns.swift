@@ -38,19 +38,17 @@ enum TrailColumns {
 struct TemperatureTrend: Equatable, Sendable {
     let delta: Double
     let minutes: Int
-    /// The trail does not reach back to the moment that was asked for.
-    let isPartial: Bool
 
-    /// Nil until the trail covers at least one minute.
-    init?(current: Double?, trail: [TrailColumns.Point], since reference: Date, now: Date) {
+    /// Nil until the trail covers `shortest`: a minute, unless the first
+    /// reading is exact.
+    init?(current: Double?, trail: [TrailColumns.Point], since reference: Date, now: Date, shortest: TimeInterval = 60) {
         guard let current else { return nil }
         let past = trail.sorted { $0.at < $1.at }
         guard let earlier = past.last(where: { $0.at <= reference }) ?? past.first else { return nil }
         let elapsed = now.timeIntervalSince(earlier.at)
-        guard elapsed >= 60 else { return nil }
+        guard elapsed >= shortest else { return nil }
         delta = current - earlier.value
         minutes = max(1, Int((elapsed / 60).rounded()))
-        isPartial = earlier.at > reference
     }
 
     /// Below this the difference is noise.

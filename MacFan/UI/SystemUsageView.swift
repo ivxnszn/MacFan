@@ -464,7 +464,7 @@ struct CPUCoresGrid: View, Equatable {
                             .frame(height: 24)
                             .clipShape(PixelRect(3))
                             Text(Readout.percent(pct))
-                                .macFanCaption()
+                                .macFanNumber(14)
                                 .foregroundStyle(pct > 80 ? Color.macFanCoral : Color.macFanPrimary)
                         }
                         .macFanHoverSpecial()

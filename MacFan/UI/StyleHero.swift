@@ -55,7 +55,8 @@ struct HeroVerdict: View {
             .font(font)
             .foregroundStyle(theme.ink)
             .lineLimit(1)
-            .fixedSize()
+            .minimumScaleFactor(0.7)
+            .layoutPriority(1)
             .help(verdict.reason)
             .accessibilityIdentifier("\(identifier)-verdict")
             .accessibilityHint(verdict.reason)
@@ -67,7 +68,6 @@ struct HorizonHero: View {
     static let pixel: CGFloat = 3
 
     @Environment(ThermalLiveState.self) private var thermal
-    @Environment(CoderLiveState.self) private var coder
     @Environment(AppSettings.self) private var settings
     @Environment(\.pixelTheme) private var theme
     /// Nil until the processor has been read twice.
@@ -75,7 +75,8 @@ struct HorizonHero: View {
     let identifier: String
     /// Height, in pixels of the picture.
     var rows = 88
-    var showsReason = false
+    /// For the dashboard: smaller figures, and more sky beside them.
+    var isWide = false
     @State private var celebratesUntil = Date.distantPast
 
     var body: some View {
@@ -89,8 +90,8 @@ struct HorizonHero: View {
                 farRidge: thermal.fanColumns(120),
                 wind: thermal.fanShare,
                 isBusy: (cpuPercent ?? 0) > 30,
-                textColumns: showsReason ? 150 : 84,
-                textRows: 48,
+                textColumns: 84,
+                textRows: isWide ? 43 : 48,
                 celebrates: celebratesUntil > .now || Secrets.isElevenEleven(.now)
             ),
             pixel: Self.pixel
@@ -101,6 +102,7 @@ struct HorizonHero: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel(LocalizedCopy.text("Landscape. The sun stands as high as the processor is hot, the ridge is the temperature of the last 90 minutes."))
+        .accessibilityValue(DotField.spoken(columns, unit: settings.temperatureUnit))
         .accessibilityIdentifier("\(identifier)-scene")
         .overlay(alignment: .topLeading) { figures }
         .overlay(alignment: .topTrailing) {
@@ -126,25 +128,18 @@ struct HorizonHero: View {
     private var figures: some View {
         let shade = Color(hex: HorizonPalette.of(thermal.mood).sky[0])
         return VStack(alignment: .leading, spacing: 16) {
-            HeroTemperature(face: .jersey25, size: showsReason ? 102 : 123, identifier: identifier)
+            HeroTemperature(face: .jersey25, size: isWide ? 102 : 123, identifier: identifier)
                 // One pixel of the picture, towards the ground.
                 .shadow(color: shade, radius: 0, x: Self.pixel, y: Self.pixel)
-            VStack(alignment: .leading, spacing: 8) {
-                HeroVerdict(font: PixelFace.jersey25.font(41), identifier: identifier)
-                    .trimmedToCapitals(.jersey25, 41)
-                if showsReason {
-                    Text(MachineVerdict(thermal: thermal, coder: coder).reason)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(theme.ink)
-                        .accessibilityIdentifier("\(identifier)-reason")
-                }
-            }
-            .shadow(color: shade, radius: 0, x: 1.5, y: 1.5)
+                .allowsHitTesting(false)
+            // Under the pointer, it tells its reason.
+            HeroVerdict(font: PixelFace.jersey25.font(41), identifier: identifier)
+                .trimmedToCapitals(.jersey25, 41)
+                .shadow(color: shade, radius: 0, x: 1.5, y: 1.5)
         }
         .environment(\.pixelTheme, PixelTheme(style: theme.style, palette: Self.inTheSky(theme.palette)))
         .padding(.leading, 24)
         .padding(.top, 20)
-        .allowsHitTesting(false)
     }
 
     /// In the sky the degree sign is cream, like the figures.
@@ -262,10 +257,10 @@ struct DotMatrixTemperature: View {
                     }
                 }
             }
-            // The degree sign, a ring of four dots of half the size.
+            // The degree sign, a ring of dots of half the size.
             if reading != "—" {
                 let left = CGFloat(Self.places) * step * cell + 2, half = cell / 2
-                for (x, y) in [(1.0, 0.0), (0, 1), (2, 1), (1, 2)] {
+                for (x, y) in [(0.0, 0.0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)] {
                     on.addRect(CGRect(x: left + x * half, y: y * half, width: half - 0.5, height: half - 0.5))
                 }
             }
@@ -293,7 +288,18 @@ struct DashboardHero: View {
         Group {
             switch style {
             case .horizon:
-                HorizonHero(cpuPercent: live.usage?.cpuTotalPercent, identifier: "dashboard", rows: 80, showsReason: true)
+                VStack(spacing: 0) {
+                    HorizonHero(cpuPercent: live.usage?.cpuTotalPercent, identifier: "dashboard", rows: 72, isWide: true)
+                    HStack(alignment: .firstTextBaseline, spacing: 16) {
+                        HeroReason(identifier: "dashboard")
+                        Spacer(minLength: 0)
+                        TrendText()
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 6)
+                    .padding(.bottom, 14)
+                }
+                .background(theme.ground)
             case .paper:
                 sheet(theme) { PaperFigure(identifier: "dashboard") }
             case .pocket:
@@ -311,24 +317,34 @@ struct DashboardHero: View {
         .environment(\.pixelTheme, theme)
     }
 
+    /// The widest arrangement that fits: with the long field, the short one,
+    /// none, or the words under the figure.
     private func sheet(_ theme: PixelTheme, @ViewBuilder figure: () -> some View) -> some View {
-        HStack(alignment: .bottom, spacing: 32) {
-            figure()
-            VStack(alignment: .leading, spacing: 6) {
-                HeroVerdict(font: .system(size: 22, weight: .semibold), identifier: "dashboard")
-                HeroReason(identifier: "dashboard")
-                TrendText()
+        let figure = figure()
+        return ViewThatFits(in: .horizontal) {
+            ForEach([60, 36, 0], id: \.self) { columns in
+                HStack(alignment: .bottom, spacing: 32) {
+                    figure
+                    words.frame(minWidth: 200, idealWidth: 240, maxWidth: .infinity, alignment: .leading)
+                    if columns > 0 { DotField(rows: 14, columns: columns, usesAccent: theme.style != .paper) }
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            ViewThatFits(in: .horizontal) {
-                DotField(rows: 14, usesAccent: theme.style != .paper)
-                DotField(rows: 14, columns: 36, usesAccent: theme.style != .paper)
-                Color.clear.frame(width: 1, height: 1)
+            VStack(alignment: .leading, spacing: 16) {
+                figure
+                words
             }
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.ground)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HeroVerdict(font: .system(size: 22, weight: .semibold), identifier: "dashboard")
+            HeroReason(identifier: "dashboard")
+            TrendText()
+        }
     }
 }
 

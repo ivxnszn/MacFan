@@ -124,7 +124,7 @@ final class StatusItemController: NSObject {
             title = " \(temperature) · \(rpm)"
         }
         let tooltip = LocalizedCopy.format(
-            "MacFan · %@ · %@ · %@ · Option-click for a 10-minute Cool Burst",
+            "MacFan · %@ · %@ · %@ · Option-click to cool for 10 min",
             temperature, mode.uiTitle, capability.title
         )
         let accessibility = LocalizedCopy.format("%@, %@ mode, %@", temperature, mode.uiTitle, capability.title)

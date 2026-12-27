@@ -155,7 +155,7 @@ struct DashboardInspector: View {
                                 .macFanNumber(14, weight: .semibold)
                                 .foregroundStyle(Color.macFanPrimary)
                         }
-                        PixelBar(fraction: fan.normalizedActual, tint: .macFanVioletLight)
+                        PixelBar(fraction: fan.share, tint: .macFanVioletLight)
                         Text(LocalizedCopy.format("Reported range %d–%d RPM · SMC target %@", Int(fan.minimumRPM), Int(fan.maximumRPM), fan.firmwareTargetRPM == nil ? LocalizedCopy.text("Auto") : fan.displayFirmwareTarget))
                             .macFanCallout()
                             .foregroundStyle(Color.macFanSecondary)

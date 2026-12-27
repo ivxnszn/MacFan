@@ -22,10 +22,10 @@ struct PopoverView: View {
     /// screen.
     static func size(for style: AppStyle, hasFans: Bool) -> NSSize {
         let height: CGFloat = switch style {
-        case .horizon: hasFans ? 704 : 560
-        case .paper: hasFans ? 728 : 584
-        case .pocket: hasFans ? 684 : 500
-        case .lines: hasFans ? 716 : 540
+        case .horizon: hasFans ? 720 : 576
+        case .paper: hasFans ? 736 : 584
+        case .pocket: hasFans ? 696 : 506
+        case .lines: hasFans ? 728 : 560
         }
         return NSSize(width: width, height: min(height, (NSScreen.main?.visibleFrame.height ?? 760) - 32))
     }
@@ -113,7 +113,6 @@ private struct EvidenceScroll<Content: View>: View {
 
 private struct HorizonPopover: View {
     @Environment(ThermalLiveState.self) private var thermal
-    @Environment(AppSettings.self) private var settings
     @Environment(\.pixelTheme) private var theme
     let vitals: PopoverVitals?
     let actions: PopoverActions
@@ -124,15 +123,16 @@ private struct HorizonPopover: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HorizonHero(cpuPercent: vitals.map { Double($0.cpuPercent) }, identifier: "popover")
                     VStack(alignment: .leading, spacing: 0) {
+                        TrendText().padding(.bottom, 12)
                         VitalsBlock(vitals: vitals, layout: .columns, actions: actions)
                             .padding(.bottom, 16)
                         HeatingBlock()
                         PortsBlock(actions: actions).padding(.top, 8)
                         Spacer(minLength: 16)
-                        fans
+                        FansArea()
                     }
                     .padding(.horizontal, 24)
-                    .padding(.top, 14)
+                    .padding(.top, 2)
                     .padding(.bottom, 8)
                 }
             }
@@ -149,18 +149,12 @@ private struct HorizonPopover: View {
         }
         .background(theme.ground)
     }
-
-    @ViewBuilder
-    private var fans: some View {
-        if settings.showPopoverFanBank { FansBlock(layout: .columns) } else if thermal.mayHaveFans { FanNote() }
-    }
 }
 
 // MARK: - Paper
 
 private struct PaperPopover: View {
     @Environment(ThermalLiveState.self) private var thermal
-    @Environment(AppSettings.self) private var settings
     @Environment(\.pixelTheme) private var theme
     let vitals: PopoverVitals?
     let actions: PopoverActions
@@ -185,7 +179,7 @@ private struct PaperPopover: View {
                         HeatingBlock(rowHeight: 26).padding(.top, 10)
                         PortsBlock(actions: actions).padding(.top, 6)
                         Spacer(minLength: 12)
-                        fans
+                        FansArea()
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
@@ -197,7 +191,7 @@ private struct PaperPopover: View {
                     CoolButton(actions: actions)
                     ModeRow(actions: actions)
                 }
-                PopoverFooter(showsTrend: false, actions: actions).padding(.top, 2)
+                PopoverFooter(actions: actions).padding(.top, 2)
             }
             .padding(.horizontal, 24)
             .padding(.top, 8)
@@ -205,14 +199,10 @@ private struct PaperPopover: View {
         }
         .background(theme.ground)
     }
-
-    @ViewBuilder
-    private var fans: some View {
-        if settings.showPopoverFanBank { FansBlock(layout: .columns) } else if thermal.mayHaveFans { FanNote() }
-    }
 }
 
-/// The figure that fills the sheet. Three digits take one size less.
+/// The figure that fills the sheet. Three digits take one size less, in the
+/// same room, so nothing below moves at 100°.
 struct PaperFigure: View {
     @Environment(ThermalLiveState.self) private var thermal
     @Environment(AppSettings.self) private var settings
@@ -221,6 +211,7 @@ struct PaperFigure: View {
     var body: some View {
         let isLong = thermal.measuredCPUCelsius.map { settings.temperatureUnit.degrees($0).count > 3 } ?? false
         HeroTemperature(face: .geist, size: isLong ? 157.9 : 184.2, tracking: isLong ? -6 : -7, identifier: identifier)
+            .frame(height: 133, alignment: .bottom)
     }
 }
 
@@ -256,7 +247,7 @@ private struct PocketPopover: View {
             .frame(height: 36)
             lcd
             if thermal.mayHaveFans { deck.padding(.top, 12) }
-            PopoverFooter(showsTrend: false, actions: actions)
+            PopoverFooter(actions: actions)
                 .padding(.top, 12)
         }
         .padding(.horizontal, 18)
@@ -276,11 +267,16 @@ private struct PocketPopover: View {
                     Spacer(minLength: 8)
                     TrendText()
                 }
-                DotMatrixTemperature(identifier: "popover").padding(.top, 12)
+                HStack(alignment: .bottom, spacing: 0) {
+                    DotMatrixTemperature(identifier: "popover")
+                    Spacer(minLength: 0)
+                    DotField(cell: 5, gap: 1, rows: 14, columns: 14, usesAccent: true)
+                }
+                .padding(.top, 12)
                 screen.ink.frame(height: 3).padding(.vertical, 12)
                 VitalsBlock(vitals: vitals, layout: .columns, actions: actions)
                 screen.ink.frame(height: 3).padding(.top, 12).padding(.bottom, 6)
-                HeatingBlock(rowHeight: 25)
+                HeatingBlock(rowHeight: 27)
                 PortsBlock(actions: actions).padding(.top, 4)
                 Spacer(minLength: 4)
                 if settings.showPopoverFanBank { FansBlock(layout: .rows) }
@@ -361,13 +357,12 @@ private struct LinesPopover: View {
             EvidenceScroll {
                 VStack(alignment: .leading, spacing: 0) {
                     Group {
-                        LinesHeader(identifier: "popover").padding(.top, 22).padding(.bottom, 14)
+                        LinesHeader(identifier: "popover").padding(.top, 22).padding(.bottom, 12)
+                        DotField(cell: 4, gap: 1, rows: 7, columns: 95, usesAccent: true).padding(.bottom, 4)
                         VitalsBlock(vitals: vitals, layout: .lines, actions: actions)
-                        if settings.showPopoverFanBank {
-                            FansBlock(layout: .lines)
-                            // Each fan has its bar already. The gauge is here for its handle.
-                            if control.letsOwnerSetSpeed, !thermal.snapshot.fans.isEmpty { FanGauge().padding(.top, 6) }
-                        }
+                        if settings.showPopoverFanBank { FansBlock(layout: .lines) }
+                        // Each fan has its bar already. The gauge is here for its handle.
+                        if control.letsOwnerSetSpeed, !thermal.snapshot.fans.isEmpty { FanGauge().padding(.top, 6) }
                         Text(LocalizedCopy.text("Who is heating"))
                             .font(.system(size: 14))
                             .foregroundStyle(theme.label)
@@ -387,7 +382,7 @@ private struct LinesPopover: View {
             }
             HStack(spacing: 8) {
                 if thermal.mayHaveFans { FanNote().layoutPriority(1) }
-                PopoverFooter(showsTrend: false, actions: actions)
+                PopoverFooter(actions: actions)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)

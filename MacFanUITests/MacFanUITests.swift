@@ -4,7 +4,7 @@ import XCTest
 final class MacFanUITests: XCTestCase {
     private enum Surface { case dashboard, popover, settings }
 
-    private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english", style: String? = "horizon") -> XCUIApplication {
+    private func launchApp(_ surface: Surface = .dashboard, scenario: String = "", language: String = "english", style: String? = "horizon", unit: String = "celsius") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["MACFAN_UI_TEST_MODE"] = "1"
         app.launchEnvironment["MACFAN_UI_TEST_SCENARIO"] = scenario
@@ -15,7 +15,7 @@ final class MacFanUITests: XCTestCase {
         }
         // UI assertions use the English source copy. The argument domain wins
         // over a French preference left on the machine.
-        app.launchArguments += ["-macfan.language", language]
+        app.launchArguments += ["-macfan.language", language, "-macfan.temperatureUnit", unit]
         if let style { app.launchArguments += ["-macfan.style", style] }
         app.launch()
         return app
@@ -75,7 +75,7 @@ final class MacFanUITests: XCTestCase {
         let app = launchApp()
         XCTAssertTrue(app.staticTexts["dashboard-title"].waitForExistence(timeout: 5))
 
-        let cpuDetail = app.buttons["overview-cpu-detail"]
+        let cpuDetail = app.buttons["overview-thermal-load"]
         XCTAssertTrue(cpuDetail.waitForExistence(timeout: 3))
         let window = app.windows.firstMatch
         let width = window.frame.width
@@ -203,6 +203,54 @@ final class MacFanUITests: XCTestCase {
             _ = app.staticTexts["never"].waitForExistence(timeout: 1)
             checkMargins(of: window, in: app, "\(style) \(scenario) in French")
             capture(window, "popover-\(style)-\(scenario)-fr")
+            app.terminate()
+        }
+    }
+
+    /// What only a verified helper makes possible: ten minutes of full speed,
+    /// and a speed of the owner's own. In Fahrenheit, which has three digits.
+    func testCoolingAndManualSpeedInEveryStyle() {
+        for style in ["horizon", "paper", "pocket", "lines"] {
+            let app = launchApp(.popover, scenario: "manual", style: style, unit: "fahrenheit")
+            let window = app.windows["MacFan — Popover Preview"]
+            XCTAssertTrue(window.waitForExistence(timeout: 5), style)
+            app.activate()
+            let cool = app.buttons["popover-cool-burst"], stop = app.buttons["popover-cool-burst-stop"]
+            XCTAssertTrue(cool.waitForExistence(timeout: 5), style)
+            cool.click()
+            XCTAssertTrue(stop.waitForExistence(timeout: 3), "\(style): cooling did not start")
+            checkMargins(of: window, in: app, "\(style) cooling")
+            capture(window, "popover-\(style)-cooling")
+            stop.click()
+            XCTAssertTrue(cool.waitForExistence(timeout: 3), "\(style): cooling did not stop")
+
+            let gauge = app.sliders["Fan speed"]
+            XCTAssertTrue(gauge.waitForExistence(timeout: 3), "\(style): no gauge to drag")
+            gauge.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).click()
+            let note = app.staticTexts["popover-control-status"]
+            let isManual = NSPredicate(format: "label == %@ OR value == %@", "Your speed", "Your speed")
+            XCTAssertEqual(
+                XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: isManual, object: note)], timeout: 4), .completed,
+                "\(style): \(note.label) \(note.value ?? "")"
+            )
+            capture(window, "popover-\(style)-manual")
+            app.terminate()
+        }
+    }
+
+    /// Three digits, the longest verdict and the smallest window at once.
+    func testNarrowDashboardInEveryStyle() {
+        for style in ["horizon", "paper", "pocket", "lines"] {
+            let app = launchApp(scenario: "throttled", style: style, unit: "fahrenheit")
+            let window = app.windows.firstMatch, verdict = app.staticTexts["dashboard-verdict"]
+            XCTAssertTrue(verdict.waitForExistence(timeout: 5), style)
+            app.activate()
+            let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(CGVector(dx: -2, dy: -2))
+            corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(CGVector(dx: -900, dy: 0)))
+            _ = app.staticTexts["never"].waitForExistence(timeout: 1.5)
+            XCTAssertLessThan(window.frame.width, 960, "\(style): the window did not shrink")
+            XCTAssertLessThanOrEqual(verdict.frame.maxX, window.frame.maxX - 24, "\(style): the verdict leaves the page")
+            capture(window, "dashboard-narrow-\(style)")
             app.terminate()
         }
     }

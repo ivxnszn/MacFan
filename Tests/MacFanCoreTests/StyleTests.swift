@@ -43,6 +43,19 @@ final class StyleTests: XCTestCase {
         }
     }
 
+    /// A pill writes in a tone over a veil of the same tone.
+    func testEveryAccentIsReadableOnItsOwnTint() {
+        for style in AppStyle.allCases {
+            let tones = WindowTones.of(style)
+            for (name, tone) in tones.text {
+                for surface in [tones.surface, tones.surfaceHigh] {
+                    let veil = StylePalette.mix(tone, into: surface, 0.12)
+                    XCTAssertGreaterThanOrEqual(contrast(tone, veil), 4.5, "\(style) \(name)")
+                }
+            }
+        }
+    }
+
     func testMoodsOfOneStyleNeverShareAnAccent() {
         for style in AppStyle.allCases {
             let marks = PixelMood.allCases.map { style == .pocket ? style.palette($0).ground : style.palette($0).accent }

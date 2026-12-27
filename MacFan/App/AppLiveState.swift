@@ -50,15 +50,19 @@ final class ControlLiveState {
     }
     var smartBoostStatus: SmartBoostStatus = .inactive
     var isExpertUnlocked = false
+    /// What the owner is choosing. The fans may not have it yet.
     var expertRPM: [Int: Double] = [:]
+    /// The targets the helper has accepted and read back.
+    var appliedTargets: [Int: Double] = [:]
     var expertCurves: [Int: FanCurve] = [:]
     var expertUsesCurve = false
     var toast: String?
     var coolBurstUntil: Date? {
-        didSet { coolBurstSince = coolBurstUntil == nil ? nil : coolBurstSince ?? .now }
+        didSet { if coolBurstUntil == nil { coolBurstStart = nil } }
     }
-    /// The click that started it, so the interface can say what it achieved.
-    private(set) var coolBurstSince: Date?
+    /// When it began and how hot the CPU was, so the interface can say what it
+    /// achieved. Nil without a reading.
+    var coolBurstStart: TrailColumns.Point?
     /// The owner picked Auto by hand, which pauses keep-cool until re-engaged.
     var keepCoolIsPaused = false
     var keepCoolAtLaunch = false {

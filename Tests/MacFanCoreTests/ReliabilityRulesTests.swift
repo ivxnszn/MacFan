@@ -65,6 +65,15 @@ final class ReliabilityRulesTests: XCTestCase {
         )
     }
 
+    /// The helper refuses its check on a hot Mac, which is when Smart matters.
+    /// Only that refusal may be replaced by a verified Max.
+    func testOnlyARefusalForHeatLeadsToMax() {
+        XCTAssertTrue(PreflightPolicy.wasRefusedForHeat("Preflight is disabled while the Mac is hot (84°C)."))
+        XCTAssertFalse(PreflightPolicy.wasRefusedForHeat("The requested fan response could not be physically confirmed."))
+        XCTAssertFalse(PreflightPolicy.wasRefusedForHeat("Macs Fan Control's helper must be removed before preflight."))
+        XCTAssertFalse(PreflightPolicy.wasRefusedForHeat(""))
+    }
+
     func testKeepCoolRearmsOnlyWhenNothingContradictsIt() {
         XCTAssertTrue(rearms())
         XCTAssertFalse(rearms(enabled: false))
@@ -103,7 +112,7 @@ final class ReliabilityRulesTests: XCTestCase {
         XCTAssertFalse(ThermalStatusCopy.reportsPressure(thermalStateRaw: 1))
         XCTAssertTrue(ThermalStatusCopy.reportsPressure(thermalStateRaw: 2))
         XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: nil), "Waiting for thermal state")
-        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 0), "Your Mac is running normally")
+        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 0), "macOS is not slowing this Mac")
         XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 1), "macOS reports a fair thermal state")
         XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 2), "macOS reports thermal pressure")
         XCTAssertEqual(ThermalStatusCopy.healthDot(thermalStateRaw: nil), .unknown)

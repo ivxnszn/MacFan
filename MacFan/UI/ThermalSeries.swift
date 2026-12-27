@@ -42,14 +42,14 @@ extension ThermalLiveState {
     }
 
     /// How fast the fans turn, from 0 when they stand still to 1.
-    var fanShare: Double {
-        let fans = snapshot.fans.filter { $0.maximumRPM > 0 }
-        guard !fans.isEmpty else { return 0 }
-        return min(1, max(0, fans.map { $0.actualRPM / $0.maximumRPM }.reduce(0, +) / Double(fans.count)))
-    }
+    var fanShare: Double { snapshot.fans.averageShare }
 
-    func trend(since reference: Date, now: Date = .now) -> TemperatureTrend? {
-        TemperatureTrend(current: measuredCPUCelsius, trail: temperaturePoints, since: reference, now: now)
+    /// Over the last ten minutes, or since a click that asked for cooling.
+    func trend(since click: TrailColumns.Point?, now: Date = .now) -> TemperatureTrend? {
+        guard let click else {
+            return TemperatureTrend(current: measuredCPUCelsius, trail: temperaturePoints, since: now.addingTimeInterval(-10 * 60), now: now)
+        }
+        return TemperatureTrend(current: measuredCPUCelsius, trail: [click], since: click.at, now: now, shortest: 15)
     }
 }
 
@@ -58,23 +58,21 @@ struct TrendCopy: Equatable {
     /// Nil when the temperature is steady or the trail is too short.
     let change: String?
     let remark: String
-    let isRelief: Bool
 
     @MainActor
     init(thermal: ThermalLiveState, control: ControlLiveState, unit: TemperatureUnit) {
-        let began = control.coolBurstSince
-        guard let trend = thermal.trend(since: began ?? .now.addingTimeInterval(-10 * 60)) else {
-            (change, remark, isRelief) = (nil, thermal.mood == .silent ? "" : LocalizedCopy.text("Collecting trend"), false)
+        let click = control.coolBurstStart
+        guard let trend = thermal.trend(since: click) else {
+            (change, remark) = (nil, thermal.mood == .silent ? "" : LocalizedCopy.text("Collecting trend"))
             return
         }
         guard !trend.isSteady else {
-            (change, remark, isRelief) = (nil, LocalizedCopy.format("Steady · %d min", trend.minutes), false)
+            (change, remark) = (nil, LocalizedCopy.format("Steady · %d min", trend.minutes))
             return
         }
         let degrees = Int(abs(unit.convertDelta(trend.delta)).rounded())
         change = "\(trend.delta > 0 ? "+" : "−")\(degrees)°"
-        remark = began == nil ? LocalizedCopy.format("in %d min", trend.minutes) : LocalizedCopy.text("since the click")
-        isRelief = trend.delta < 0 && began != nil
+        remark = click == nil ? LocalizedCopy.format("in %d min", trend.minutes) : LocalizedCopy.text("since the click")
     }
 
     var text: String { [change, remark].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " ") }

@@ -33,22 +33,6 @@
         }
       }
     },
-    "%.1f W": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1f W"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1f W"
-          }
-        }
-      }
-    },
     "%.1f watts %@": {
       "localizations": {
         "en": {
@@ -369,22 +353,6 @@
         }
       }
     },
-    "%@%d° in %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@%d° in %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@%d° en %@"
-          }
-        }
-      }
-    },
     "%@, %@": {
       "localizations": {
         "en": {
@@ -673,34 +641,34 @@
         }
       }
     },
-    "%d%% effort · %d fans": {
+    "%d%% of maximum": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d%% effort · %d fans"
+            "value": "%d%% of maximum"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% d’effort · %d ventilateurs"
+            "value": "%d %% du maximum"
           }
         }
       }
     },
-    "%d%% of range": {
+    "%d%% of maximum · %d fans": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d%% of range"
+            "value": "%d%% of maximum · %d fans"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d %% de la plage"
+            "value": "%d %% du maximum · %d ventilateurs"
           }
         }
       }
@@ -829,6 +797,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "0 watt"
+          }
+        }
+      }
+    },
+    "10 minutes are over. macOS drives the fans again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 minutes are over. macOS drives the fans again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les 10 minutes sont passées. macOS reprend les ventilateurs."
           }
         }
       }
@@ -1500,7 +1484,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Application de %@…"
+            "value": "Passage en %@…"
           }
         }
       }
@@ -2097,18 +2081,18 @@
         }
       }
     },
-    "CPU temperature above, fan effort below": {
+    "CPU temperature above, fan speed below": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "CPU temperature above, fan effort below"
+            "value": "CPU temperature above, fan speed below"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Température CPU en haut, effort des ventilateurs en bas"
+            "value": "Température du CPU en haut, vitesse des ventilateurs en bas"
           }
         }
       }
@@ -2849,54 +2833,6 @@
         }
       }
     },
-    "Cool Burst": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cool Burst"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rafale froide"
-          }
-        }
-      }
-    },
-    "Cool Burst complete — back to System": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cool Burst complete — back to System"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cool Burst terminé — retour à Système"
-          }
-        }
-      }
-    },
-    "Cool Burst engaged for 10 minutes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cool Burst engaged for 10 minutes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cool Burst engagé pour 10 minutes"
-          }
-        }
-      }
-    },
     "Cool for 10 min": {
       "localizations": {
         "en": {
@@ -2909,6 +2845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refroidir 10 min"
+          }
+        }
+      }
+    },
+    "Cooled down. Smart keeps watching.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooled down. Smart keeps watching."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est refroidi. Smart continue de surveiller."
           }
         }
       }
@@ -3489,6 +3441,22 @@
         }
       }
     },
+    "Every project, port and build is on the Machine page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every project, port and build is on the Machine page"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les projets, ports et compilations sont dans la page Machine"
+          }
+        }
+      }
+    },
     "Every value and its curve": {
       "localizations": {
         "en": {
@@ -3841,6 +3809,22 @@
         }
       }
     },
+    "Fans": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fans"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventilateurs"
+          }
+        }
+      }
+    },
     "Fans at %@ RPM.": {
       "localizations": {
         "en": {
@@ -4065,6 +4049,22 @@
         }
       }
     },
+    "Full speed for 10 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full speed for 10 min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À fond pendant 10 min"
+          }
+        }
+      }
+    },
     "Full speed until it cools": {
       "localizations": {
         "en": {
@@ -4157,22 +4157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Graphismes"
-          }
-        }
-      }
-    },
-    "Hard at work.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hard at work."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ça travaille."
           }
         }
       }
@@ -4493,22 +4477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inspecter %@"
-          }
-        }
-      }
-    },
-    "Inspect CPU temperature details": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inspect CPU temperature details"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inspecter la température CPU"
           }
         }
       }
@@ -5521,18 +5489,18 @@
         }
       }
     },
-    "MacFan · %@ · %@ · %@ · Option-click for a 10-minute Cool Burst": {
+    "MacFan · %@ · %@ · %@ · Option-click to cool for 10 min": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MacFan · %@ · %@ · %@ · Option-click for a 10-minute Cool Burst"
+            "value": "MacFan · %@ · %@ · %@ · Option-click to cool for 10 min"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "MacFan · %@ · %@ · %@ · Option-clic pour un Cool Burst de 10 minutes"
+            "value": "MacFan · %@ · %@ · %@ · Option-clic pour refroidir 10 min"
           }
         }
       }
@@ -5729,6 +5697,22 @@
         }
       }
     },
+    "Manual is locked. Click it in the dashboard sidebar to unlock it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual is locked. Click it in the dashboard sidebar to unlock it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manuel est verrouillé. Cliquez dessus dans la barre latérale du tableau de bord pour le déverrouiller."
+          }
+        }
+      }
+    },
     "Manual mode request rejected by helper: %@": {
       "localizations": {
         "en": {
@@ -5789,22 +5773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Max"
-          }
-        }
-      }
-    },
-    "Max for 10 min": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Max for 10 min"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Max 10 min"
           }
         }
       }
@@ -8129,6 +8097,22 @@
         }
       }
     },
+    "Show every open port": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show every open port"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir tous les ports ouverts"
+          }
+        }
+      }
+    },
     "Show fan details": {
       "localizations": {
         "en": {
@@ -8369,38 +8353,6 @@
         }
       }
     },
-    "Smart Boost cooled down — armed in System": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smart Boost cooled down — armed in System"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smart Boost a refroidi — armé en Système"
-          }
-        }
-      }
-    },
-    "Smart Boost engaged Max": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smart Boost engaged Max"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smart Boost a engagé Max"
-          }
-        }
-      }
-    },
     "Smart Boost released — temperature telemetry was lost": {
       "localizations": {
         "en": {
@@ -8429,6 +8381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réglages Smart Boost"
+          }
+        }
+      }
+    },
+    "Smart asked for full speed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart asked for full speed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart a demandé la vitesse maximale"
           }
         }
       }
@@ -8481,22 +8449,6 @@
         }
       }
     },
-    "Start a 10-minute Cool Burst": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start a 10-minute Cool Burst"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Démarrer une rafale froide de 10 minutes"
-          }
-        }
-      }
-    },
     "Steady · %d min": {
       "localizations": {
         "en": {
@@ -8541,22 +8493,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arrêter %@ sur le port %@"
-          }
-        }
-      }
-    },
-    "Stop Cool Burst · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop Cool Burst · %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter Cool Burst · %@"
           }
         }
       }
@@ -10065,22 +10001,6 @@
         }
       }
     },
-    "Trend": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trend"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tendance"
-          }
-        }
-      }
-    },
     "Tune one fan": {
       "localizations": {
         "en": {
@@ -10141,22 +10061,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déverrouiller Manuel"
-          }
-        }
-      }
-    },
-    "Unlock Manual controls in the dashboard first": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unlock Manual controls in the dashboard first"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouillez d’abord les commandes manuelles dans le tableau de bord"
           }
         }
       }
@@ -10481,22 +10385,6 @@
         }
       }
     },
-    "Waiting for sensor": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for sensor"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En attente du capteur"
-          }
-        }
-      }
-    },
     "Waiting for temperature sensors": {
       "localizations": {
         "en": {
@@ -10541,6 +10429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiède"
+          }
+        }
+      }
+    },
+    "Warm.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il chauffe un peu."
           }
         }
       }
@@ -10625,18 +10529,34 @@
         }
       }
     },
-    "Your Mac is running normally": {
+    "Your curve": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your Mac is running normally"
+            "value": "Your curve"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Votre Mac fonctionne normalement"
+            "value": "Votre courbe"
+          }
+        }
+      }
+    },
+    "Your speed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your speed"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre vitesse"
           }
         }
       }
@@ -10941,6 +10861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS n’a pas d’estimation"
+          }
+        }
+      }
+    },
+    "macOS is not slowing this Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is not slowing this Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ne ralentit pas ce Mac"
           }
         }
       }
