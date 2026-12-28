@@ -14,6 +14,21 @@ final class PixelSceneTests: XCTestCase {
         return scene
     }
 
+    /// On a low picture the hottest sun would hide behind Search and Settings.
+    func testTheSunStaysUnderTheButtons() {
+        var scene = horizon(105)
+        var state = scene.state
+        state.ridge = []
+        state.topRows = 17
+        scene.show(state)
+        scene.settle()
+        for height in [60, 80, 150] {
+            let picture = scene.draw(width: 300, height: height), sun = PixelBitmap.word(HorizonPalette.of(state.mood).sun)
+            let first = (0..<height).first { picture[300 - HorizonScene.sunInset, $0] == sun }
+            XCTAssertGreaterThanOrEqual(first ?? 0, 17, "height \(height)")
+        }
+    }
+
     /// First row of the sun in the column of its centre.
     private func sunRow(_ scene: HorizonScene) -> Int? {
         var scene = scene
@@ -82,8 +97,6 @@ final class PixelSceneTests: XCTestCase {
         XCTAssertFalse(horizon(44).isMoving, "no wind, no work, nothing to redraw")
         XCTAssertTrue(horizon(44, wind: 0.4).isMoving)
         XCTAssertTrue(horizon(44, isBusy: true).isMoving)
-        XCTAssertFalse(FanScene(.init(speed: 0)).isMoving)
-        XCTAssertTrue(FanScene(.init(speed: 0.2)).isMoving)
     }
 
     func testKeptLandNeverChangesThePicture() {
@@ -143,19 +156,6 @@ final class PixelSceneTests: XCTestCase {
         XCTAssertNotEqual(scene.draw(width: width, height: height), before)
         for _ in 0..<10 { scene.advance() }
         XCTAssertFalse(scene.isMoving)
-    }
-
-    func testTheFanTurnsForwardAtEverySpeed() {
-        for speed in [0.05, 0.5, 1.0] {
-            var fan = FanScene(.init(speed: speed))
-            let before = fan.draw(width: FanScene.side, height: FanScene.side)
-            fan.advance()
-            XCTAssertNotEqual(fan.draw(width: FanScene.side, height: FanScene.side), before)
-        }
-        var stopped = FanScene(.init(speed: 0))
-        let before = stopped.draw(width: 36, height: 36)
-        stopped.advance()
-        XCTAssertEqual(stopped.draw(width: 36, height: 36), before)
     }
 
     func testSpritesAreRectangles() {

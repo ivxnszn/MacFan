@@ -40,6 +40,24 @@ final class MachineVerdictTests: XCTestCase {
         XCTAssertTrue(verdict(.hot, heating: project, watts: nil).reason.hasPrefix("mobile-app uses the most power."))
     }
 
+    /// The fans have their own line, so a temperature that moves takes their place.
+    func testAChangeReplacesTheSpeedOfTheFans() {
+        let moving = MachineVerdict(mood: .hot, thermalPressure: false, averageFanRPM: 5_200, hasFans: true, heating: nil, systemWatts: nil, change: "+4° in 10 min")
+        XCTAssertEqual(moving.reason, "+4°\u{00A0}in\u{00A0}10\u{00A0}min.")
+    }
+
+    func testAPastMomentSaysOnlyWhatWasWrittenDown() {
+        let at = Date(timeIntervalSince1970: 1_700_000_000)
+        let build = Moment(at: at, celsius: 88, watts: 40, projects: [.init(name: "mobile-app", process: "swift-frontend", watts: 20)])
+        let known = MachineVerdict(past: 88, moment: build, wasSlowed: false)
+        XCTAssertEqual(known.title, "It was running hot.")
+        XCTAssertTrue(known.reason.hasPrefix("mobile-app was using 20"), known.reason)
+        XCTAssertTrue(known.reason.contains(" of 40"), known.reason)
+        XCTAssertEqual(MachineVerdict(past: 88, moment: nil, wasSlowed: true).title, "macOS was slowing it.")
+        XCTAssertEqual(MachineVerdict(past: 88, moment: nil, wasSlowed: false).reason, "No project was recorded then.")
+        XCTAssertEqual(MachineVerdict(past: nil, moment: build, wasSlowed: false).title, "Nothing recorded.")
+    }
+
     func testDatabasesAreNotOpenedInABrowser() {
         func port(_ number: Int) -> ListeningPort { ListeningPort(port: number, pid: 1, processName: "node", project: nil, startTime: 1, ownerUID: 501) }
         XCTAssertTrue(port(3000).opensInBrowser)

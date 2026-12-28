@@ -49,26 +49,8 @@ struct SystemUsage: Sendable, Equatable {
     var networkReceivedKBps: Double?
     var networkSentKBps: Double?
 
-    var networkTotalKBps: Double? {
-        guard let networkReceivedKBps, let networkSentKBps else { return nil }
-        return networkReceivedKBps + networkSentKBps
-    }
-
     var memoryPercent: Double {
         memoryTotalBytes == 0 ? 0 : Double(memoryUsedBytes) / Double(memoryTotalBytes) * 100
-    }
-
-    var diskPercent: Double {
-        diskTotalBytes == 0 ? 0 : Double(diskUsedBytes) / Double(diskTotalBytes) * 100
-    }
-
-    var thermalStateTitle: String {
-        switch thermalStateRaw {
-        case 1: LocalizedCopy.text("Fair")
-        case 2: LocalizedCopy.text("Serious")
-        case 3: LocalizedCopy.text("Critical")
-        default: LocalizedCopy.text("Nominal")
-        }
     }
 }
 

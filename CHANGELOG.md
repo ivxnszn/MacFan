@@ -2,6 +2,56 @@
 
 All notable changes to MacFan are documented here.
 
+## [0.10.0] — 2026-12-28
+
+The whole app, drawn again from the pixels up. The window is now a picture, one page, and one row that changes the fans.
+
+This is also the first version whose fan control was tested on real fans: every mode, a normal quit and a forced quit at full speed, on a MacBook Pro with an M3 Pro. If you have another model, please [say how it went](https://github.com/ivxnszn/MacFan/issues).
+
+If you installed fan control with an earlier version, run the install line again. It updates the helper too, and asks for your password.
+
+### The window
+
+- The picture at the top is the reading: 90 minutes of temperature and fan speed, edge to edge, in the style you chose.
+- Point at the picture and every number on the page becomes the one of that moment: the temperature, the load, and which project was heating. Click to keep it, use the arrow keys to walk through it, press Escape to come back.
+- Two sentences say how the Mac is and why, in plain words.
+- Fan control never leaves the window. Point at a mode to read what it would do before you choose it; Smart and Manual open their settings above the row.
+- Four pages: Now, History, Projects and Mac, on ⌘1 to ⌘4.
+- ⌘K finds a page, a mode, a sensor, a port, a range or a setting.
+
+### History
+
+- A month on one sheet: one line for each day, one square for each five minutes. Click a day to open it.
+- What stood out: builds, hot spells and slowdowns, newest first. Point at one to see it on the picture.
+- Who was heating is written down every minute and kept for 30 days, on this Mac only. Builds are kept too.
+
+### Projects and Mac
+
+- What heats, what listens and what was built share one page.
+- Each fan shows its speed, its limits, and what macOS or MacFan asked of it.
+- Every sensor sits on one scale, with its lowest and highest reading since MacFan started. Open one to see its curve, or pin it to compare.
+
+### Popover
+
+- The same picture as the window, with the same pointer, then the answer, the button and the four modes.
+
+### Fixed
+
+- Fan control reaches the fans. The helper was signed under a made-up name, so the app refused its answers and stayed on “Reading only” even after the installer had said that everything was fine. The installer now checks the name first.
+- Leaving a Manual curve for Smart or Max could let one last order of the curve through after the change. The fans then held a speed that the screen did not show. The mode that is leaving no longer sends anything.
+- The first Manual curve no longer copies the speed the fans have at that moment. Opened while they were at full speed, it asked for the maximum from 60 °C on.
+- Manual keeps the fans when the Mac gets very hot. Above 92 °C the helper used to give them back to macOS, which stopped them first: on a busy Mac the temperature went on to 100 °C. Manual now runs them at full speed from 90 °C, says so, and returns to your speed once the Mac has cooled.
+- A Manual curve no longer answers every jump of one core. It follows a smoothed temperature below 82 °C, so the fans stop hunting, and the reading itself from there on.
+- A speed set for one fan while another was being applied is no longer lost. It goes out next.
+- Auto stays on screen while MacFan holds the fans, even if their readings disappear.
+- The first-use warning, that the fans run at full speed for a moment, now shows for every mode you point at.
+- Only the time that was really recorded counts in an average, and the page says how much that is.
+- The fans are no longer called slow when the samples are too far apart to tell.
+- A build and the heat it caused are told once, on both days if it crossed midnight.
+- A fan that is read for the first time after Manual was unlocked gets its own curve. It no longer keeps one speed while the other follows the temperature.
+- Points of a fan curve move with the arrow keys and with VoiceOver, in temperature too.
+- Clearing the history says everything it removes.
+
 ## [0.9.0] — 2026-12-25
 
 The first version anyone can download.

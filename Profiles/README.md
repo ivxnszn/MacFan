@@ -2,13 +2,13 @@
 
 Apple does not document the temperature sensors of a Mac. Each one has a four-character key, such as `Tp0P`, and each model has its own set. MacFan knows the most common keys. A profile adds the others for one model, and gives them names people understand.
 
-MacFan ships every profile in this folder. On a Mac that has one, the Machine page and the CSV export use its names, and show the extra sensors it lists. Those extra sensors never drive an alert or a fan.
+MacFan ships every profile in this folder. On a Mac that has one, the Mac page and the CSV export use its names, and show the extra sensors it lists. Those extra sensors never drive an alert or a fan.
 
 ## Add a Mac
 
 You do not need Xcode, or Git.
 
-1. In MacFan, open **Machine** and choose **Name this Mac's sensors**. MacFan copies the list of sensors and opens the right page on GitHub. In a terminal, `macfan --profile` prints the same list.
+1. In MacFan, open **Mac** and choose **Name this Mac's sensors**. MacFan copies the list of sensors and opens the right page on GitHub. In a terminal, `macfan --profile` prints the same list.
 2. Paste the list on that page.
 3. A sensor that nobody has named yet carries its own key as a name. Name the ones you can identify, and delete the other lines.
 4. Choose **Commit changes**. GitHub creates the pull request for you.

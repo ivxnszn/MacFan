@@ -13,6 +13,14 @@ struct BuildReplayRules: Sendable {
     private var lastActivity = Date.distantPast
     private var slowedAtStart: TimeInterval = 0
 
+    /// Builds kept from an earlier session, oldest first.
+    mutating func restore(_ kept: [BuildReplay]) {
+        let known = Set(builds.map(\.startedAt))
+        builds = Array((kept.filter { !known.contains($0.startedAt) } + builds).sorted { $0.startedAt < $1.startedAt }.suffix(Self.limit))
+    }
+
+    mutating func clear() { builds = [] }
+
     var visibleBuilds: [BuildReplay] {
         guard let open, lastActivity.timeIntervalSince(open.startedAt) >= Self.shortestBuild else { return builds }
         return builds + [open]
@@ -33,6 +41,9 @@ struct BuildReplayRules: Sendable {
         if let cpuCelsius { build.peakCelsius = max(build.peakCelsius ?? cpuCelsius, cpuCelsius) }
         build.energyNanojoules = (build.energyNanojoules ?? 0) + builders.compactMap(\.energyNanojoules).reduce(0, +)
         build.slowedSeconds = max(0, slowedSeconds - slowedAtStart)
+        // A compiler that belongs to nothing says no more than its own name.
+        let owned = builders.filter { $0.projectRoot != nil || $0.appName != nil }
+        if let main = owned.max(by: { ($0.energyNanojoules ?? 0) < ($1.energyNanojoules ?? 0) }) { build.project = main.owner }
         open = build
         lastActivity = date
     }

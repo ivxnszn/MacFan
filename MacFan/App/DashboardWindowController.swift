@@ -11,7 +11,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     private var isContentAttached = false
     private let router = DashboardRouter()
     private var styleLoop: ObservationLoop?
-    /// Below this the sidebar and the page no longer stand side by side.
+    /// Below this the two columns of a page no longer stand side by side.
     private static let smallestSize = NSSize(width: 900, height: 560)
     nonisolated static let windowIdentifier = NSUserInterfaceItemIdentifier("macfan.dashboard")
 
@@ -20,7 +20,7 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
         self.settings = settings
         window = NSWindow(
             contentRect: NSRect(origin: .zero, size: Self.initialSize),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
@@ -28,11 +28,13 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
         window.title = "MacFan"
         window.minSize = Self.smallestSize
         window.titlebarAppearsTransparent = true
+        // The picture runs to the top edge, with the tabs on it.
+        window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
         window.center()
         super.init()
         window.delegate = self
-        styleLoop = ObservationLoop { [weak self] in self?.window.wear(settings.style) }
+        styleLoop = ObservationLoop { [weak self] in self?.window.wear(settings.style, model.thermal.mood) }
     }
 
     /// As large as is useful, and never wider or taller than the screen.
@@ -74,6 +76,8 @@ final class DashboardWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         window.contentView = nil
         isContentAttached = false
+        // The window opens again on now, never on a moment kept last week.
+        router.panorama.closeDay()
         model.surfaceDidHide(.dashboard)
     }
 }

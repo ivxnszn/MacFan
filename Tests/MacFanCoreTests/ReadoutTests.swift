@@ -58,17 +58,4 @@ final class ReadoutTests: XCTestCase {
         XCTAssertTrue(Readout.time(date, showsDay: true, locale: french).hasSuffix("04:30"))
         XCTAssertTrue(Readout.time(date, showsDay: true, locale: french).contains("9"))
     }
-
-    func testRateAxisEndsOnARoundNumberAboveThePeak() {
-        XCTAssertEqual(ChartScale.rateCeiling(peakKilobytesPerSecond: 0), 10)
-        XCTAssertEqual(ChartScale.rateCeiling(peakKilobytesPerSecond: 278), 500)
-        XCTAssertEqual(ChartScale.rateCeiling(peakKilobytesPerSecond: 900), 1_024)
-        XCTAssertEqual(ChartScale.rateCeiling(peakKilobytesPerSecond: 1_300), 2 * 1_024)
-        XCTAssertEqual(ChartScale.rateCeiling(peakKilobytesPerSecond: .nan), 10)
-        for peak in stride(from: 11.0, through: 90_000, by: 37) {
-            let ceiling = ChartScale.rateCeiling(peakKilobytesPerSecond: peak)
-            XCTAssertGreaterThanOrEqual(ceiling, peak)
-            XCTAssertLessThanOrEqual(ceiling, peak * 2.6)
-        }
-    }
 }

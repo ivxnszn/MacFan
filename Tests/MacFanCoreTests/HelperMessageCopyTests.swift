@@ -41,10 +41,6 @@ final class HelperMessageCopyTests: XCTestCase {
     func testHotMacReplyUsesTheSelectedUnit() {
         UserDefaults.standard.set("fahrenheit", forKey: "macfan.temperatureUnit")
         XCTAssertEqual(
-            HelperMessageCopy.localized("The Mac is 93°C. Use Max until it cools below 92°C."),
-            "The Mac is 199°F. Use Max until it cools below 198°F."
-        )
-        XCTAssertEqual(
             HelperMessageCopy.localized("Preflight is disabled while the Mac is hot (85°C)."),
             "The hardware check stays off while the Mac is hot (185°F)."
         )

@@ -111,12 +111,6 @@ final class ReliabilityRulesTests: XCTestCase {
         XCTAssertFalse(ThermalStatusCopy.reportsPressure(thermalStateRaw: nil))
         XCTAssertFalse(ThermalStatusCopy.reportsPressure(thermalStateRaw: 1))
         XCTAssertTrue(ThermalStatusCopy.reportsPressure(thermalStateRaw: 2))
-        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: nil), "Waiting for thermal state")
-        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 0), "macOS is not slowing this Mac")
-        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 1), "macOS reports a fair thermal state")
-        XCTAssertEqual(ThermalStatusCopy.systemHeaderTitle(thermalStateRaw: 2), "macOS reports thermal pressure")
-        XCTAssertEqual(ThermalStatusCopy.healthDot(thermalStateRaw: nil), .unknown)
-        XCTAssertEqual(ThermalStatusCopy.healthDot(thermalStateRaw: 0), .nominal)
     }
 
     func testDynamicSensorsFilterTypeBeforeCap() {
@@ -164,18 +158,6 @@ final class ReliabilityRulesTests: XCTestCase {
         XCTAssertFalse(NetworkInterfaceFilter.isPhysical("utun0"))
         XCTAssertFalse(NetworkInterfaceFilter.isPhysical("awdl0"))
         XCTAssertFalse(NetworkInterfaceFilter.isPhysical("bridge0"))
-    }
-
-    func testChartPositionsFollowTimeNotIndex() {
-        let start = Date(timeIntervalSince1970: 0)
-        let positions = ChartTimebase.xPositions(
-            timestamps: [start, start.addingTimeInterval(10), start.addingTimeInterval(40)],
-            plotMinX: 0,
-            plotWidth: 100
-        )
-        XCTAssertEqual(positions[0], 0, accuracy: 0.001)
-        XCTAssertEqual(positions[1], 25, accuracy: 0.001)
-        XCTAssertEqual(positions[2], 100, accuracy: 0.001)
     }
 
     func testInstallerPassesReplaceFlagWhenAsked() {

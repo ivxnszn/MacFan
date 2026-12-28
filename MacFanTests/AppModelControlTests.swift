@@ -40,7 +40,7 @@ final class AppModelControlTests: XCTestCase {
 
         await backend.releaseCapability()
         await waitForReady(model)
-        _ = await model.dailyHistory()
+        _ = await model.samples(from: .distantPast, to: .distantFuture, bucket: 1)
         await store.close()
     }
 
@@ -80,7 +80,7 @@ final class AppModelControlTests: XCTestCase {
         let nextTime = fixture.timestamp.addingTimeInterval(10)
         await fixture.telemetry.update(temperature: 62, timestamp: nextTime)
         await model.refresh()
-        let history = await model.dailyHistory()
+        let history = await model.samples(from: .distantPast, to: .distantFuture, bucket: 1)
         let controlled = history.last { $0.mode == .max }
 
         XCTAssertEqual(controlled?.averageMacFanTargetRPM ?? .nan, 6_900, accuracy: 0.001)
@@ -120,6 +120,156 @@ final class AppModelControlTests: XCTestCase {
         await store.close()
     }
 
+    /// Without a curve the late fan would keep one speed however hot it gets.
+    func testAFanReadAfterUnlockingFollowsTheTemperatureToo() async {
+        let fixture = makeFixture(temperature: 50)
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: RecordingControlBackend())
+        let both = await fixture.telemetry.snapshot().fans
+        await fixture.telemetry.update(fans: [both[0]], timestamp: fixture.timestamp.addingTimeInterval(1))
+        await model.refresh()
+        await waitForReady(model)
+        model.unlockExpert()
+        XCTAssertEqual(Set(model.expertCurves.keys), [0])
+        let chosen = FanCurve(points: [FanCurvePoint(temperature: 40, rpm: 2_500), FanCurvePoint(temperature: 95, rpm: 6_800)])
+        model.expertCurves[0] = chosen
+
+        await fixture.telemetry.update(fans: both, timestamp: fixture.timestamp.addingTimeInterval(2))
+        await model.refresh()
+        XCTAssertEqual(model.expertCurves[1]?.points.count, 4)
+        XCTAssertEqual(model.expertCurves[1]?.points.last?.rpm, 7_000)
+        XCTAssertEqual(model.expertCurves[0], chosen, "What the owner drew must not be replaced")
+        await store.close()
+    }
+
+    /// The mode that is leaving stays on screen until the helper confirms the
+    /// next one. A reading that lands in between must not let its rule speak:
+    /// that order would reach the fans last, and nobody would know of it.
+    func testTheModeThatIsLeavingSendsNothingAfterTheNewOne() async {
+        for next in [FanMode.smartBoost, .max] {
+            let fixture = makeFixture(temperature: 50)
+            let backend = SlowModeBackend()
+            let store = HistoryStore(inMemory: true)
+            let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+            await model.refresh()
+            await waitForReady(model)
+            model.unlockExpert()
+            model.expertUsesCurve = true
+            model.activate(.expert)
+            await waitForPendingModeToClear(model)
+            XCTAssertEqual(model.activeMode, .expert)
+
+            await backend.hold(next)
+            model.activate(next)
+            await backend.waitUntilHeld()
+            await fixture.telemetry.update(temperature: 75, timestamp: fixture.timestamp.addingTimeInterval(4))
+            await model.refresh()
+            try? await Task.sleep(for: .milliseconds(60))
+            await backend.release()
+            await waitForPendingModeToClear(model)
+            try? await Task.sleep(for: .milliseconds(60))
+
+            XCTAssertEqual(model.activeMode, next)
+            let last = await backend.modes().last
+            XCTAssertEqual(last, next, "the old curve spoke after \(next)")
+            await store.close()
+        }
+    }
+
+    /// Fans that are given back to macOS stop first. At 94 degrees that is the
+    /// worst moment, so Manual goes to full speed and keeps them.
+    func testManualGoesToFullSpeedWhenTooHotAndComesBack() async {
+        for usesCurve in [false, true] {
+            let fixture = makeFixture(temperature: 50)
+            let backend = RecordingControlBackend()
+            let store = HistoryStore(inMemory: true)
+            let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+            await model.refresh()
+            await waitForReady(model)
+            model.unlockExpert()
+            model.expertUsesCurve = usesCurve
+            model.expertRPM = [0: 3_000, 1: 3_100]
+            model.activate(.expert)
+            await waitForPendingModeToClear(model)
+            let chosen = await backend.applications().last?.targets
+
+            func read(_ celsius: Double, at seconds: Double) async {
+                await fixture.telemetry.update(temperature: celsius, timestamp: fixture.timestamp.addingTimeInterval(seconds))
+                await model.refresh()
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+            await read(91, at: 3)
+            var last = await backend.applications().last
+            XCTAssertEqual(last?.targets, [0: 6_800, 1: 7_000])
+            XCTAssertEqual(model.activeMode, .expert)
+            XCTAssertTrue(model.control.manualIsRaised)
+
+            // What the owner sends meanwhile waits for the Mac to cool.
+            model.expertRPM = [0: 2_600, 1: 2_600]
+            model.applyManual()
+            await waitForPendingModeToClear(model)
+            last = await backend.applications().last
+            XCTAssertEqual(last?.targets, [0: 6_800, 1: 7_000])
+
+            for seconds in stride(from: 6.0, through: 150, by: 6) { await read(50, at: seconds) }
+            last = await backend.applications().last
+            XCTAssertFalse(model.control.manualIsRaised)
+            if usesCurve {
+                XCTAssertEqual(last?.targets[0] ?? 0, chosen?[0] ?? -1, accuracy: 160)
+            } else {
+                XCTAssertEqual(last?.targets, [0: 2_600, 1: 2_600])
+            }
+            await store.close()
+        }
+    }
+
+    /// The helper has sensors of its own and may raise the fans first.
+    func testARaiseByTheHelperIsShownAndEndsWithTheHeat() async {
+        let fixture = makeFixture(temperature: 70)
+        let backend = RecordingControlBackend(applyResults: [.accepted([0: 6_800, 1: 7_000])])
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+        await model.refresh()
+        await waitForReady(model)
+        model.unlockExpert()
+        model.expertRPM = [0: 3_000, 1: 3_100]
+        model.activate(.expert)
+        await waitForPendingModeToClear(model)
+        XCTAssertTrue(model.control.manualIsRaised)
+        XCTAssertEqual(model.control.appliedTargets, [0: 6_800, 1: 7_000])
+        for seconds in stride(from: 3.0, through: 24, by: 3) {
+            await fixture.telemetry.update(temperature: 60, timestamp: fixture.timestamp.addingTimeInterval(seconds))
+            await model.refresh()
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertFalse(model.control.manualIsRaised)
+        let last = await backend.applications().last
+        XCTAssertEqual(last?.targets, [0: 3_000, 1: 3_100])
+        await store.close()
+    }
+
+    /// Manual is often opened because the fans are loud. What they do at that
+    /// moment says nothing about what the owner wants at 60 degrees.
+    func testTheFirstCurveDoesNotDependOnTheSpeedOfTheMoment() async {
+        var curves: [FanCurve] = []
+        for speed in [0.0, 6_800] {
+            let fixture = makeFixture(temperature: 50)
+            let store = HistoryStore(inMemory: true)
+            let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: RecordingControlBackend())
+            await fixture.telemetry.update(fans: [FanReading(
+                id: 0, name: "Left fan", actualRPM: speed, minimumRPM: 2_000, maximumRPM: 6_800, firmwareTargetRPM: nil
+            )], timestamp: fixture.timestamp.addingTimeInterval(1))
+            await model.refresh()
+            await waitForReady(model)
+            model.unlockExpert()
+            if let curve = model.expertCurves[0] { curves.append(curve) }
+            await store.close()
+        }
+        XCTAssertEqual(curves.count, 2)
+        XCTAssertEqual(curves.first, curves.last)
+        XCTAssertEqual(curves.first?.target(at: 60, minimumRPM: 2_000, maximumRPM: 6_800) ?? 0, 3_400, accuracy: 1)
+    }
+
     func testOneManualSpeedStaysInsideTheRangeOfEveryFan() async {
         let fixture = makeFixture(temperature: 50)
         let backend = RecordingControlBackend()
@@ -146,6 +296,31 @@ final class AppModelControlTests: XCTestCase {
         let fastest = await backend.applications().last
         XCTAssertEqual(fastest?.targets, [0: 6_800, 1: 7_000])
         XCTAssertEqual(fastest?.mode, .expert)
+        await store.close()
+    }
+
+    /// The panel of Manual sets one fan, then the other, faster than the helper answers.
+    func testTheSecondFanIsNotForgottenWhileTheFirstIsApplied() async {
+        let fixture = makeFixture(temperature: 50)
+        let backend = BlockingControlBackend()
+        let store = HistoryStore(inMemory: true)
+        let model = AppModel(telemetry: fixture.telemetry, historyStore: store, controls: backend)
+
+        await model.refresh()
+        await waitForReady(model)
+        model.unlockExpert()
+        model.control.expertRPM = [0: 3_000, 1: 3_000]
+        model.applyManual()
+        await backend.waitUntilApplyStarts()
+        model.control.expertRPM[1] = 5_000
+        model.applyManual()
+        var requests = await backend.requestedTargets()
+        for _ in 0..<200 where requests.count < 2 || model.pendingMode != nil {
+            await backend.releaseApply()
+            try? await Task.sleep(nanoseconds: 5_000_000)
+            requests = await backend.requestedTargets()
+        }
+        XCTAssertEqual(requests, [[0: 3_000, 1: 3_000], [0: 3_000, 1: 5_000]])
         await store.close()
     }
 
@@ -346,7 +521,7 @@ final class AppModelControlTests: XCTestCase {
         try? await Task.sleep(nanoseconds: 20_000_000)
         XCTAssertEqual(model.activeMode, .system, "A late curve confirmation must never reactivate Manual")
         XCTAssertNil(model.pendingMode)
-        _ = await model.dailyHistory()
+        _ = await model.samples(from: .distantPast, to: .distantFuture, bucket: 1)
         await store.close()
     }
 
@@ -382,7 +557,7 @@ final class AppModelControlTests: XCTestCase {
         XCTAssertEqual(finalApplicationCount, 3, "Intermediate temperatures should collapse into one latest-target write")
 
         await model.restoreSystem(silent: true)
-        _ = await model.dailyHistory()
+        _ = await model.samples(from: .distantPast, to: .distantFuture, bucket: 1)
         await store.close()
     }
 
@@ -602,7 +777,7 @@ private actor BlockingControlBackend: FanControlBackend {
         startWaiters.forEach { $0.resume() }
         startWaiters.removeAll()
         await withCheckedContinuation { releaseContinuation = $0 }
-        return .accepted(Dictionary(uniqueKeysWithValues: fans.map { ($0.id, $0.maximumRPM) }))
+        return .accepted(mode == .expert ? targets : Dictionary(uniqueKeysWithValues: fans.map { ($0.id, $0.maximumRPM) }))
     }
 
     func restoreSystem() async -> ControlResult {
@@ -622,6 +797,40 @@ private actor BlockingControlBackend: FanControlBackend {
 
     func restoreCallCount() -> Int { restores }
     func requestedTargets() -> [[Int: Double]] { requests }
+}
+
+/// Confirms the held mode only when told to, and lets everything else through.
+private actor SlowModeBackend: FanControlBackend {
+    private var held: FanMode?
+    private var isHolding = false
+    private var continuation: CheckedContinuation<Void, Never>?
+    private var finished: [FanMode] = []
+
+    func capability() async -> ControlCapability { .ready }
+
+    func apply(mode: FanMode, fans: [FanReading], targets: [Int: Double]) async -> ControlResult {
+        if mode == held {
+            held = nil
+            isHolding = true
+            finished.append(mode)
+            await withCheckedContinuation { continuation = $0 }
+        } else {
+            finished.append(mode)
+        }
+        return .accepted(targets)
+    }
+
+    func restoreSystem() async -> ControlResult { .accepted([:]) }
+
+    func hold(_ mode: FanMode) { held = mode }
+    func waitUntilHeld() async {
+        for _ in 0..<200 where !isHolding { try? await Task.sleep(for: .milliseconds(5)) }
+    }
+    func release() {
+        continuation?.resume()
+        continuation = nil
+    }
+    func modes() -> [FanMode] { finished }
 }
 
 private actor BlockingCapabilityBackend: FanControlBackend {
@@ -717,6 +926,11 @@ private actor MutableTestTelemetry: ThermalTelemetryProviding {
 
     func snapshot() async -> ThermalSnapshot { current }
     func resetAfterWake() async {}
+
+    func update(fans: [FanReading], timestamp: Date) {
+        current.fans = fans
+        current.timestamp = timestamp
+    }
 
     func update(temperature: Double?, timestamp: Date) {
         current.timestamp = timestamp

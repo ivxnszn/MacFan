@@ -21,24 +21,28 @@ extension ThermalLiveState {
         }
     }
 
-    func temperatureColumns(_ count: Int) -> [Double?] {
-        var columns = TrailColumns.make(temperaturePoints, count: count, from: trailStart, to: trailEnd)
-        if let measuredCPUCelsius, !columns.isEmpty { columns[columns.count - 1] = measuredCPUCelsius }
-        return columns
+    /// The last ninety minutes, for the large picture. The end is the live reading.
+    var trail: PanoramaTrail {
+        PanoramaTrail(
+            samples: thermalTrail, from: trailStart, to: trailEnd, count: 270,
+            maximumRPM: snapshot.fans.map(\.maximumRPM).max(), longestGap: 5 * 60, bucket: 90, live: measuredCPUCelsius
+        )
     }
 
-    /// Fan speed over the same time, as a share of the maximum.
-    func fanColumns(_ count: Int) -> [Double?] {
-        guard let maximum = snapshot.fans.map(\.maximumRPM).max(), maximum > 0 else { return [] }
-        let points = thermalTrail.compactMap { sample in
-            sample.averageActualRPM.map { TrailColumns.Point(at: sample.timestamp, value: $0 / maximum) }
-        }
-        return TrailColumns.make(points, count: count, from: trailStart, to: trailEnd)
+    /// The range chosen in History, up to now.
+    var rangeTrail: PanoramaTrail {
+        let end = max(history.last?.timestamp ?? snapshot.timestamp, snapshot.timestamp)
+        return PanoramaTrail(
+            samples: history, from: end.addingTimeInterval(-selectedRange.interval), to: end,
+            count: Int(selectedRange.interval) / selectedRange.displayBucketSeconds,
+            maximumRPM: snapshot.fans.map(\.maximumRPM).max(), longestGap: selectedRange.gapThreshold, bucket: TimeInterval(selectedRange.displayBucketSeconds), live: measuredCPUCelsius
+        )
     }
 
-    func date(ofColumn column: Int, in count: Int) -> Date {
-        let end = trailEnd
-        return end.addingTimeInterval((Double(column + 1) / Double(max(1, count)) - 1) * end.timeIntervalSince(trailStart))
+    /// The most digits the figure of this trail can need. It leaves a margin,
+    /// so nothing moves while the temperature crosses a hundred.
+    func digits(in trail: PanoramaTrail, _ unit: TemperatureUnit) -> Int {
+        unit.convert(max(trail.peak?.celsius ?? 0, measuredCPUCelsius ?? 0)) >= 97 ? 3 : 2
     }
 
     /// How fast the fans turn, from 0 when they stand still to 1.
@@ -76,51 +80,4 @@ struct TrendCopy: Equatable {
     }
 
     var text: String { [change, remark].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " ") }
-}
-
-/// The time and the value under the pointer, on any chart of the trail.
-private struct TrailInspector: ViewModifier {
-    let columns: [Double?]
-    let date: (Int) -> Date
-    let unit: TemperatureUnit
-    @Environment(\.pixelTheme) private var theme
-    @State private var width: CGFloat = 0
-    @State private var column: Int?
-
-    func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .onContinuousHover { phase in
-                switch phase {
-                case .active(let point):
-                    let next = width > 0 ? Int(point.x / width * CGFloat(columns.count)) : nil
-                    column = next.flatMap { columns.indices.contains($0) && columns[$0] != nil ? $0 : nil }
-                case .ended:
-                    column = nil
-                }
-            }
-            .overlay(alignment: .bottomLeading) {
-                if let column, columns.indices.contains(column), let value = columns[column] {
-                    let x = (CGFloat(column) + 0.5) / CGFloat(columns.count) * width
-                    theme.ink.frame(width: 2).frame(maxHeight: .infinity).offset(x: x - 1).opacity(0.5).allowsHitTesting(false)
-                    Text(verbatim: "\(Readout.time(date(column))) · \(unit.degreesWithUnit(value))")
-                        .font(.system(size: 12, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(theme.ground)
-                        .fixedSize()
-                        .padding(.horizontal, 7)
-                        .frame(width: 104, height: 22)
-                        .background(theme.ink, in: PixelRect(4))
-                        .offset(x: min(max(4, x - 52), max(4, width - 108)), y: -6)
-                        .allowsHitTesting(false)
-                }
-            }
-    }
-}
-
-extension View {
-    /// Reads the trail under the pointer: when it was, and how hot.
-    func inspectsTrail(_ columns: [Double?], date: @escaping (Int) -> Date, unit: TemperatureUnit) -> some View {
-        modifier(TrailInspector(columns: columns, date: date, unit: unit))
-    }
 }

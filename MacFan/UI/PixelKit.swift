@@ -39,32 +39,6 @@ extension CGContext {
     }
 }
 
-/// Keep the chart's layout and interaction area in the scroll view, but
-/// only mount its drawing surface while it intersects the viewport.
-struct VisibleCanvas: View {
-    var rendersAsynchronously = false
-    let renderer: (inout GraphicsContext, CGSize) -> Void
-    @State private var visible = false
-
-    var body: some View {
-        Color.clear
-            .overlay {
-                if visible {
-                    Canvas(rendersAsynchronously: rendersAsynchronously, renderer: renderer)
-                }
-            }
-            .onGeometryChange(for: Bool.self) { proxy in
-                Self.intersectsViewport(size: proxy.size, viewport: proxy.bounds(of: .scrollView))
-            } action: { visible = $0 }
-    }
-
-    nonisolated static func intersectsViewport(size: CGSize, viewport: CGRect?) -> Bool {
-        guard size.width > 0, size.height > 0 else { return false }
-        guard let viewport else { return true }
-        return !viewport.intersection(CGRect(origin: .zero, size: size)).isEmpty
-    }
-}
-
 /// The colours a surface paints with, and the style they belong to.
 struct PixelTheme: Equatable {
     let style: AppStyle
@@ -75,15 +49,14 @@ struct PixelTheme: Equatable {
         self.palette = palette
     }
 
-    /// The popover, whose colours follow the temperature.
+    /// The popover and the main window, whose colours follow the temperature.
     init(style: AppStyle = .current, mood: PixelMood) {
         self.init(style: style, palette: style.palette(mood))
     }
 
-    /// The dashboard and the settings, whose colours do not.
-    static var window: PixelTheme {
-        let style = AppStyle.current
-        return PixelTheme(style: style, palette: WindowTones.of(style).palette)
+    /// The settings, whose colours do not: nobody reads a temperature there.
+    static func window(_ style: AppStyle) -> PixelTheme {
+        PixelTheme(style: style, palette: style == .pocket ? .pocketCase : style.palette(.cool))
     }
 
     var ground: Color { Color(hex: palette.ground) }
@@ -104,7 +77,7 @@ extension Color {
 }
 
 private struct PixelThemeKey: EnvironmentKey {
-    static var defaultValue: PixelTheme { .window }
+    static var defaultValue: PixelTheme { .window(.current) }
 }
 
 extension EnvironmentValues {
@@ -166,10 +139,6 @@ extension Path {
     static func pixelArea(_ points: [CGPoint], to baseline: CGFloat) -> Path {
         Path { $0.addRects(PixelTrace.area(points, to: baseline)) }
     }
-
-    static func pixelDot(at center: CGPoint, size: CGFloat = 6) -> Path {
-        Path(PixelTrace.dot(at: center, size: size))
-    }
 }
 
 /// One sprite, one colour. Fills with the current foreground style.
@@ -213,67 +182,6 @@ struct PixelGlyph: View {
             }
             return path
         }
-    }
-}
-
-/// A level drawn in two-point pixels. The leading edge dissolves through the
-/// same dither matrix as the sky, so the end of the bar is the reading.
-struct PixelBar: View {
-    let fraction: Double
-    var tint: Color
-    var track: Color = .macFanTint(0.08)
-    var height: CGFloat = 6
-
-    var body: some View {
-        PixelDrawing { context, size in
-            let pixel: CGFloat = 2
-            context.fill(Path(CGRect(origin: .zero, size: size)), color: track)
-            let value = fraction.isFinite ? min(1, max(0, fraction)) : 0
-            let columns = Int(size.width / pixel), rows = Int((size.height / pixel).rounded(.up))
-            let filled = Int((Double(columns) * value).rounded())
-            guard filled > 0 else { return }
-            let edge = min(4, filled / 2)
-            var path = Path()
-            path.addRect(CGRect(x: 0, y: 0, width: CGFloat(filled - edge) * pixel, height: size.height))
-            for step in 0..<edge {
-                let density = Float(edge - step) / Float(edge + 1)
-                for row in 0..<rows where density > PixelDither.thresholds[(row & 7) * 8 + (step & 7)] {
-                    path.addRect(CGRect(x: CGFloat(filled - edge + step) * pixel, y: CGFloat(row) * pixel, width: pixel, height: pixel))
-                }
-            }
-            context.fill(path, color: tint)
-        }
-        .frame(height: height)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The small text button of the dashboard and the settings.
-struct MacFanSmallButton: View {
-    let title: String
-    var isSelected = false
-    var isWide = false
-    let action: () -> Void
-
-    init(_ title: String, isSelected: Bool = false, isWide: Bool = false, action: @escaping () -> Void) {
-        self.title = title
-        self.isSelected = isSelected
-        self.isWide = isWide
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .macFanSubhead()
-                .monospacedDigit()
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 10)
-                .frame(maxWidth: isWide ? .infinity : nil)
-                .frame(height: isWide ? 30 : 26)
-        }
-        .buttonStyle(PixelButtonStyle(isSelected: isSelected))
     }
 }
 

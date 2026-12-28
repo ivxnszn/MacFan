@@ -82,6 +82,16 @@ enum FanTargetValidator {
     }
 }
 
+/// Above this no fan is held below its maximum. The helper raises the speed and
+/// keeps the fans: giving them back to macOS would stop them first.
+enum CriticalHeat {
+    static let celsius = 92.0
+
+    static func targets(_ requested: [Int: Double], maximums: [Int: Double], at celsius: Double) -> [Int: Double] {
+        celsius >= Self.celsius ? maximums : requested
+    }
+}
+
 /// Pure lease state used by the daemon watchdog. Only the connection that
 /// owns an override can renew or disconnect it.
 struct ControlLease: Equatable, Sendable {

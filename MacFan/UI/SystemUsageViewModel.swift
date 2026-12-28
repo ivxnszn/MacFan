@@ -1,53 +1,12 @@
 import Foundation
 import Observation
 
-struct SystemUsagePoint: Identifiable, Equatable {
-    let timestamp: Date
-    let cpu: Double
-    let memory: Double
-    let gpu: Double?
-    let networkDown: Double?
-    let networkUp: Double?
-    /// Download and upload together, in KB/s.
-    var network: Double? {
-        guard let networkDown, let networkUp else { return nil }
-        return networkDown + networkUp
-    }
-    var id: Date { timestamp }
-}
-
-struct BatterySessionPoint: Identifiable, Equatable {
-    let timestamp: Date
-    let percent: Double
-    let signedWatts: Double?
-    let flowState: BatteryFlowState
-    let temperatureCelsius: Double?
-    var id: Date { timestamp }
-}
-
-enum BatterySessionRules {
-    /// A visible-session trend must never draw across a hidden-window gap or
-    /// across a change in energy direction. Both would create a convincing but
-    /// false slope/rate in the chart.
-    static func shouldStartNewSegment(
-        previous: BatterySessionPoint?,
-        next: BatterySessionPoint,
-        maximumGap: TimeInterval = 15
-    ) -> Bool {
-        guard let previous else { return false }
-        let gap = next.timestamp.timeIntervalSince(previous.timestamp)
-        return gap <= 0 || gap > maximumGap || previous.flowState != next.flowState
-    }
-}
-
 /// The live host counters of the dashboard. The dashboard runs the only loop;
 /// every card and page reads this one session.
 @MainActor
 @Observable
 final class SystemUsageViewModel {
     private(set) var usage: SystemUsage?
-    private(set) var history: [SystemUsagePoint] = []
-    private(set) var batteryHistory: [BatterySessionPoint] = []
     @ObservationIgnored private let sampler: any SystemUsageSampling
     @ObservationIgnored private var runGeneration: UInt = 0
 
@@ -76,35 +35,8 @@ final class SystemUsageViewModel {
     }
 
     private func publish(_ next: SystemUsage) {
-        history.append(SystemUsagePoint(
-            timestamp: .now,
-            cpu: next.cpuTotalPercent,
-            memory: next.memoryPercent,
-            gpu: next.gpuPercent,
-            networkDown: next.networkReceivedKBps,
-            networkUp: next.networkSentKBps
-        ))
-        if history.count > 90 { history.removeFirst(history.count - 90) }
-        if let percent = next.batteryPercent, let sampledAt = next.batterySampledAt, batteryHistory.last?.timestamp != sampledAt {
-            appendBattery(BatterySessionPoint(
-                timestamp: sampledAt,
-                percent: percent,
-                signedWatts: next.batterySignedWatts,
-                flowState: next.batteryFlowState,
-                temperatureCelsius: next.batteryTempC
-            ))
-        }
         // The cards redraw only for a difference someone could see.
         if usage.map({ !looksEqual($0, next) }) ?? true { usage = next }
-    }
-
-    private func appendBattery(_ point: BatterySessionPoint) {
-        if BatterySessionRules.shouldStartNewSegment(previous: batteryHistory.last, next: point) {
-            batteryHistory = [point]
-        } else {
-            batteryHistory.append(point)
-            if batteryHistory.count > 360 { batteryHistory.removeFirst(batteryHistory.count - 360) }
-        }
     }
 
     private func looksEqual(_ lhs: SystemUsage, _ rhs: SystemUsage) -> Bool {

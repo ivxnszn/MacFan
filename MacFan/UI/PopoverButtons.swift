@@ -78,7 +78,7 @@ struct PopoverButtonStyle: ButtonStyle {
                 PocketKey(
                     label: configuration.label.foregroundStyle(isSelected ? theme.raised : theme.ink),
                     face: isSelected ? theme.label : Color(hex: 0xf4f2ff),
-                    light: isSelected ? 0x2b2749 : 0xffffff, shade: isSelected ? 0x4b4578 : 0xbdb8e0, edge: 0x6f689f,
+                    light: isSelected ? 0x2b2749 : 0xffffff, shade: isSelected ? 0x4b4578 : 0x938cc4, edge: 0x6f689f,
                     isDown: isPressed || isSelected
                 )
             case .lines:
@@ -135,6 +135,7 @@ struct FanGauge: View {
     @Environment(\.pixelTheme) private var theme
     @State private var width: CGFloat = 1
     @GestureState private var dragged: Double?
+    @State private var isPointed = false
 
     static let height: CGFloat = 22
     private static let handle: CGFloat = 10
@@ -166,7 +167,8 @@ struct FanGauge: View {
             theme.ink.frame(width: max(0, share * width), height: 5)
             // Where the maximum is.
             theme.ink.frame(width: 2, height: 9).offset(x: width - 2)
-            if isInteractive {
+            // While macOS decides, the handle waits for the pointer.
+            if isInteractive, control.activeMode == .expert || control.pendingMode == .expert || isPointed || dragged != nil {
                 theme.ink.frame(width: Self.handle, height: Self.height).offset(x: handleX)
             }
         }
@@ -174,6 +176,7 @@ struct FanGauge: View {
         .frame(height: isInteractive ? Self.height : 9)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max(1, $0) }
         .contentShape(Rectangle())
+        .onHover { isPointed = $0 }
         .gesture(
             DragGesture(minimumDistance: 0)
                 .updating($dragged) { value, dragged, _ in dragged = Self.share(at: value.location.x, width: width) }

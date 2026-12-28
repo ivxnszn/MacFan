@@ -11,6 +11,7 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var settings = settings
+        let theme = PixelTheme.window(settings.style)
         Form {
             section("Style") { StylePicker() }
             section("General") {
@@ -31,19 +32,18 @@ struct SettingsView: View {
             }
             section("Fan control") {
                 HStack(alignment: .top, spacing: 12) {
-                    let tint: Color = control.capability.canControl ? .macFanMint : .macFanAmberLight
                     PixelGlyph(control.capability.pixelIcon, pixel: 1.5)
-                        .foregroundStyle(tint)
+                        .foregroundStyle(theme.ink)
                         .frame(width: 28, height: 28)
-                        .background(tint.opacity(0.12), in: PixelRect(6))
+                        .background(theme.raised, in: PixelRect(6))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(control.capability.title)
-                            .macFanHeadline()
-                            .foregroundStyle(Color.macFanPrimary)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(theme.ink)
                         ForEach([control.capability.detail, control.capability.howToFix].filter { !$0.isEmpty }, id: \.self) { sentence in
                             Text(sentence)
-                                .macFanCallout()
-                                .foregroundStyle(Color.macFanSecondary)
+                                .font(.system(size: 13))
+                                .foregroundStyle(theme.label)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -58,23 +58,23 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 2)
             }
+            if control.capability.canAttemptControl {
+                section("Smart") {
+                    LabeledContent(LocalizedCopy.text("Smart steps in at")) {
+                        Text(settings.temperatureUnit.degreesWithUnit(control.smartBoostPolicy.triggerCelsius)).monospacedDigit()
+                    }
+                    Slider(value: Binding(get: { control.smartBoostPolicy.triggerCelsius }, set: { control.smartBoostPolicy = .nearest(to: $0) }), in: 60...95, step: 1)
+                        .accessibilityLabel(LocalizedCopy.text("Temperature where Smart steps in"))
+                        .accessibilityValue(settings.temperatureUnit.degreesWithUnit(control.smartBoostPolicy.triggerCelsius))
+                        .accessibilityIdentifier("settings-smart-threshold")
+                }
+            }
             section("Menu bar") {
                 Picker(LocalizedCopy.text("Menu bar shows"), selection: $settings.menuBarFormat) {
                     ForEach(MenuBarFormat.allCases) { format in
                         Text(format.title).tag(format)
                     }
                 }
-            }
-            section("Popover") {
-                Toggle(LocalizedCopy.text("Show live fan speeds"), isOn: $settings.showPopoverFanBank)
-            }
-            section("Dashboard") {
-                Toggle(LocalizedCopy.text("Show fan response chart"), isOn: $settings.showDashboardRPMChart)
-                Toggle(LocalizedCopy.text("Show inline insights"), isOn: $settings.showDashboardInlineInsights)
-                Toggle(LocalizedCopy.text("Show supporting analytics"), isOn: $settings.showDashboardSupportingAnalytics)
-                Text(LocalizedCopy.text("Choose how much supporting context appears on Now. Core temperature and cooling controls always remain visible."))
-                    .macFanCaption()
-                    .foregroundStyle(.secondary)
             }
             section("Alerts") {
                 Toggle(LocalizedCopy.text("Notify on sustained high temperature"), isOn: $settings.alertsEnabled)
@@ -84,31 +84,36 @@ struct SettingsView: View {
                             .monospacedDigit()
                     }
                     Slider(value: $settings.alertThresholdCelsius, in: 70...100, step: 1)
+                        .accessibilityLabel(LocalizedCopy.text("Temperature that sends an alert"))
+                        .accessibilityValue(settings.temperatureUnit.degreesWithUnit(settings.alertThresholdCelsius))
                     Text(LocalizedCopy.text("Fires after the CPU stays above the threshold for a minute, at most once every 15 minutes. Control-loss failures always notify."))
-                        .macFanCaption()
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(theme.label)
                 }
             }
             section("History") {
-                LabeledContent(LocalizedCopy.text("Retention")) { Text(LocalizedCopy.text("Raw 24 h · 1-min 7 d · 5-min 30 d")) }
-                LabeledContent(LocalizedCopy.text("Storage")) { Text(LocalizedCopy.text("Local SQLite — never leaves this Mac")) }
-                MacFanSmallButton(LocalizedCopy.text("Clear local history")) { showClearHistoryConfirmation = true }
+                Text(LocalizedCopy.text("Everything stays on this Mac: every reading for a day, one a minute for a week, one every five minutes for a month."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(theme.label)
+                SmallButton(LocalizedCopy.text("Clear local history")) { showClearHistoryConfirmation = true }
             }
             section("Safety") {
                 Text(LocalizedCopy.text("Fan writes use MacFan’s restricted, root-owned local helper and stay off until an explicit hardware check succeeds. Quitting MacFan or losing its connection restores Auto."))
-                    .macFanCaption()
+                    .font(.system(size: 12))
             }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(Color.macFanCanvas)
+        .background(theme.ground)
+        .tint(theme.ink)
+        .environment(\.pixelTheme, theme)
         .accessibilityIdentifier("settings-form")
         .frame(width: 500, height: 640)
         .confirmationDialog(LocalizedCopy.text("Clear all local history?"), isPresented: $showClearHistoryConfirmation, titleVisibility: .visible) {
             Button(LocalizedCopy.text("Clear history"), role: .destructive) { model.clearHistory() }
             Button(LocalizedCopy.text("Keep history"), role: .cancel) { }
         } message: {
-            Text(LocalizedCopy.text("This permanently removes MacFan’s local thermal samples and rollups."))
+            Text(LocalizedCopy.text("This permanently removes the temperatures, builds, slowdowns and project names kept on this Mac."))
         }
         .alert(LocalizedCopy.text("MacFan installer not found"), isPresented: $showMissingInstallerAlert) {
             Button(LocalizedCopy.text("OK"), role: .cancel) { }
@@ -121,13 +126,13 @@ struct SettingsView: View {
         Section {
             content()
         } header: {
-            Text(LocalizedCopy.text(title)).macFanSectionLabel()
+            Text(LocalizedCopy.text(title)).font(.system(size: 13, weight: .semibold)).foregroundStyle(PixelTheme.window(settings.style).label)
         }
     }
 
     @ViewBuilder
     private var capabilityActions: some View {
-        MacFanSmallButton(control.capability.actionLabel) {
+        SmallButton(control.capability.actionLabel) {
             showMissingInstallerAlert = !ControlSetupLauncher.openInstallerInTerminal(
                 replacingCompetingController: control.capability == .externalController
             )
@@ -135,7 +140,7 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings-install-helper")
         .help(LocalizedCopy.text("Opens the installer in Terminal. It installs the helper that changes fan speeds, and asks for your password once."))
 
-        MacFanSmallButton(LocalizedCopy.text("Check again")) { model.forceCapabilityRefresh() }
+        SmallButton(LocalizedCopy.text("Check again")) { model.forceCapabilityRefresh() }
             .accessibilityIdentifier("settings-check-status")
             .help(LocalizedCopy.text("Asks the helper again whether fan control was verified. This does not spin the fans."))
     }

@@ -53,7 +53,7 @@ final class InsightsEngineTests: XCTestCase {
         XCTAssertEqual(seconds, 30, accuracy: 0.001, "A two-hour hole must not count as two hot hours")
     }
 
-    func testInsightsUseCPUHeadlineInsteadOfHottestDie() {
+    func testHotTimeUsesTheCPUAndNotTheHottestDie() {
         let base = Date(timeIntervalSince1970: 1_700_000_000)
         let sample = TelemetrySample(
             timestamp: base,
@@ -67,9 +67,6 @@ final class InsightsEngineTests: XCTestCase {
             capability: .monitoring
         )
         XCTAssertEqual(InsightsEngine.secondsAbove(80, history: [sample], now: base.addingTimeInterval(60)), 0, accuracy: 0.001)
-        let insights = InsightsEngine.insights(history: [sample], now: base.addingTimeInterval(60), uptime: nil, thermalStateRaw: nil, swapUsedBytes: nil, hardwareMaximumRPM: nil)
-        XCTAssertTrue(insights.contains { $0.id == "peak" && $0.title.contains("74") })
-        XCTAssertFalse(insights.contains { $0.id == "time-above" && $0.title.contains("1 min") })
     }
 
     func testFanResponseLatency() {
@@ -107,46 +104,6 @@ final class InsightsEngineTests: XCTestCase {
         XCTAssertNil(InsightsEngine.fanResponseSeconds(history: history, hardwareMaximumRPM: 6_800))
     }
 
-    func testInsightsOnQuietHistoryAreCalm() {
-        let history = [
-            sample(offset: 0, temperature: 50, rpm: 2_000),
-            sample(offset: 60, temperature: 52, rpm: 2_000)
-        ]
-        let insights = InsightsEngine.insights(
-            history: history,
-            now: base.addingTimeInterval(120),
-            uptime: 90_000,
-            thermalStateRaw: 0,
-            swapUsedBytes: 0,
-            hardwareMaximumRPM: 6_800
-        )
-        XCTAssertTrue(insights.contains { $0.id == "time-above" && $0.title.contains("No time above") })
-        XCTAssertTrue(insights.contains { $0.id == "throttling" && $0.severity == .info })
-        XCTAssertTrue(insights.contains { $0.id == "uptime" && $0.title.contains("1 d 1 h") })
-        XCTAssertFalse(insights.contains { $0.id == "fan-response" }, "No spike means no fan-response claim")
-        XCTAssertFalse(insights.contains { $0.id == "swap" })
-        XCTAssertFalse(insights.contains { $0.id == "control-time" })
-    }
-
-    func testControlTimeAndSwapAndThrottlingWarnings() {
-        let history = [
-            sample(offset: 0, temperature: 82, rpm: 6_500, mode: .max),
-            sample(offset: 120, temperature: 60, rpm: 2_500)
-        ]
-        let insights = InsightsEngine.insights(
-            history: history,
-            now: base.addingTimeInterval(240),
-            uptime: nil,
-            thermalStateRaw: 2,
-            swapUsedBytes: 5 * 1_073_741_824,
-            hardwareMaximumRPM: 6_800
-        )
-        XCTAssertTrue(insights.contains { $0.id == "throttling" && $0.severity == .warning })
-        XCTAssertTrue(insights.contains { $0.id == "control-time" && $0.title.contains("30 s") })
-        XCTAssertTrue(insights.contains { $0.id == "swap" && $0.severity == .warning })
-        XCTAssertTrue(insights.contains { $0.id == "peak" })
-    }
-
     func testExactRollupDurationsOverrideBucketAverage() {
         var rollup = sample(offset: 0, temperature: 72, rpm: 3_000, mode: .system)
         rollup.recordedCoverageSeconds = 300
@@ -158,29 +115,5 @@ final class InsightsEngineTests: XCTestCase {
             60,
             accuracy: 0.001
         )
-        let insights = InsightsEngine.insights(
-            history: [rollup],
-            now: base.addingTimeInterval(300),
-            uptime: nil,
-            thermalStateRaw: nil,
-            swapUsedBytes: nil,
-            hardwareMaximumRPM: nil
-        )
-        XCTAssertTrue(insights.contains { $0.id == "control-time" && $0.title.contains("3 min") })
-    }
-
-    func testPeakUsesPreservedCPUExtreme() {
-        var rollup = sample(offset: 0, temperature: 68)
-        rollup.minCPUCelsius = 62
-        rollup.maxCPUCelsius = 87
-        let insights = InsightsEngine.insights(
-            history: [rollup],
-            now: base.addingTimeInterval(300),
-            uptime: nil,
-            thermalStateRaw: nil,
-            swapUsedBytes: nil,
-            hardwareMaximumRPM: nil
-        )
-        XCTAssertTrue(insights.contains { $0.id == "peak" && $0.title.contains("87") })
     }
 }

@@ -28,6 +28,19 @@ final class HistoryTierTests: XCTestCase {
         )
     }
 
+    /// A day opened from the map starts at midnight. The build it began with does not.
+    func testABuildThatCrossesMidnightBelongsToBothDays() async {
+        let store = HistoryStore(inMemory: true), midnight = Calendar.current.startOfDay(for: .now)
+        func build(_ from: TimeInterval, _ to: TimeInterval) -> BuildReplay {
+            BuildReplay(startedAt: midnight.addingTimeInterval(from), endedAt: midnight.addingTimeInterval(to), processNames: ["swiftc"], peakCelsius: 90, energyNanojoules: nil, slowedSeconds: 0)
+        }
+        let crossing = build(-300, 600), earlier = build(-3_600, -1_800), later = build(900, 1_200)
+        for one in [crossing, earlier, later] { await store.record(one) }
+        let found = await store.builds(from: midnight, to: midnight.addingTimeInterval(86_400))
+        XCTAssertEqual(found, [crossing, later])
+        await store.close()
+    }
+
     func testRawRangeQueriesPreserveBucketExtremes() async {
         let store = HistoryStore(inMemory: true)
         let now = Date(timeIntervalSince1970: 1_700_000_000)

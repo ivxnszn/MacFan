@@ -22,16 +22,6 @@ final class MacFanTests: XCTestCase {
         }
     }
 
-    func testChartVisibilityFollowsScrollingAndStandaloneWindows() {
-        let size = CGSize(width: 720, height: 210)
-        XCTAssertTrue(VisibleCanvas.intersectsViewport(size: size, viewport: nil))
-        XCTAssertFalse(VisibleCanvas.intersectsViewport(size: .zero, viewport: nil))
-        for (y, expected) in [(-800.0, false), (-799, true), (209, true), (210, false)] {
-            let viewport = CGRect(x: -20, y: y, width: 760, height: 800)
-            XCTAssertEqual(VisibleCanvas.intersectsViewport(size: size, viewport: viewport), expected)
-        }
-    }
-
     func testSmartBoostStartsAtThreshold() {
         var engine = SmartBoostEngine(policy: SmartBoostPolicy(triggerCelsius: 85, cooldownDelta: 10, cooldownHold: 60))
         XCTAssertFalse(engine.update(temperature: 84.9, at: Date(timeIntervalSince1970: 0)))
@@ -96,9 +86,8 @@ final class MacFanTests: XCTestCase {
         XCTAssertEqual([fan, FanReading(id: 1, name: "Right", actualRPM: 0, minimumRPM: 2_000, maximumRPM: 7_000, firmwareTargetRPM: nil)].averageShare, 4_500.0 / 14_000, accuracy: 0.001)
     }
 
-    func testFanMeterSeparatesReportedMaximumFromObservedOverspeed() {
+    func testAFanAboveItsReportedMaximumStillFillsTheGauge() {
         let fan = FanReading(id: 1, name: "Right", actualRPM: 6_890, minimumRPM: 2_317, maximumRPM: 6_800, firmwareTargetRPM: 6_800)
-        XCTAssertTrue(fan.hasObservedOverspeed)
         XCTAssertEqual(fan.displayCeilingRPM, 6_890)
         XCTAssertEqual(fan.share, 1, accuracy: 0.001)
     }
@@ -256,159 +245,5 @@ final class BatteryTelemetryRulesTests: XCTestCase {
             90,
             accuracy: 0.001
         )
-    }
-}
-
-final class BatterySessionRulesTests: XCTestCase {
-    private let base = Date(timeIntervalSince1970: 1_700_000_000)
-
-    private func point(offset: TimeInterval, state: BatteryFlowState = .charging) -> BatterySessionPoint {
-        BatterySessionPoint(
-            timestamp: base.addingTimeInterval(offset),
-            percent: 50,
-            signedWatts: state == .charging ? 20 : -10,
-            flowState: state,
-            temperatureCelsius: 31
-        )
-    }
-
-    func testContinuousSamplesStayInOneSegment() {
-        XCTAssertFalse(BatterySessionRules.shouldStartNewSegment(previous: point(offset: 0), next: point(offset: 5)))
-    }
-
-    func testHiddenWindowGapStartsANewSegment() {
-        XCTAssertTrue(BatterySessionRules.shouldStartNewSegment(previous: point(offset: 0), next: point(offset: 20)))
-    }
-
-    func testEnergyDirectionChangeStartsANewSegment() {
-        XCTAssertTrue(BatterySessionRules.shouldStartNewSegment(
-            previous: point(offset: 0, state: .charging),
-            next: point(offset: 5, state: .discharging)
-        ))
-    }
-}
-
-final class DashboardChartDataTests: XCTestCase {
-    private let base = Date(timeIntervalSince1970: 1_700_000_000)
-
-    private func chartSample(
-        offset: TimeInterval,
-        cpu: Double,
-        hottest: Double? = nil,
-        rpm: Double? = nil,
-        minCPU: Double? = nil,
-        maxCPU: Double? = nil,
-        coverage: TimeInterval? = nil,
-        bands: [ThermalBand: TimeInterval]? = nil
-    ) -> TelemetrySample {
-        TelemetrySample(
-            timestamp: base.addingTimeInterval(offset),
-            hottestCelsius: hottest ?? cpu,
-            cpuCelsius: cpu,
-            gpuCelsius: hottest,
-            averageActualRPM: rpm,
-            averageFirmwareTargetRPM: nil,
-            minCPUCelsius: minCPU,
-            maxCPUCelsius: maxCPU,
-            recordedCoverageSeconds: coverage,
-            thermalBandDurations: bands,
-            averageMacFanTargetRPM: nil,
-            mode: .system,
-            capability: .monitoring
-        )
-    }
-
-    func testChartCPUEnvelopeDoesNotUseHotterNonCPUSensor() {
-        let history = [
-            chartSample(offset: 0, cpu: 60, hottest: 96, minCPU: 52, maxCPU: 73, coverage: 30),
-            chartSample(offset: 30, cpu: 58, hottest: 94, minCPU: 55, maxCPU: 64, coverage: 30)
-        ]
-        let data = ChartData.make(history: history, range: .hour, hardwareMaximumRPM: 6_800)
-
-        XCTAssertEqual(data.lowestTemperature, 52)
-        XCTAssertEqual(data.highestTemperature, 73)
-        XCTAssertEqual(data.peakSample?.timestamp, history[0].timestamp)
-        XCTAssertTrue(data.hasTemperatureBand)
-    }
-
-    func testChartAverageIsWeightedByRecordedCoverage() {
-        let history = [
-            chartSample(offset: 0, cpu: 40, coverage: 10),
-            chartSample(offset: 10, cpu: 80, coverage: 30)
-        ]
-        let data = ChartData.make(history: history, range: .hour, hardwareMaximumRPM: 6_800)
-
-        XCTAssertEqual(data.averageTemperature ?? -1, 70, accuracy: 0.001)
-        XCTAssertEqual(data.recordedCoverageSeconds, 40, accuracy: 0.001)
-        XCTAssertEqual(data.coverageFraction, 40 / 3_600, accuracy: 0.000_001)
-    }
-
-    func testChartDistributionUsesExactCanonicalBandDurations() {
-        let history = [
-            chartSample(offset: 0, cpu: 50, coverage: 15, bands: [.cool: 10, .hot: 5]),
-            chartSample(offset: 15, cpu: 72, coverage: 15, bands: [.violet: 15])
-        ]
-        let data = ChartData.make(history: history, range: .hour, hardwareMaximumRPM: 6_800)
-        let fractions = Dictionary(uniqueKeysWithValues: data.distributionBins.map { ($0.band, $0.fraction) })
-
-        XCTAssertEqual(fractions[.cool] ?? -1, 1.0 / 3.0, accuracy: 0.001)
-        XCTAssertEqual(fractions[.violet] ?? -1, 0.5, accuracy: 0.001)
-        XCTAssertEqual(fractions[.hot] ?? -1, 1.0 / 6.0, accuracy: 0.001)
-        XCTAssertNil(fractions[.amber])
-    }
-
-    func testChartFallbackDoesNotCountTelemetryGapAsCoverage() {
-        let history = [
-            chartSample(offset: 0, cpu: 82),
-            chartSample(offset: 600, cpu: 45)
-        ]
-        let data = ChartData.make(history: history, range: .hour, hardwareMaximumRPM: 6_800)
-
-        XCTAssertEqual(data.recordedCoverageSeconds, 0)
-        XCTAssertTrue(data.distributionBins.isEmpty)
-        XCTAssertNotEqual(data.samples[0].segment, data.samples[1].segment)
-    }
-
-    func testChartAddsOnlyRecordedFanResponseMatch() {
-        var history = [
-            chartSample(offset: 0, cpu: 82, rpm: 3_000),
-            chartSample(offset: 10, cpu: 84, rpm: 6_500)
-        ]
-        for index in 2..<25 {
-            history.append(chartSample(offset: Double(index * 10), cpu: index > 20 ? 83 : 65, rpm: 3_000))
-        }
-        let data = ChartData.make(history: history, range: .hour, hardwareMaximumRPM: 6_800)
-
-        XCTAssertEqual(data.eventMarkers.count, 1)
-        XCTAssertEqual(data.eventMarkers.first?.responseSeconds ?? -1, 10, accuracy: 0.001)
-    }
-
-    func testChartAxesUseCleanHumanIntervals() {
-        let history = [
-            chartSample(offset: 0, cpu: 48, rpm: 3_100),
-            chartSample(offset: 30, cpu: 63, rpm: 3_500)
-        ]
-        let data = ChartData.make(history: history, range: .hour, hardwareMaximumRPM: 6_800)
-
-        XCTAssertEqual(data.temperatureTicks, [40, 45, 50, 55, 60, 65, 70])
-        XCTAssertEqual(data.rpmTicks, [0, 2_000, 4_000, 6_000, 8_000])
-        XCTAssertEqual(data.temperatureTickStep, 5)
-        XCTAssertEqual(data.rpmTickStep, 2_000)
-    }
-
-    func testFahrenheitChartAxesRemainCleanInTheDisplayedUnit() {
-        let history = [
-            chartSample(offset: 0, cpu: 48),
-            chartSample(offset: 30, cpu: 63)
-        ]
-        let data = ChartData.make(
-            history: history,
-            range: .hour,
-            hardwareMaximumRPM: 6_800,
-            temperatureUnit: .fahrenheit
-        )
-        let displayedTicks = data.temperatureTicks.map { Int(TemperatureUnit.fahrenheit.convert($0).rounded()) }
-
-        XCTAssertEqual(displayedTicks, [100, 110, 120, 130, 140, 150, 160])
     }
 }

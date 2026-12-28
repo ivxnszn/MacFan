@@ -6,7 +6,8 @@ struct CoolButton: View {
     @Environment(ControlLiveState.self) private var control
     @Environment(\.pixelTheme) private var theme
     var height: CGFloat = 44
-    let actions: PopoverActions
+    var prefix = "popover"
+    let showSettings: () -> Void
 
     var body: some View {
         if let until = control.coolBurstUntil {
@@ -14,16 +15,16 @@ struct CoolButton: View {
                 let remaining = max(0, Int(until.timeIntervalSince(context.date)))
                 button(
                     LocalizedCopy.format("Stop · %@ left", String(format: "%d:%02d", remaining / 60, remaining % 60)),
-                    identifier: "popover-cool-burst-stop", isHeld: true, remaining: model.coolBurstFractionRemaining
+                    identifier: "\(prefix)-cool-burst-stop", isHeld: true, remaining: model.coolBurstFractionRemaining
                 ) { model.stopCoolBurst() }
             }
         } else if control.capability.canAttemptControl {
-            button(LocalizedCopy.text("Cool for 10 min"), identifier: "popover-cool-burst") { model.startCoolBurst() }
+            button(LocalizedCopy.text("Cool for 10 min"), identifier: "\(prefix)-cool-burst") { model.startCoolBurst() }
                 .disabled(control.pendingMode != nil)
         } else if control.capability == .monitoring {
-            button(control.capability.title, identifier: "popover-cool-burst") {}.disabled(true)
+            button(control.capability.title, identifier: "\(prefix)-cool-burst") {}.disabled(true)
         } else {
-            button(LocalizedCopy.text("Set up fan control"), identifier: "popover-set-up", action: actions.showSettings)
+            button(LocalizedCopy.text("Set up fan control"), identifier: "\(prefix)-set-up", action: showSettings)
         }
     }
 
@@ -59,9 +60,10 @@ struct ModeButton: View {
     @Environment(ControlLiveState.self) private var control
     let mode: FanMode
     var height: CGFloat = 34
-    let actions: PopoverActions
-
-    static let modes: [FanMode] = [.system, .smartBoost, .max, .expert]
+    var prefix = "popover-mode"
+    /// The mode under the pointer. The line of the fans says what it would do.
+    @Binding var pointed: FanMode?
+    let action: () -> Void
 
     var body: some View {
         let needsUnlock = mode == .expert && !control.isExpertUnlocked
@@ -69,10 +71,10 @@ struct ModeButton: View {
         // A Cool Burst is Max with an end. The large button already says so.
         let isSelected = control.activeMode == mode && control.coolBurstUntil == nil
         let reason = [control.capability.detail, control.capability.howToFix].filter { !$0.isEmpty }.joined(separator: " ")
-        let hint = needsUnlock ? LocalizedCopy.text("Manual is locked. Click it in the dashboard sidebar to unlock it.") : mode.subtitle
-        Button(action: activate) {
+        let hint = needsUnlock ? LocalizedCopy.text("Manual asks once before it replaces macOS.") : mode.subtitle
+        Button(action: action) {
             HStack(spacing: 5) {
-                if isLocked || needsUnlock { PixelGlyph(.lock, pixel: 1) }
+                if isLocked { PixelGlyph(.lock, pixel: 1) }
                 Text(mode.uiTitle).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity)
@@ -80,20 +82,22 @@ struct ModeButton: View {
         }
         .buttonStyle(PopoverButtonStyle(role: .mode(isSelected: isSelected)))
         .disabled(mode != .system && control.pendingMode != nil)
+        .onHover { isInside in
+            if isInside { pointed = mode } else if pointed == mode { pointed = nil }
+        }
         .help(isLocked ? reason : hint)
         .accessibilityHint(isLocked ? control.capability.howToFix : hint)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("popover-mode-\(mode.rawValue)")
+        .accessibilityIdentifier("\(prefix)-\(mode.rawValue)")
     }
+}
 
-    private func activate() {
-        if mode == .expert, !control.isExpertUnlocked {
-            actions.showDashboard(nil)
-            model.activate(mode)
-            return
-        }
-        if mode != .system, !control.capability.canControl { model.forceCapabilityRefresh() }
-        model.activate(mode)
+extension AppModel {
+    /// A press on a mode. The last answer about the hardware may be old, so it
+    /// is asked again before a mode that needs it.
+    func press(_ mode: FanMode) {
+        if mode != .system, !control.capability.canControl { forceCapabilityRefresh() }
+        activate(mode)
     }
 }
 
@@ -105,9 +109,9 @@ struct PopoverFooter: View {
     var body: some View {
         @Bindable var settings = settings
         HStack(spacing: 6) {
-            Spacer(minLength: 0)
+            PortsBlock(actions: actions).frame(maxWidth: .infinity, alignment: .leading)
             Button { actions.showDashboard(nil) } label: {
-                Text(LocalizedCopy.text("Dashboard")).font(.system(size: 13, weight: .medium)).fixedSize().padding(.horizontal, 10).frame(height: 28)
+                Text(LocalizedCopy.text("Open MacFan")).font(.system(size: 13, weight: .medium)).fixedSize().padding(.horizontal, 10).frame(height: 28)
             }
             .buttonStyle(PopoverButtonStyle(role: .quiet))
             .accessibilityIdentifier("popover-dashboard")
@@ -121,7 +125,6 @@ struct PopoverFooter: View {
                 Picker(LocalizedCopy.text("Style"), selection: $settings.style) {
                     ForEach(AppStyle.allCases) { style in Text(style.title).tag(style) }
                 }
-                Toggle(LocalizedCopy.text("Show fan details"), isOn: $settings.showPopoverFanBank)
                 Divider()
                 Button(LocalizedCopy.text("Quit MacFan"), action: actions.quit)
             } label: {

@@ -55,15 +55,77 @@ struct UITestScenario: Sendable {
     /// Two finished builds, replayed through the real detector.
     @MainActor
     func replayBuilds(into detector: BuildReplayDetector, now: Date = .now) {
-        guard detector.visibleBuilds.isEmpty, projects.contains(where: { $0.process == "swift-frontend" }) else { return }
+        guard !detector.visibleBuilds.contains(where: { $0.startedAt > now.addingTimeInterval(-3_600) }), projects.contains(where: { $0.process == "swift-frontend" }) else { return }
         for (minutesAgo, seconds, peak) in [(47.0, 206.0, 88.0), (12.0, 94.0, 81.0)] {
             let start = now.addingTimeInterval(-minutesAgo * 60)
             for offset in stride(from: 0, through: seconds, by: 2) {
-                let compiler = ProcessEnergySample(pid: 900, name: "swift-frontend", energyNanojoules: 24_000_000_000, measured: true)
+                let compiler = ProcessEnergySample(pid: 900, name: "swift-frontend", energyNanojoules: 24_000_000_000, projectRoot: "/code/mobile-app", measured: true)
                 detector.observe(samples: [compiler], cpuCelsius: peak, slowedSeconds: 0, at: start.addingTimeInterval(offset))
             }
             detector.observe(samples: [], cpuCelsius: nil, slowedSeconds: 0, at: start.addingTimeInterval(seconds + BuildReplayRules.quietSpell))
         }
+    }
+
+    /// A month of work days, so the pages that look back have something to show.
+    /// The same minute always gives the same value.
+    func pastMonth(until now: Date) -> [TelemetrySample] {
+        guard cpuCelsius != nil else { return [] }
+        let calendar = Calendar.current, builds = pastBuilds(until: now)
+        return stride(from: 8_639, to: 18, by: -1).compactMap { (step: Int) -> TelemetrySample? in
+            let date = now.addingTimeInterval(-Double(step) * 300)
+            let hour = Double(calendar.component(.hour, from: date)) + Double(calendar.component(.minute, from: date)) / 60
+            let day = calendar.component(.day, from: date), isWeekend = step > 288 && calendar.isDateInWeekend(date)
+            let noise = Self.noise(step), burst = Self.noise(Int(hour * 60 / 45) + day * 1_000)
+            // A build is as hot here as the list of builds says.
+            if let build = builds.first(where: { date > $0.startedAt.addingTimeInterval(-150) && date < ($0.endedAt ?? $0.startedAt).addingTimeInterval(150) }) {
+                return reading(at: date, build.peakCelsius ?? 80, load: 0.9)
+            }
+            // Asleep at night, and one evening off a week.
+            guard hour > 8.3, hour < (day % 5 == 0 ? 19 : 23.4), !(isWeekend && burst < 0.45), !(hour > 12.4 && hour < 13.3) else { return nil }
+            let load = burst > 0.86 ? 0.75 + noise * 0.25 : burst > 0.55 ? 0.3 + noise * 0.25 : noise * 0.2
+            let celsius = 41 + load * (isWeekend ? 38 : 58)
+            return reading(at: date, celsius, load: load)
+        }
+    }
+
+    private func reading(at date: Date, _ celsius: Double, load: Double) -> TelemetrySample {
+        TelemetrySample(
+            timestamp: date, hottestCelsius: celsius, cpuCelsius: celsius, gpuCelsius: nil,
+            averageActualRPM: fanRPM == nil ? nil : max(0, (load - 0.2) * 6_800), averageFirmwareTargetRPM: nil,
+            averageMacFanTargetRPM: nil, mode: .system, capability: capability
+        )
+    }
+
+    /// Who worked in the last ninety minutes, minute by minute.
+    func pastMoments(until now: Date) -> [Moment] {
+        guard let cpuCelsius else { return [] }
+        return (1..<90).map { ago in
+            let date = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60 - Double(ago) * 60)
+            let share = max(0.2, 1 - Double(ago) / 100) * (0.8 + 0.2 * Self.noise(ago))
+            return Moment(
+                at: date, celsius: 40 + (cpuCelsius - 40) * share, fanRPM: fanRPM.map { $0 * share }, cpuPercent: cpuPercent * share,
+                gpuPercent: gpuPercent * share, memoryPercent: memoryPercent * (0.9 + share / 10), watts: watts.map { $0 * share },
+                projects: projects.enumerated().map { index, project in
+                    .init(name: project.name, process: project.process, watts: (watts ?? 0) * project.share * (index == ago / 30 ? 1.2 : 0.7) * share)
+                }.sorted { $0.watts > $1.watts }
+            )
+        }
+    }
+
+    func pastBuilds(until now: Date) -> [BuildReplay] {
+        guard projects.contains(where: { $0.process == "swift-frontend" }) else { return [] }
+        return [(7.0, 312.0, 93.0), (26, 148, 88), (31, 96, 79), (74, 540, 97)].map { hours, seconds, peak in
+            let start = now.addingTimeInterval(-hours * 3_600)
+            return BuildReplay(startedAt: start, endedAt: start.addingTimeInterval(seconds), processNames: ["swift-frontend"], peakCelsius: peak, energyNanojoules: nil, slowedSeconds: peak > 95 ? 42 : 0, project: projects[0].name)
+        }
+    }
+
+    private static func noise(_ seed: Int) -> Double {
+        // Splitmix: neighbouring seeds give unrelated values, so no pattern shows.
+        var value = UInt64(bitPattern: Int64(seed)) &* 0x9E37_79B9_7F4A_7C15
+        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+        return Double((value ^ (value >> 31)) >> 11) / Double(1 << 53)
     }
 
     @MainActor

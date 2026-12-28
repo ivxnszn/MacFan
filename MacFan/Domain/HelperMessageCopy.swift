@@ -10,13 +10,6 @@ enum HelperMessageCopy {
         if let exact = exact[trimmed] {
             return LocalizedCopy.text(exact)
         }
-        if let match = firstInteger(in: trimmed, prefix: "The Mac is ", suffix: "°C. Use Max until it cools below 92°C.") {
-            return LocalizedCopy.format(
-                "The Mac is %@. Use Max until it cools below %@.",
-                TemperatureUnit.current.degreesWithUnit(Double(match)),
-                TemperatureUnit.current.degreesWithUnit(92)
-            )
-        }
         if let match = firstInteger(in: trimmed, prefix: PreflightPolicy.hotRefusal, suffix: "°C).") {
             return LocalizedCopy.format(
                 "The hardware check stays off while the Mac is hot (%@).",

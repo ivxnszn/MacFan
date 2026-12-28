@@ -34,6 +34,11 @@ enum Readout {
         LocalizedCopy.format("%@%%", text)
     }
 
+    /// A whole number with the separators of the language: "2,640" or "2 640".
+    static func grouped(_ value: Double, step: Double = 1) -> String {
+        ((value / step).rounded() * step).formatted(.number.precision(.fractionLength(0)).locale(LocalizedCopy.locale))
+    }
+
     static func rpm(_ value: Double) -> String {
         LocalizedCopy.format("%d RPM", Int(value.rounded()))
     }
@@ -82,15 +87,17 @@ enum Readout {
     }
 }
 
-/// The top of a chart axis for a rate that has no natural maximum.
-enum ChartScale {
-    /// The next 1, 2 or 5 above the peak, counted in the unit the label uses, so
-    /// the axis reads "2 MB/s" and not "1.9 MB/s".
-    static func rateCeiling(peakKilobytesPerSecond peak: Double) -> Double {
-        guard peak.isFinite, peak > 10 else { return 10 }
-        let unit: Double = peak > 500 ? 1_024 : 1
-        let magnitude = pow(10, floor(log10(peak / unit)))
-        for step in [1.0, 2, 5, 10] where step * magnitude * unit >= peak { return step * magnitude * unit }
-        return 10 * magnitude * unit
+extension Readout {
+    /// "Today, 14:05", "Yesterday", or "Mon 21 Dec, 14:05".
+    static func moment(_ date: Date, now: Date = .now, showsTime: Bool = true, calendar: Calendar = .current) -> String {
+        let day: String
+        if calendar.isDate(date, inSameDayAs: now) {
+            day = LocalizedCopy.text("Today")
+        } else if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+            day = LocalizedCopy.text("Yesterday")
+        } else {
+            day = date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(LocalizedCopy.locale))
+        }
+        return showsTime ? "\(day), \(time(date))" : day
     }
 }

@@ -30,6 +30,22 @@ final class ThrottleJournal {
         persist()
     }
 
+    /// Slowdowns of a stretch of time, with the one still going on.
+    func episodes(from start: Date, to end: Date) -> [ThrottleEpisode] {
+        (episodes + [openEpisode].compactMap(\.self)).filter { $0.startedAt <= end && ($0.endedAt ?? end) >= start }
+    }
+
+    func isSlowed(during span: Range<Date>) -> Bool {
+        !episodes(from: span.lowerBound, to: span.upperBound).isEmpty
+    }
+
+    /// The history is one thing for its owner, so clearing it clears this too.
+    func clear() {
+        episodes = []
+        openEpisode = nil
+        if let fileURL { try? FileManager.default.removeItem(at: fileURL) }
+    }
+
     func pauseForSleep(at date: Date = .now) {
         if let lastObservedAt, lastPressured {
             observedSlowdownSeconds += max(0, date.timeIntervalSince(lastObservedAt))
@@ -88,10 +104,6 @@ final class ThrottleJournal {
 
     var slowedSeconds: TimeInterval { slowedSeconds() }
 
-    var summary: String {
-        CoderDiagnostics.throttleSummary(slowedSeconds: slowedSeconds)
-    }
-
     private func persist() {
         let trimmed = Array(episodes.suffix(200))
         episodes = trimmed
@@ -119,9 +131,23 @@ final class BuildReplayDetector {
     /// Oldest first, with the build that is still running at the end.
     private(set) var visibleBuilds: [BuildReplay] = []
     @ObservationIgnored private var rules = BuildReplayRules()
+    /// Called once for every build that has just ended.
+    @ObservationIgnored var onFinish: ((BuildReplay) -> Void)?
+
+    func restore(_ kept: [BuildReplay]) {
+        rules.restore(kept)
+        visibleBuilds = rules.visibleBuilds
+    }
+
+    func clear() {
+        rules.clear()
+        visibleBuilds = rules.visibleBuilds
+    }
 
     func observe(samples: [ProcessEnergySample], cpuCelsius: Double?, slowedSeconds: TimeInterval, at date: Date = .now) {
+        let last = rules.builds.last
         rules.observe(samples: samples, cpuCelsius: cpuCelsius, slowedSeconds: slowedSeconds, at: date)
+        if let newest = rules.builds.last, newest != last { onFinish?(newest) }
         if visibleBuilds != rules.visibleBuilds { visibleBuilds = rules.visibleBuilds }
     }
 }

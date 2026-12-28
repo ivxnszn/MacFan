@@ -4,7 +4,9 @@ import SQLite3
 /// Multi-resolution telemetry retention:
 ///   - `samples`: raw ticks (3–10 s cadence), kept 24 hours;
 ///   - `agg60`:   1-minute min/avg/max/last buckets, kept 7 days;
-///   - `agg300`:  5-minute min/avg/max/last buckets, kept 30 days.
+///   - `agg300`:  5-minute min/avg/max/last buckets, kept 30 days;
+///   - `moments`: load, power and projects of every minute, kept 30 days;
+///   - `builds`:  finished builds, kept 30 days.
 /// Raw rows older than 24 hours cascade into both tiers and are deleted, so the
 /// database stays bounded while long ranges keep genuine peaks and troughs.
 actor HistoryStore {
@@ -28,6 +30,8 @@ actor HistoryStore {
         // The primary key already is this index. Earlier versions kept both.
         database.execute("DROP INDEX IF EXISTS samples_timestamp_idx;")
         for tier in tiers { createTable(tier.table, key: "bucket", columns: tierColumns, on: database) }
+        createTable("moments", key: "minute", columns: momentColumns, on: database)
+        createTable("builds", key: "started", columns: [.init(name: "build", definition: "TEXT")], on: database)
         migrateLegacyHourly(on: database)
         for tier in tiers {
             // Older aggregate tiers only carried CPU averages. They remain
@@ -47,7 +51,7 @@ actor HistoryStore {
         }
         // Recorded after the additive migrations. Existing rows stay readable;
         // the version only marks that this file has been opened.
-        database.execute("PRAGMA user_version = 3;")
+        database.execute("PRAGMA user_version = 4;")
         return database
     }
 
@@ -231,8 +235,158 @@ actor HistoryStore {
         return decodeSamples(from: statement)
     }
 
+    // MARK: - What the Mac was doing
+
+    func record(_ moment: Moment) {
+        let sql = """
+            INSERT OR REPLACE INTO moments (minute, celsius, fan_rpm, cpu, gpu, memory, watts, projects)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+        """
+        guard let statement = database?.statement(sql) else { return }
+        sqlite3_bind_double(statement, 1, moment.at.timeIntervalSince1970)
+        bind(moment.celsius, statement, at: 2)
+        bind(moment.fanRPM, statement, at: 3)
+        bind(moment.cpuPercent, statement, at: 4)
+        bind(moment.gpuPercent, statement, at: 5)
+        bind(moment.memoryPercent, statement, at: 6)
+        bind(moment.watts, statement, at: 7)
+        bind(moment.projects.isEmpty ? nil : Self.json(moment.projects), statement, at: 8)
+        _ = sqlite3_step(statement)
+        sqlite3_reset(statement)
+    }
+
+    /// The hottest recorded minute of a stretch of time. A column of a chart
+    /// shows its maximum, so this is the minute that explains it.
+    func hottestMoment(from start: Date, to end: Date) -> Moment? {
+        let sql = "SELECT * FROM (\(Self.momentsSQL)) ORDER BY celsius DESC, minute ASC LIMIT 1;"
+        return moments(sql, from: start, to: end).first
+    }
+
+    private static let momentsSQL = "SELECT minute, celsius, fan_rpm, cpu, gpu, memory, watts, projects FROM moments WHERE minute >= ? AND minute < ?"
+
+    private func moments(_ sql: String, from start: Date, to end: Date) -> [Moment] {
+        guard let statement = database?.statement(sql) else { return [] }
+        defer { sqlite3_reset(statement) }
+        sqlite3_bind_double(statement, 1, start.timeIntervalSince1970)
+        sqlite3_bind_double(statement, 2, end.timeIntervalSince1970)
+        var result: [Moment] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            result.append(Moment(
+                at: Date(timeIntervalSince1970: sqlite3_column_double(statement, 0)),
+                celsius: value(statement, at: 1), fanRPM: value(statement, at: 2), cpuPercent: value(statement, at: 3),
+                gpuPercent: value(statement, at: 4), memoryPercent: value(statement, at: 5), watts: value(statement, at: 6),
+                projects: text(statement, at: 7).flatMap(Self.decoded) ?? []
+            ))
+        }
+        return result
+    }
+
+    /// One row for each build: the same build again replaces itself.
+    func record(_ build: BuildReplay) {
+        guard let json = Self.json(build),
+              let statement = database?.statement("INSERT OR REPLACE INTO builds (started, build) VALUES (?, ?);") else { return }
+        sqlite3_bind_double(statement, 1, build.startedAt.timeIntervalSince1970)
+        bind(json, statement, at: 2)
+        _ = sqlite3_step(statement)
+        sqlite3_reset(statement)
+    }
+
+    /// Oldest first, with the one that was already running at the start.
+    func builds(from start: Date, to end: Date) -> [BuildReplay] {
+        guard let statement = database?.statement("SELECT build FROM builds WHERE started >= ? AND started <= ? ORDER BY started ASC;") else { return [] }
+        defer { sqlite3_reset(statement) }
+        // Rows are found by their beginning. No build lasts half a day.
+        sqlite3_bind_double(statement, 1, start.addingTimeInterval(-43_200).timeIntervalSince1970)
+        sqlite3_bind_double(statement, 2, end.timeIntervalSince1970)
+        var result: [BuildReplay] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            if let build: BuildReplay = text(statement, at: 0).flatMap(Self.decoded), (build.endedAt ?? build.startedAt) >= start { result.append(build) }
+        }
+        return result
+    }
+
+    private static func json(_ value: some Encodable) -> String? {
+        (try? JSONEncoder().encode(value)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    private static func decoded<Value: Decodable>(_ json: String) -> Value? {
+        try? JSONDecoder().decode(Value.self, from: Data(json.utf8))
+    }
+
+    // MARK: - Any day
+
+    /// Samples between two dates, from the finest tier that still holds them.
+    func samples(from start: Date, to end: Date, bucket: Int, now: Date = .now) -> [TelemetrySample] {
+        let raw = Self.rawWindowStart(at: now), lower = start.timeIntervalSince1970
+        let tier: Tier? = lower >= raw ? nil : Self.tiers.first { lower >= now.addingTimeInterval(-$0.retention).timeIntervalSince1970 } ?? Self.tiers.last
+        // A tier cannot be cut finer than its own rows.
+        let bucket = max(bucket, tier?.seconds ?? 1)
+        let sql = [tier.map { tierQuery(table: $0.table, displayBucket: bucket) }, rawQuery(bucket: bucket)]
+            .compactMap(\.self).joined(separator: " UNION ALL ") + " ORDER BY timestamp ASC;"
+        guard let statement = database?.statement(sql) else { return [] }
+        defer { sqlite3_reset(statement) }
+        sqlite3_bind_double(statement, 1, lower)
+        if tier != nil {
+            sqlite3_bind_double(statement, 2, raw)
+            sqlite3_bind_double(statement, 3, lower)
+        }
+        return mergeDuplicateBuckets(decodeSamples(from: statement)).filter { $0.timestamp < end }
+    }
+
+    /// The highest temperature of every five minutes, for the last thirty days.
+    func heatMap(now: Date = .now) -> HeatMap {
+        let sql = """
+            SELECT bucket, COALESCE(cpu_max, temp_max) FROM agg300 WHERE bucket >= ?
+            UNION ALL
+            SELECT CAST(timestamp / 300 AS INTEGER) * 300, MAX(COALESCE(cpu, hottest)) FROM samples GROUP BY 1;
+        """
+        guard let statement = database?.statement(sql) else { return HeatMap(readings: [], now: now) }
+        defer { sqlite3_reset(statement) }
+        sqlite3_bind_double(statement, 1, now.addingTimeInterval(-HistoryRange.month.interval).timeIntervalSince1970)
+        var readings: [TrailColumns.Point] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let celsius = value(statement, at: 1) else { continue }
+            readings.append(.init(at: Date(timeIntervalSince1970: sqlite3_column_double(statement, 0)), value: celsius))
+        }
+        return HeatMap(readings: readings, now: now)
+    }
+
+    /// Fills the long tiers at once, for the fixtures. Nothing else writes there.
+    func seed(minutes: [TelemetrySample], moments: [Moment], builds: [BuildReplay]) {
+        let raw = Self.rawWindowStart(at: .now)
+        database?.execute("BEGIN IMMEDIATE;")
+        for tier in Self.tiers {
+            let sql = """
+                INSERT OR REPLACE INTO \(tier.table) (bucket, sample_count, temp_min, temp_avg, temp_max, cpu_min, cpu_avg, cpu_max, cpu_sample_count,
+                                                      rpm_min, rpm_avg, rpm_max, rpm_sample_count, mode, capability, coverage_seconds)
+                VALUES (?1, 1, ?2, ?2, ?2, ?2, ?2, ?2, 1, ?3, ?3, ?3, 1, 'system', 'ready', ?4);
+            """
+            guard let statement = database?.statement(sql) else { continue }
+            for sample in minutes where sample.timestamp.timeIntervalSince1970 < raw {
+                sqlite3_reset(statement)
+                sqlite3_bind_double(statement, 1, (sample.timestamp.timeIntervalSince1970 / Double(tier.seconds)).rounded(.down) * Double(tier.seconds))
+                bind(sample.cpuCelsius, statement, at: 2)
+                bind(sample.averageActualRPM, statement, at: 3)
+                sqlite3_bind_double(statement, 4, Double(tier.seconds))
+                _ = sqlite3_step(statement)
+            }
+            sqlite3_reset(statement)
+        }
+        for moment in moments { record(moment) }
+        for build in builds { record(build) }
+        database?.execute("COMMIT;")
+        // The last day is still raw, exactly as the app would have written it.
+        for sample in minutes where sample.timestamp.timeIntervalSince1970 >= raw {
+            for beat in 0..<10 {
+                var next = sample
+                next.timestamp += Double(beat) * 30
+                if next.timestamp < .now { record(next) }
+            }
+        }
+    }
+
     func purgeAll() {
-        database?.execute("DELETE FROM samples;")
+        for table in ["samples", "moments", "builds"] { database?.execute("DELETE FROM \(table);") }
         for tier in Self.tiers { database?.execute("DELETE FROM \(tier.table);") }
         // Deleted rows otherwise stay readable in the file.
         database?.execute("VACUUM;")
@@ -255,6 +409,15 @@ actor HistoryStore {
         } else {
             sqlite3_bind_null(statement, index)
         }
+    }
+
+    /// SQLite keeps its own copy of the text.
+    private func bind(_ text: String?, _ statement: OpaquePointer, at index: Int32) {
+        guard let text else {
+            sqlite3_bind_null(statement, index)
+            return
+        }
+        sqlite3_bind_text(statement, index, text, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
     }
 
     private func value(_ statement: OpaquePointer, at index: Int32) -> Double? {
@@ -320,6 +483,16 @@ actor HistoryStore {
         .init(name: "band_hot_seconds", definition: "REAL")
     ]
 
+    private static let momentColumns: [SchemaColumn] = [
+        .init(name: "celsius", definition: "REAL"),
+        .init(name: "fan_rpm", definition: "REAL"),
+        .init(name: "cpu", definition: "REAL"),
+        .init(name: "gpu", definition: "REAL"),
+        .init(name: "memory", definition: "REAL"),
+        .init(name: "watts", definition: "REAL"),
+        .init(name: "projects", definition: "TEXT")
+    ]
+
     /// A recorded sample is allowed to represent at most the app's forced
     /// history-write cadence. Longer intervals are telemetry gaps (usually
     /// sleep) and must not inflate duration insights.
@@ -339,6 +512,9 @@ actor HistoryStore {
         let steps = Self.tiers.map { rollupSQL(tier: $0, cutoff: cutoff) }
             + ["DELETE FROM samples WHERE timestamp < \(cutoff);"]
             + Self.tiers.map { "DELETE FROM \($0.table) WHERE bucket < \(now.addingTimeInterval(-$0.retention).timeIntervalSince1970);" }
+            + [("moments", "minute"), ("builds", "started")].map {
+                "DELETE FROM \($0.0) WHERE \($0.1) < \(now.addingTimeInterval(-HistoryRange.month.interval).timeIntervalSince1970);"
+            }
             + ["COMMIT;"]
         if steps.allSatisfy(database.execute) { return true }
         database.execute("ROLLBACK;")

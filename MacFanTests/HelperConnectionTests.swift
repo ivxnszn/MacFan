@@ -1,7 +1,20 @@
+import Security
 import XCTest
 @testable import MacFan
 
 final class HelperConnectionTests: XCTestCase {
+    /// The app drops every answer of a helper signed under another name, and the
+    /// fans are then out of reach. Nothing else can see it: the other tests
+    /// answer in the place of the helper.
+    func testTheAppRecognisesTheHelperItShips() throws {
+        let helper = Bundle.main.bundleURL.appending(path: "Contents/Helpers/MacFanHelper")
+        var code: SecStaticCode?
+        XCTAssertEqual(SecStaticCodeCreateWithPath(helper as CFURL, [], &code), errSecSuccess)
+        var requirement: SecRequirement?
+        XCTAssertEqual(SecRequirementCreateWithString(MacFanHelperConstants.helperRequirement as CFString, [], &requirement), errSecSuccess)
+        XCTAssertEqual(SecStaticCodeCheckValidity(try XCTUnwrap(code), [], try XCTUnwrap(requirement)), errSecSuccess)
+    }
+
     func testAMissingHelperIsReportedAndNeverMistakenForControl() async throws {
         // Use a nonexistent privileged endpoint even on a Mac with fan control installed.
         let backend = LocalHelperControlBackend(

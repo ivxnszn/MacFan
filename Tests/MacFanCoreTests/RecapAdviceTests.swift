@@ -59,11 +59,4 @@ final class RecapAdviceTests: XCTestCase {
         XCTAssertEqual(share, 0.75, accuracy: 0.01)
         XCTAssertNil(InsightsEngine.coolShare(history: []))
     }
-
-    func testEveryHotEpisodeIsCounted() {
-        let history = samples((0..<12).flatMap { _ in [88.0, 70] })
-        XCTAssertEqual(InsightsEngine.hotEpisodeCount(history: history), 12)
-        // Wobbling around the line stays one episode.
-        XCTAssertEqual(InsightsEngine.hotEpisodeCount(history: samples([81, 79, 81, 79, 81])), 1)
-    }
 }
