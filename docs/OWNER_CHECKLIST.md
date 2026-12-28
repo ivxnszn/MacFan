@@ -32,12 +32,12 @@ CI installs and removes the download on a Mac without fans. What it cannot show:
 
 ## Coder tools
 
-- Start a real build (`xcodebuild`, `swift build`, or `cargo build`) and confirm Machine shows that project, the build under Recent builds, and any thermal slowdown.
+- Start a real build (`xcodebuild`, `swift build`, or `cargo build`) and confirm Projects shows that project, the build under Recent builds, and any thermal slowdown.
 - Confirm `macfan --json` matches the running app, from a new Terminal window.
-- Run the command from **Machine → Claude Code**, then ask Claude Code for the temperature.
+- Run the command from **Projects → Claude Code**, then ask Claude Code for the temperature.
 - Confirm `macfan mcp` answers `thermal_status` and never offers fan control.
 - Run the **Cool for 10 minutes** shortcut once. It should ask for authentication, then start the burst in the running app. A `defaults write` of `macfan.coolBurstRequestedAt` must not start a burst.
-- Stop a local development server from Machine only after the confirmation dialog.
+- Stop a local development server from Projects only after the confirmation dialog.
 
 ## 1.0 measurements
 
