@@ -106,7 +106,7 @@ final class AdaptiveSamplingTests: XCTestCase {
 
         let sleepingCallCount = await telemetry.snapshotCallCount()
         XCTAssertEqual(sleepingCallCount, 1)
-        _ = await model.dailyHistory()
+        _ = await model.samples(from: .distantPast, to: .distantFuture, bucket: 1)
         await store.close()
     }
 
@@ -121,6 +121,7 @@ final class AdaptiveSamplingTests: XCTestCase {
             controls: AlwaysReadyBackend()
         )
 
+        model.selectedRange = .hour
         model.surfaceDidShow(.dashboard)
         for _ in 0..<100 where model.history.count != 1 {
             try? await Task.sleep(nanoseconds: 5_000_000)

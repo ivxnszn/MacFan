@@ -31,7 +31,8 @@ final class MacFanUITests: XCTestCase {
 
     func testAppLaunchesWithoutAControlHelper() {
         let app = launchApp()
-        XCTAssertTrue(app.staticTexts["dashboard-title"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["dashboard-verdict"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["dashboard-temperature"].exists)
         XCTAssertTrue(app.staticTexts["control-status-title"].waitForExistence(timeout: 5))
         let maxButton = app.buttons["mode-max"]
         XCTAssertTrue(maxButton.exists)
@@ -39,9 +40,15 @@ final class MacFanUITests: XCTestCase {
         let manualButton = app.buttons["mode-expert"]
         XCTAssertTrue(manualButton.exists)
         XCTAssertTrue(manualButton.isEnabled, "Expert should open its unlock confirmation")
-        XCTAssertTrue(app.buttons["history-range-day"].exists)
         XCTAssertTrue([XCUIApplication.State.runningForeground, .runningBackground].contains(app.state))
         capture(app, "MacFan dashboard")
+        // Manual asks before it replaces macOS, and asking changes nothing.
+        app.activate()
+        manualButton.click()
+        let keep = app.windows.buttons["Keep protected"].firstMatch
+        XCTAssertTrue(keep.waitForExistence(timeout: 3), "Manual must ask first")
+        keep.click()
+        XCTAssertTrue(app.buttons["mode-system"].isSelected)
         app.terminate()
     }
 
@@ -72,78 +79,100 @@ final class MacFanUITests: XCTestCase {
         app.terminate()
     }
 
-    func testDashboardProgressiveDisclosureAndEveryTab() {
-        let app = launchApp()
-        XCTAssertTrue(app.staticTexts["dashboard-title"].waitForExistence(timeout: 5))
+    /// Four pages in one window that never changes its size, and Escape that
+    /// closes one thing at a time.
+    func testEveryPageAndTheWayBack() {
+        let app = launchApp(scenario: "build")
+        let window = app.windows.firstMatch, verdict = app.staticTexts["dashboard-verdict"]
+        XCTAssertTrue(verdict.waitForExistence(timeout: 5))
+        app.activate()
+        let frame = window.frame
+        XCTAssertTrue(app.buttons["now-vitals"].isHittable)
+        XCTAssertTrue(app.buttons["now-project-mobile-app"].waitForExistence(timeout: 5))
+        capture(window, "now")
 
-        let cpuDetail = app.buttons["overview-thermal-load"]
-        XCTAssertTrue(cpuDetail.waitForExistence(timeout: 3))
-        let window = app.windows.firstMatch
-        let width = window.frame.width
-        cpuDetail.tap()
-        let recordedRange = app.staticTexts["Recorded range"]
-        XCTAssertTrue(recordedRange.waitForExistence(timeout: 2))
-        XCTAssertEqual(window.frame.width, width, "The inspector must open inside the window")
-        let revealPeak = app.buttons["Reveal highest point"]
-        XCTAssertTrue(revealPeak.waitForExistence(timeout: 2))
-        revealPeak.tap()
-        let inspectorDismissed = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == false"),
-            object: recordedRange
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [inspectorDismissed], timeout: 2), .completed,
-                       "Revealing evidence should uncover the thermal chart")
+        app.buttons["dashboard-tab-History"].click()
+        let month = app.buttons["history-range-month"]
+        XCTAssertTrue(month.waitForExistence(timeout: 4))
+        XCTAssertTrue(month.isHittable, "A page must open at its top")
+        month.click()
+        XCTAssertTrue(month.isSelected)
+        let map = app.descendants(matching: .any)["history-map"], page = app.scrollViews["dashboard-page"]
+        reveal(map, in: page)
+        // Two weeks ago, in the middle of the working day.
+        map.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.5)).click()
+        XCTAssertTrue(app.buttons["panorama-live"].waitForExistence(timeout: 3), "A day opens on its hottest moment")
+        capture(window, "history-day")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.buttons["panorama-live"].waitForNonExistence(timeout: 3))
 
-        app.buttons["dashboard-tab-History"].tap()
-        XCTAssertTrue(app.staticTexts["history-recap-title"].waitForExistence(timeout: 4))
-        let peakInsight = app.buttons["insight-row-peak"]
-        XCTAssertTrue(peakInsight.waitForExistence(timeout: 4))
-        peakInsight.tap()
-        XCTAssertTrue(app.staticTexts["Why this appears"].waitForExistence(timeout: 2))
-        capture(app, "MacFan insights and evidence inspector")
-
-        app.buttons["dashboard-tab-Machine"].tap()
-        let search = app.textFields["sensors-search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 4))
-        XCTAssertTrue(search.isHittable, "A tab must open at its top")
-        capture(app, "MacFan sensors")
-        XCTAssertTrue(app.staticTexts["Session activity"].waitForExistence(timeout: 5))
-        let page = app.scrollViews["dashboard-page"]
-        let powerMetric = app.buttons["battery-metric-power"]
-        reveal(powerMetric, in: page)
-        powerMetric.click()
-        XCTAssertTrue(app.staticTexts["Power flow"].waitForExistence(timeout: 2))
-        let done = app.buttons["Done"]
-        reveal(done, in: page)
-        done.click()
-        XCTAssertTrue(app.staticTexts["Power flow"].waitForNonExistence(timeout: 2))
-
-        reveal(app.buttons["coder-add-mac"], in: page)
+        app.buttons["dashboard-tab-Projects"].click()
+        XCTAssertTrue(app.descendants(matching: .any)["coder-project-mobile-app"].waitForExistence(timeout: 4))
         // The tool ships inside the app, so the connection command must work.
         reveal(app.buttons["coder-copy-agent-command"], in: page)
+        app.buttons["coder-port-stop-3000"].click()
+        let keep = app.windows.buttons["Keep running"].firstMatch
+        XCTAssertTrue(keep.waitForExistence(timeout: 3), "Stopping a server must ask first")
+        keep.click()
 
-        capture(app, "MacFan Battery and tab navigation")
+        app.buttons["dashboard-tab-Mac"].click()
+        let search = app.textFields["sensors-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 4))
+        XCTAssertTrue(search.isHittable, "A page must open at its top")
+        XCTAssertTrue(app.buttons["coder-add-mac"].isHittable)
+        app.buttons["sensor-TC0P"].click()
+        XCTAssertTrue(app.buttons["sensor-compare"].waitForExistence(timeout: 3))
+        XCTAssertEqual(window.frame, frame, "Details must open inside the window")
+        capture(window, "mac-sensor")
+
+        for _ in 0..<2 { app.typeKey(.escape, modifierFlags: []) }
+        XCTAssertTrue(app.buttons["dashboard-tab-Now"].isSelected, "Escape should lead back to the first page")
         app.terminate()
     }
 
-    func testEveryLiveMetricOpensItsOwnTrend() {
-        let app = launchApp(scenario: "build")
-        let page = app.scrollViews["dashboard-page"]
-        XCTAssertTrue(page.waitForExistence(timeout: 5))
+    func testThePaletteFindsAPageAndAMode() {
+        let app = launchApp(scenario: "manual")
+        XCTAssertTrue(app.staticTexts["dashboard-verdict"].waitForExistence(timeout: 5))
         app.activate()
-        for module in ["processor", "memory", "network", "disk"] {
-            let card = app.buttons["module-\(module)"]
-            reveal(card, in: page)
-            card.click()
-            let back = app.buttons["live-module-back"]
-            XCTAssertTrue(back.waitForExistence(timeout: 3), module)
-            // The trend needs a few two-second samples.
-            _ = app.staticTexts["never"].waitForExistence(timeout: module == "disk" ? 0.5 : 5)
-            capture(app.windows.firstMatch, "live-\(module)")
-            app.typeKey(.escape, modifierFlags: [])
-            XCTAssertTrue(card.waitForExistence(timeout: 3), "\(module): Escape should return to the cards")
-        }
+        app.typeKey("k", modifierFlags: .command)
+        XCTAssertTrue(app.textFields["palette-search"].waitForExistence(timeout: 3))
+        app.typeText("proj")
+        capture(app.windows.firstMatch, "palette")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.buttons["dashboard-tab-Projects"].isSelected)
+        app.typeKey("k", modifierFlags: .command)
+        app.typeText("max")
+        app.typeKey(.return, modifierFlags: [])
+        let isMax = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: app.buttons["mode-max"])
+        XCTAssertEqual(XCTWaiter.wait(for: [isMax], timeout: 4), .completed, "Max should be on once the hardware confirmed it")
         app.terminate()
+    }
+
+    /// The settings of Smart and Manual open above the dock and close again.
+    func testSmartAndManualOpenWhatTheyCanBeTold() {
+        for style in ["horizon", "pocket"] {
+            let app = launchApp(scenario: "manual", style: style)
+            XCTAssertTrue(app.staticTexts["dashboard-verdict"].waitForExistence(timeout: 5))
+            app.activate()
+            app.buttons["mode-smartBoost"].click()
+            let quiet = app.buttons["smart-preset-90"]
+            XCTAssertTrue(quiet.waitForExistence(timeout: 3))
+            quiet.click()
+            XCTAssertTrue(quiet.isSelected)
+            capture(app.windows.firstMatch, "smart-panel-\(style)")
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(quiet.waitForNonExistence(timeout: 3))
+            app.buttons["mode-expert"].click()
+            if app.buttons["Unlock Manual"].waitForExistence(timeout: 2) { app.buttons["Unlock Manual"].click() }
+            let curve = app.buttons["manual-curve"]
+            XCTAssertTrue(curve.waitForExistence(timeout: 3))
+            curve.click()
+            XCTAssertTrue(curve.isSelected)
+            let points = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Curve point"))
+            XCTAssertGreaterThanOrEqual(points.count, 4, "\(style): the curve has nothing to drag")
+            capture(app.windows.firstMatch, "manual-panel-\(style)")
+            app.terminate()
+        }
     }
 
     /// Scrolls down until the element can be clicked, as a person would.
@@ -176,7 +205,7 @@ final class MacFanUITests: XCTestCase {
             checkMargins(of: window, in: app, "\(style) \(scenario)")
             if scenario != "fanless" {
                 let fan = app.descendants(matching: .any)["popover-fan-1"]
-                XCTAssertLessThanOrEqual(fan.frame.maxY, window.scrollViews.firstMatch.frame.maxY, "\(style) \(scenario): a fan is hidden under the controls")
+                XCTAssertLessThanOrEqual(fan.frame.maxY, app.buttons["popover-settings"].frame.minY, "\(style) \(scenario): a fan is hidden under the footer")
             }
             capture(window, "popover-\(style)-\(scenario)")
             app.terminate()
@@ -200,7 +229,7 @@ final class MacFanUITests: XCTestCase {
             app.activate()
             let verdict = app.staticTexts["popover-verdict"]
             XCTAssertTrue(verdict.waitForExistence(timeout: 3))
-            XCTAssertEqual(verdict.value as? String ?? verdict.label, scenario == "hot" ? "Ça chauffe." : "Bridé par macOS.")
+            XCTAssertEqual(verdict.value as? String ?? verdict.label, scenario == "hot" ? "Ça chauffe." : "Ralenti par macOS.")
             _ = app.staticTexts["never"].waitForExistence(timeout: 1)
             checkMargins(of: window, in: app, "\(style) \(scenario) in French")
             capture(window, "popover-\(style)-\(scenario)-fr")
@@ -236,6 +265,42 @@ final class MacFanUITests: XCTestCase {
                 "\(style): \(note.label) \(note.value ?? "")"
             )
             capture(window, "popover-\(style)-manual")
+            app.terminate()
+        }
+    }
+
+    func testHorizonWindowInEveryState() { checkWindow("horizon") }
+    func testPaperWindowInEveryState() { checkWindow("paper") }
+    func testPocketWindowInEveryState() { checkWindow("pocket") }
+    func testLinesWindowInEveryState() { checkWindow("lines") }
+
+    /// The window gets what the popover gets: each page in each state, with the
+    /// fans always in reach and nothing past the edges.
+    private func checkWindow(_ style: String) {
+        for scenario in ["idle", "build", "hot", "throttled", "silent", "fanless"] {
+            let app = launchApp(scenario: scenario, style: style)
+            let window = app.windows.firstMatch
+            XCTAssertTrue(app.staticTexts["dashboard-verdict"].waitForExistence(timeout: 5), "\(style) \(scenario)")
+            app.activate()
+            let frame = window.frame
+            for (tab, block) in [("Now", "now-vitals"), ("History", "history-range-month"), ("Projects", "coder-copy-agent-command"), ("Mac", "coder-add-mac")] {
+                let name = "\(style) \(scenario) \(tab)", button = app.buttons["dashboard-tab-\(tab)"]
+                button.click()
+                XCTAssertTrue(button.isSelected, name)
+                let content = app.descendants(matching: .any)[block]
+                XCTAssertTrue(content.waitForExistence(timeout: 4), "\(name): \(block) is missing")
+                XCTAssertGreaterThanOrEqual(content.frame.minX, frame.minX + 12, "\(name): \(block) touches the left edge")
+                XCTAssertLessThanOrEqual(content.frame.maxX, frame.maxX - 12, "\(name): \(block) touches the right edge")
+                XCTAssertTrue(app.staticTexts["dashboard-temperature"].exists, "\(name): no temperature")
+                XCTAssertEqual(app.buttons["mode-max"].exists, scenario != "fanless", name)
+                if scenario != "fanless" {
+                    XCTAssertTrue(app.buttons["mode-system"].isHittable, "\(name): Auto must always be in reach")
+                    XCTAssertTrue(frame.contains(app.buttons["mode-expert"].frame), "\(name): a mode left the window")
+                }
+                XCTAssertEqual(window.frame, frame, "\(name): the window changed its size")
+                _ = app.staticTexts["never"].waitForExistence(timeout: 0.6)
+                capture(window, "window-\(style)-\(scenario)-\(tab.lowercased())")
+            }
             app.terminate()
         }
     }
@@ -282,7 +347,7 @@ final class MacFanUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["dashboard-verdict"].waitForExistence(timeout: 5), style)
             XCTAssertTrue(app.staticTexts["dashboard-temperature"].exists, style)
             app.activate()
-            for tab in ["Now", "History", "Machine"] {
+            for tab in ["Now", "History", "Projects", "Mac"] {
                 app.buttons["dashboard-tab-\(tab)"].tap()
                 _ = app.staticTexts["never"].waitForExistence(timeout: 1.5)
                 capture(app.windows.firstMatch, "dashboard-\(tab.lowercased())-\(style)")
@@ -297,18 +362,16 @@ final class MacFanUITests: XCTestCase {
     func testDashboardAndSettingsInEveryLanguage() {
         for (language, scenario) in [("english", "build"), ("french", "hot")] {
             let app = launchApp(scenario: scenario, language: language)
-            XCTAssertTrue(app.staticTexts["dashboard-title"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["dashboard-verdict"].waitForExistence(timeout: 5))
             app.activate()
-            for tab in ["Now", "History", "Machine"] {
+            for tab in ["Now", "History", "Projects", "Mac"] {
                 app.buttons["dashboard-tab-\(tab)"].tap()
                 _ = app.staticTexts["never"].waitForExistence(timeout: 1.5)
                 capture(app.windows.firstMatch, "dashboard-\(tab.lowercased())-\(language)")
                 let page = app.scrollViews["dashboard-page"]
-                for part in 2...(tab == "Machine" ? 6 : 3) {
-                    page.scroll(byDeltaX: 0, deltaY: -620)
-                    _ = app.staticTexts["never"].waitForExistence(timeout: 0.5)
-                    capture(app.windows.firstMatch, "dashboard-\(tab.lowercased())-\(language)-\(part)")
-                }
+                page.scroll(byDeltaX: 0, deltaY: -620)
+                _ = app.staticTexts["never"].waitForExistence(timeout: 0.5)
+                capture(app.windows.firstMatch, "dashboard-\(tab.lowercased())-\(language)-2")
             }
             app.terminate()
 

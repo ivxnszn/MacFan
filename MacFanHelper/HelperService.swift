@@ -236,7 +236,7 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate, @unchecked Sen
 
             do {
                 let hardware = try self.ensureHardware()
-                let requested: [Int: Double]
+                var requested: [Int: Double]
                 switch mode {
                 case "max":
                     guard fanIDs.isEmpty, rpms.isEmpty else {
@@ -255,14 +255,8 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate, @unchecked Sen
                 }
 
                 let temperature = try hardware.hottestTemperature()
-                let maximums = hardware.targetsForMaximum()
-                if temperature >= 92,
-                   requested.contains(where: { id, rpm in rpm < (maximums[id] ?? rpm) - 1 }) {
-                    self.restoreLocked(reason: "lower manual target rejected at critical temperature")
-                    reply(false, [], [], "The Mac is \(Int(temperature.rounded()))°C. Use Max until it cools below 92°C.")
-                    return
-                }
-
+                // The reply carries the targets that were really set.
+                requested = CriticalHeat.targets(requested, maximums: hardware.targetsForMaximum(), at: temperature)
                 try hardware.apply(targets: requested)
                 self.lease.activate(sessionID: sessionID)
                 self.refreshWatchdogCadence()
@@ -414,11 +408,11 @@ final class MacFanHelperService: NSObject, NSXPCListenerDelegate, @unchecked Sen
                 restoreLocked(reason: "invalid fan telemetry or manual mode lost")
                 return
             }
-            if temperature >= 92 {
-                let maximums = hardware.targetsForMaximum()
-                if activeTargets != maximums {
-                    restoreLocked(reason: "critical temperature while lower manual target active")
-                }
+            let needed = CriticalHeat.targets(activeTargets, maximums: hardware.targetsForMaximum(), at: temperature)
+            if needed != activeTargets {
+                try hardware.apply(targets: needed)
+                activeTargets = needed
+                helperLog.notice("critical temperature: manual targets raised to maximum")
             }
         } catch {
             restoreLocked(reason: "watchdog telemetry failure: \(error.localizedDescription)")

@@ -82,8 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             } else if ProcessInfo.processInfo.environment["MACFAN_UI_TEST_SETTINGS"] == "1" {
                 settingsController?.show()
             } else {
-                dashboardController?.show()
+                dashboardController?.show(tab: FixtureSnapshot.page)
             }
+            FixtureSnapshot.takeIfAsked()
         }
     }
 

@@ -62,10 +62,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 }
 
 extension NSWindow {
-    /// The frame of a window belongs to the style too.
-    func wear(_ style: AppStyle) {
+    /// The frame of a window belongs to the style too. Without a mood, its
+    /// colours stay calm.
+    func wear(_ style: AppStyle, _ mood: PixelMood? = nil) {
+        let theme = mood.map { PixelTheme(style: style, mood: $0) } ?? .window(style)
         appearance = NSAppearance(named: style.isLight ? .aqua : .darkAqua)
-        backgroundColor = NSColor(Color(hex: WindowTones.of(style).canvas))
+        backgroundColor = NSColor(style == .pocket ? PixelTheme.window(.pocket).ground : theme.ground)
     }
 }
 

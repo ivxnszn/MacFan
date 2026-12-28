@@ -20,16 +20,6 @@ struct SmartBoostPolicy: Codable, Equatable, Sendable {
     static let comfort = SmartBoostPolicy(triggerCelsius: 80, cooldownDelta: 8, cooldownHold: 300)
     static let balanced = SmartBoostPolicy(triggerCelsius: 85, cooldownDelta: 10, cooldownHold: 120)
     static let quiet = SmartBoostPolicy(triggerCelsius: 90, cooldownDelta: 12, cooldownHold: 60)
-
-    /// The preset this policy currently matches, if any (for UI selection).
-    var presetName: String? {
-        switch self {
-        case .comfort: LocalizedCopy.text("Comfort")
-        case .balanced: LocalizedCopy.text("Balanced")
-        case .quiet: LocalizedCopy.text("Quiet")
-        default: nil
-        }
-    }
 }
 
 struct SmartBoostEngine: Sendable {
@@ -85,5 +75,15 @@ struct SmartBoostEngine: Sendable {
     mutating func reset() {
         isBoosting = false
         cooldownStartedAt = nil
+    }
+}
+
+extension SmartBoostPolicy {
+    /// The threshold is the owner's; how long to hold comes from the nearest of
+    /// the three named settings.
+    static func nearest(to celsius: Double) -> SmartBoostPolicy {
+        var policy = [SmartBoostPolicy.comfort, .balanced, .quiet].min { abs($0.triggerCelsius - celsius) < abs($1.triggerCelsius - celsius) } ?? .balanced
+        policy.triggerCelsius = celsius
+        return policy
     }
 }

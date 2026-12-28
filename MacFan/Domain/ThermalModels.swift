@@ -121,16 +121,11 @@ struct FanReading: Identifiable, Codable, Hashable, Sendable {
     /// Every meter counts from standing still, so a speed reads the same
     /// everywhere and a fan that turns never looks stopped.
     var share: Double { share(of: actualRPM) }
-    var targetShare: Double? { firmwareTargetRPM.map(share(of:)) }
 
     private func share(of rpm: Double) -> Double {
         let share = rpm / displayCeilingRPM
         return share.isFinite ? min(1, max(0, share)) : 0
     }
-
-    var hasObservedOverspeed: Bool { actualRPM > maximumRPM * 1.005 }
-    var displayActual: String { "\(Int(actualRPM.rounded()))" }
-    var displayFirmwareTarget: String { firmwareTargetRPM.map { "\(Int($0.rounded()))" } ?? "Auto" }
 }
 
 extension [FanReading] {
@@ -181,9 +176,6 @@ struct TelemetrySample: Identifiable, Codable, Hashable, Sendable {
 
     var id: Date { timestamp }
     var displayTemperatureCelsius: Double? { cpuCelsius ?? hottestCelsius }
-    var displayMinimumTemperatureCelsius: Double? {
-        cpuCelsius != nil ? (minCPUCelsius ?? cpuCelsius) : (minCelsius ?? hottestCelsius)
-    }
     var displayMaximumTemperatureCelsius: Double? {
         cpuCelsius != nil ? (maxCPUCelsius ?? cpuCelsius) : (maxCelsius ?? hottestCelsius)
     }

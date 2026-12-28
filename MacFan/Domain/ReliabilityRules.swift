@@ -88,25 +88,14 @@ enum ThermalStatusCopy {
         return thermalStateRaw >= 2
     }
 
-    static func systemHeaderTitle(thermalStateRaw: Int?) -> String {
-        guard let thermalStateRaw else { return LocalizedCopy.text("Waiting for thermal state") }
-        if thermalStateRaw <= 0 { return LocalizedCopy.text("macOS is not slowing this Mac") }
-        if thermalStateRaw == 1 { return LocalizedCopy.text("macOS reports a fair thermal state") }
-        return LocalizedCopy.text("macOS reports thermal pressure")
-    }
-
-    enum HealthDot: Equatable, Sendable {
-        case unknown
-        case nominal
-        case fair
-        case serious
-    }
-
-    static func healthDot(thermalStateRaw: Int?) -> HealthDot {
-        guard let thermalStateRaw else { return .unknown }
-        if thermalStateRaw >= 2 { return .serious }
-        if thermalStateRaw == 1 { return .fair }
-        return .nominal
+    /// The level macOS reports, in a word. The performance drops from "strong" on.
+    static func pressure(thermalStateRaw: Int) -> String {
+        switch thermalStateRaw {
+        case 0: LocalizedCopy.text("none right now")
+        case 1: LocalizedCopy.text("light")
+        case 2: LocalizedCopy.text("strong")
+        default: LocalizedCopy.text("critical")
+        }
     }
 }
 
@@ -153,20 +142,6 @@ enum NetworkInterfaceFilter {
     /// the reported throughput.
     static func isPhysical(_ name: String) -> Bool {
         name.hasPrefix("en") && name.dropFirst(2).allSatisfy(\.isNumber)
-    }
-}
-
-enum ChartTimebase {
-    /// X position from timestamps so a measurement gap stays a visible gap.
-    static func xPositions(timestamps: [Date], plotMinX: Double, plotWidth: Double) -> [Double] {
-        guard let first = timestamps.first, let last = timestamps.last else { return [] }
-        let span = last.timeIntervalSince(first)
-        guard span > 0 else {
-            return timestamps.map { _ in plotMinX }
-        }
-        return timestamps.map { timestamp in
-            plotMinX + plotWidth * timestamp.timeIntervalSince(first) / span
-        }
     }
 }
 

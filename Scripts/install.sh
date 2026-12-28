@@ -8,7 +8,7 @@
 set -euo pipefail
 
 usage() {
-  print "Usage: install.sh [--with-fan-control] [--version 0.9.0] [--no-open]"
+  print "Usage: install.sh [--with-fan-control] [--version 0.10.0] [--no-open]"
   print "                  [--from path/to/MacFan.app] [--replace-macs-fan-control]"
 }
 

@@ -90,7 +90,7 @@ final class StatusItemController: NSObject {
                 guard let self else { return }
                 let style = settings.style
                 popover.appearance = NSAppearance(named: style.isLight ? .aqua : .darkAqua)
-                popover.contentSize = PopoverView.size(for: style, hasFans: model.thermal.mayHaveFans)
+                popover.contentSize = PopoverView.size(for: style, hasFans: (model.thermal.mayHaveFans || model.control.holdsFans))
             },
             // One position per reading, only while the fans turn. The menu bar
             // shows life without owning a timer.
@@ -150,7 +150,7 @@ final class StatusItemController: NSObject {
         if popover.contentViewController == nil {
             popover.contentViewController = makePopoverContent()
         }
-        popover.contentSize = PopoverView.size(for: settings.style, hasFans: model.thermal.mayHaveFans)
+        popover.contentSize = PopoverView.size(for: settings.style, hasFans: (model.thermal.mayHaveFans || model.control.holdsFans))
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
         model.surfaceDidShow(.popover)

@@ -44,31 +44,6 @@ enum MenuBarFormat: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// How the temperature history renders — the same series, three ways.
-enum ThermalChartStyle: String, CaseIterable, Identifiable, Sendable {
-    case line
-    case area
-    case ribbon
-
-    var id: String { rawValue }
-
-    var symbol: String {
-        switch self {
-        case .line: "chart.xyaxis.line"
-        case .area: "chart.line.uptrend.xyaxis"
-        case .ribbon: "waveform.path.ecg.rectangle"
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .line: LocalizedCopy.text("Line")
-        case .area: LocalizedCopy.text("Area")
-        case .ribbon: LocalizedCopy.text("Ribbon")
-        }
-    }
-}
-
 /// User preferences persisted in UserDefaults. Everything stays local.
 @MainActor
 @Observable
@@ -107,24 +82,6 @@ final class AppSettings {
             }
         }
     }
-    var showPopoverFanBank: Bool {
-        didSet { defaults.set(showPopoverFanBank, forKey: Keys.showPopoverFanBank) }
-    }
-    var showDashboardRPMChart: Bool {
-        didSet { defaults.set(showDashboardRPMChart, forKey: Keys.showDashboardRPMChart) }
-    }
-    var showDashboardInlineInsights: Bool {
-        didSet { defaults.set(showDashboardInlineInsights, forKey: Keys.showDashboardInlineInsights) }
-    }
-    var showDashboardLiveModules: Bool {
-        didSet { defaults.set(showDashboardLiveModules, forKey: Keys.showDashboardLiveModules) }
-    }
-    var showDashboardSupportingAnalytics: Bool {
-        didSet { defaults.set(showDashboardSupportingAnalytics, forKey: Keys.showDashboardSupportingAnalytics) }
-    }
-    var thermalChartStyle: ThermalChartStyle {
-        didSet { defaults.set(thermalChartStyle.rawValue, forKey: Keys.thermalChartStyle) }
-    }
     var alertsEnabled: Bool {
         didSet { defaults.set(alertsEnabled, forKey: Keys.alertsEnabled) }
     }
@@ -160,12 +117,6 @@ final class AppSettings {
         style = defaults.string(forKey: AppStyle.defaultsKey).flatMap(AppStyle.init) ?? .horizon
         menuBarFormat = defaults.string(forKey: Keys.menuBarFormat).flatMap(MenuBarFormat.init) ?? .temperatureAndMode
         launchAtLogin = readsLoginItemStatus && SMAppService.mainApp.status == .enabled
-        showPopoverFanBank = defaults.object(forKey: Keys.showPopoverFanBank) as? Bool ?? true
-        showDashboardRPMChart = defaults.object(forKey: Keys.showDashboardRPMChart) as? Bool ?? true
-        showDashboardInlineInsights = defaults.object(forKey: Keys.showDashboardInlineInsights) as? Bool ?? true
-        showDashboardLiveModules = defaults.object(forKey: Keys.showDashboardLiveModules) as? Bool ?? true
-        showDashboardSupportingAnalytics = defaults.object(forKey: Keys.showDashboardSupportingAnalytics) as? Bool ?? true
-        thermalChartStyle = defaults.string(forKey: Keys.thermalChartStyle).flatMap(ThermalChartStyle.init) ?? .area
         alertsEnabled = defaults.bool(forKey: Keys.alertsEnabled)
         let threshold = defaults.double(forKey: Keys.alertThreshold)
         alertThresholdCelsius = threshold == 0 ? 85 : min(max(threshold, 70), 100)
@@ -179,12 +130,6 @@ final class AppSettings {
         static let temperatureUnit = "macfan.temperatureUnit"
         static let language = "macfan.language"
         static let menuBarFormat = "macfan.menuBarFormat"
-        static let showPopoverFanBank = "macfan.popover.fanBank"
-        static let showDashboardRPMChart = "macfan.dashboard.rpmChart"
-        static let showDashboardInlineInsights = "macfan.dashboard.inlineInsights"
-        static let showDashboardLiveModules = "macfan.dashboard.liveModules"
-        static let showDashboardSupportingAnalytics = "macfan.dashboard.supportingAnalytics"
-        static let thermalChartStyle = "macfan.dashboard.thermalChartStyle"
         static let alertsEnabled = "macfan.alerts.enabled"
         static let pinnedSensorKeys = "macfan.sensors.pinned"
         static let alertThreshold = "macfan.alerts.thresholdCelsius"

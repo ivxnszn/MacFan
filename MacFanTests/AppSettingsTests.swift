@@ -15,7 +15,6 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.temperatureUnit, .celsius)
         XCTAssertEqual(settings.menuBarFormat, .temperatureAndMode)
         XCTAssertFalse(settings.launchAtLogin)
-        XCTAssertTrue(settings.showPopoverFanBank)
         XCTAssertEqual(settings.style, .horizon)
         XCTAssertFalse(settings.alertsEnabled)
         XCTAssertEqual(settings.alertThresholdCelsius, 85)
@@ -39,14 +38,10 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(second.alertThresholdCelsius, 90)
     }
 
-    func testFixtureResetsHiddenModulesAndPopoverLayoutBetweenLaunches() {
+    func testAFixtureForgetsTheStyleBetweenLaunches() {
         let first = AppSettings.uiFixture()
-        first.showDashboardLiveModules = false
-        first.showPopoverFanBank = false
         first.style = .lines
         let reopened = AppSettings.uiFixture()
-        XCTAssertTrue(reopened.showDashboardLiveModules)
-        XCTAssertTrue(reopened.showPopoverFanBank)
         XCTAssertEqual(reopened.style, .horizon)
     }
 

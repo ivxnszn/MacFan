@@ -488,7 +488,15 @@ actor FixtureTelemetryService: ThermalTelemetryProviding {
             cpu: cpu,
             gpu: gpu,
             fans: fans,
-            sensors: [cpu, gpu, battery],
+            sensors: [cpu, gpu, battery] + (0..<12).map { index in
+                // Cores differ by a few degrees, and never pass the hottest one.
+                let isFast = index >= 4, number = isFast ? index - 3 : index + 1
+                return SensorReading(
+                    key: isFast ? "Tp0\(number)" : "Te0\(number)",
+                    name: "\(LocalizedCopy.text("CPU")) \(isFast ? "P" : "E")\(number)",
+                    celsius: celsius - 1 - Double((index * 5) % 9) * (celsius - 30) / 60 - (isFast ? 0 : 6) + wobble * Double(index % 3) * 0.6
+                )
+            },
             sourceStatus: LocalizedCopy.text("Sample readings")
         )
     }

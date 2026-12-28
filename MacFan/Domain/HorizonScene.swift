@@ -22,12 +22,24 @@ struct HorizonScene: PixelScene {
         /// Rows from the top that hold the figures. No ridge reaches them, nor
         /// the salamander that walks on it.
         var textRows = 0
+        /// Rows of the tabs, at the very top. No wind crosses them.
+        var topRows = 0
+        /// Columns before the ridge begins, for a strip that has the figures
+        /// beside the land and not above it.
+        var leading = 0
         /// Sunglasses and a shooting star. They never touch a reading.
         var celebrates = false
     }
 
     static let coldest = 35.0
     static let hottest = 105.0
+    /// Where a temperature stands between the two, from 0 to 1. Every picture of
+    /// MacFan uses this one scale, and it is linear: ten degrees are ten degrees.
+    static func share(of celsius: Double) -> Double {
+        guard celsius.isFinite else { return 0 }
+        return min(1, max(0, (celsius - coldest) / (hottest - coldest)))
+    }
+
     /// From the centre of the sun to the right edge. It never meets the figures.
     static let sunInset = 22
     private static let fadeFrames = 9
@@ -40,6 +52,9 @@ struct HorizonScene: PixelScene {
         let ridge: [Int]
     }
 
+    /// The ground where nothing was recorded: still water, five rows of it.
+    private static let water = 5
+
     private struct BackdropKey: Equatable {
         let mood: PixelMood
         let sunRow: Int?
@@ -48,6 +63,7 @@ struct HorizonScene: PixelScene {
         let width: Int
         let height: Int
         let textRows: Int
+        let leading: Int
         let ridge: [Double?]
         let farRidge: [Double?]
     }
@@ -131,11 +147,13 @@ struct HorizonScene: PixelScene {
     /// The land and the sky, painted again only when a reading moved them.
     private func settled(mood: PixelMood, width: Int, height: Int, kept: Backdrop?) -> Backdrop {
         let share = (shownCelsius - Self.coldest) / (Self.hottest - Self.coldest)
+        let radius = Int((11 + share * 7).rounded()), risen = Int((Double(height) * (0.75 - share * 0.5)).rounded())
         let key = BackdropKey(
             mood: mood,
-            sunRow: state.celsius == nil ? nil : Int((Double(height) * (0.75 - share * 0.5)).rounded()),
-            sunRadius: Int((11 + share * 7).rounded()),
-            rise: rise, width: width, height: height, textRows: state.textRows, ridge: state.ridge, farRidge: state.farRidge
+            // It climbs up to the buttons and no further. A strip is too low for it.
+            sunRow: state.celsius == nil || (state.leading > 0 && height < 45) ? nil : max(state.topRows + radius, risen),
+            sunRadius: radius,
+            rise: rise, width: width, height: height, textRows: state.textRows, leading: min(state.leading, width / 2), ridge: state.ridge, farRidge: state.farRidge
         )
         if let kept, kept.key == key { return kept }
         return Self.paint(key)
@@ -148,14 +166,30 @@ struct HorizonScene: PixelScene {
         let ground = PixelBitmap.word(palette.ground), sun = PixelBitmap.word(palette.sun)
         let grown = Double(key.rise) / Double(riseFrames)
         let foothills = 5, room = max(0, height - key.textRows - (key.textRows > 0 ? salamanderHeight : 0))
-        let summit = min(rows * 0.5, Double(max(0, room - foothills)))
+        // A strip has no figure in its sky, so its land may stand higher.
+        let summit = key.leading > 0 ? rows * 0.58 : min(rows * 0.5, Double(max(0, room - foothills)))
         let farSummit = min(rows * 0.44, Double(max(0, room - 18)))
-        let near = stretch(key.ridge, to: width).map { value -> Int in
-            let share = value.map { min(1, max(0, ($0 - coldest) / (hottest - coldest))) } ?? 0
-            // Steeper towards the top: ten degrees matter more when it is hot.
-            return height - foothills - Int((pow(share, 1.6) * summit * grown).rounded())
+        let trail = [Double?](repeating: nil, count: key.leading) + TrailSeries.fit(key.ridge, to: width - key.leading)
+        var near = trail.map { value -> Int in
+            height - foothills - Int(((value.map(share) ?? 0) * summit * grown).rounded())
         }
-        let distant = stretch(key.farRidge, to: width).enumerated().map { x, value -> Int in
+        // Beside the figures the land goes on flat from the first reading. It has
+        // no crest there, so nobody takes it for a temperature.
+        if key.leading > 0, key.leading < width {
+            // The first reading is rarely in the very first column.
+            let first = trail.firstIndex { $0 != nil } ?? width, shore = first - key.leading <= 18 ? first : key.leading
+            for x in 0..<shore { near[x] = near[min(shore, width - 1)] }
+        }
+        // The crest carries the colour of its own temperature, so an old peak
+        // still looks hot under a cool sky. Where it would melt into the sky of
+        // the same colour, it takes the light of the sun.
+        let crest = trail.map { value -> UInt32 in
+            guard let value else { return ground }
+            let was = PixelMood.current(cpuCelsius: value, thermalPressure: false)
+            return was == key.mood ? sun : PixelBitmap.word(HorizonPalette.of(was).sky[3])
+        }
+        let fans = [Double?](repeating: nil, count: key.leading) + TrailSeries.fit(key.farRidge, to: width - key.leading)
+        let distant = fans.enumerated().map { x, value -> Int in
             let hill = 4 + 3 * sin(Double(x) * 0.19) + 2 * sin(Double(x) * 0.07 + 2)
             return height - min(room, 9 + Int((hill + (value ?? 0) * farSummit * grown).rounded()))
         }
@@ -163,14 +197,22 @@ struct HorizonScene: PixelScene {
         var picture = PixelBitmap(width: width, height: height, fill: palette.ground)
         for y in 0..<height {
             // The light gathers low, so the sky stays dark behind the figures.
-            let tone = min(3.999, pow(Double(y) / (rows - 14), 1.6) * 4), band = Int(tone), blend = Float(tone - Double(band))
+            let light = min(3.999, pow(Double(y) / (rows - 14), 1.6) * 4)
             for x in 0..<width {
-                if y > near[x] { continue }
+                // Beside a strip the figures stand in the sky itself, so it stays dark
+                // there and gets lighter over some fifty columns.
+                let tone = min(light, key.leading == 0 ? 4 : 1.2 + 2.8 * max(0, Double(x - key.leading + 6) / 48))
+                let band = Int(tone), blend = Float(tone - Double(band))
+                if trail[x] == nil, x >= key.leading, y >= height - water, (x + y) % 2 == 0 {
+                    picture.put(x, y, word: far)
+                    continue
+                }
+                if y > near[x] + 1 { continue }
                 let threshold = PixelDither.thresholds[(y & 7) * 8 + (x & 7)]
                 let color: UInt32
-                if y == near[x] {
-                    color = sky[2]
-                } else if y >= distant[x] {
+                if y >= near[x] {
+                    color = crest[x]
+                } else if y >= distant[x], distant[x] <= near[x] - 3 {
                     color = threshold < Float(y - distant[x]) / 40 ? ground : far
                 } else {
                     var level = blend > threshold ? band + 1 : band
@@ -188,24 +230,13 @@ struct HorizonScene: PixelScene {
         return Backdrop(key: key, picture: picture, ridge: near)
     }
 
-    /// The series over the full width. A hole in the trail stays a hole.
-    private static func stretch(_ series: [Double?], to width: Int) -> [Double?] {
-        guard series.count > 1, width > 1 else { return [Double?](repeating: series.first ?? nil, count: width) }
-        return (0..<width).map { x in
-            let position = Double(x) / Double(width - 1) * Double(series.count - 1)
-            let left = Int(position), right = min(series.count - 1, left + 1)
-            guard let from = series[left] else { return series[right] == nil || position - Double(left) < 0.5 ? nil : series[right] }
-            guard let to = series[right] else { return position - Double(left) < 0.5 ? from : nil }
-            return from + (to - from) * (position - Double(left))
-        }
-    }
-
     private func drawWind(_ picture: inout PixelBitmap, ridge: [Int], sun: UInt32) {
         let width = picture.width, height = Double(picture.height), ink = PixelBitmap.word(sun)
         for index in 0..<streaks {
             // Every other streak runs low, where it may cross the full width.
             let isLow = index % 2 == 1
-            let y = Int(isLow ? height * (0.6 + Self.noise(index, 3) * 0.14) : height * (0.06 + Self.noise(index, 5) * 0.4))
+            let high = Double(state.topRows) + (height * 0.46 - Double(state.topRows)) * (0.13 + Self.noise(index, 5) * 0.87)
+            let y = Int(isLow ? height * (0.6 + Self.noise(index, 3) * 0.14) : high)
             let length = 7 + Int(Self.noise(index, 7) * 14), from = isLow ? 0 : min(state.textColumns, width)
             let span = Double(width - from + length)
             let travelled = Double(frame) * (2 + 3 * min(1, state.wind)) + Self.noise(index, 9) * span
@@ -223,7 +254,7 @@ struct HorizonScene: PixelScene {
         let step = frame % 48
         guard step < 16 else { return }
         for tail in 0..<8 where tail < 3 || tail % 2 == 0 {
-            picture.put(picture.width - 6 - step * 4 + tail * 2, 3 + step - tail / 2, word: PixelBitmap.word(sun))
+            picture.put(picture.width - 6 - step * 4 + tail * 2, state.topRows + 3 + step - tail / 2, word: PixelBitmap.word(sun))
         }
     }
 

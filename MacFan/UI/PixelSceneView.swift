@@ -43,11 +43,14 @@ struct PixelSceneView<Picture: PixelScene>: NSViewRepresentable {
     let state: Picture.State
     /// The side of one pixel, in points.
     let pixel: CGFloat
+    /// A click that no one in the picture answered, from the top left, in points.
+    var onClick: ((CGPoint) -> Void)?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(_ type: Picture.Type, state: Picture.State, pixel: CGFloat) {
+    init(_ type: Picture.Type, state: Picture.State, pixel: CGFloat, onClick: ((CGPoint) -> Void)? = nil) {
         self.state = state
         self.pixel = pixel
+        self.onClick = onClick
     }
 
     private var isStill: Bool {
@@ -59,6 +62,7 @@ struct PixelSceneView<Picture: PixelScene>: NSViewRepresentable {
     }
 
     func updateNSView(_ view: PixelSceneLayerView, context: Context) {
+        view.onClick = onClick
         view.show(state, as: Picture.self, isStill: isStill)
     }
 }
@@ -71,6 +75,7 @@ final class PixelSceneLayerView: NSView {
     private var isStill = true
     private var timer: Timer?
     private var drawnSize = CGSize.zero
+    var onClick: ((CGPoint) -> Void)?
 
     init(scene: any PixelScene, pixel: CGFloat) {
         self.scene = scene
@@ -123,12 +128,17 @@ final class PixelSceneLayerView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        guard !isStill, scene.touch(x: Int(point.x / pixel), y: Int((bounds.height - point.y) / pixel)) else {
+        if !isStill, scene.touch(x: Int(point.x / pixel), y: Int((bounds.height - point.y) / pixel)) {
+            updateTimer()
+        } else if let onClick {
+            onClick(CGPoint(x: point.x, y: bounds.height - point.y))
+        } else {
             super.mouseDown(with: event)
-            return
         }
-        updateTimer()
     }
+
+    /// Under the title bar a press would move the window instead of answering.
+    override var mouseDownCanMoveWindow: Bool { onClick == nil }
 
     @objc private func visibilityChanged(_ notification: Notification) {
         guard notification.object as? NSWindow === window else { return }

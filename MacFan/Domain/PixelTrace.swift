@@ -31,16 +31,6 @@ enum PixelTrace {
         }
     }
 
-    /// A square marker centred on the cell that holds `center`.
-    static func dot(at center: CGPoint, size: CGFloat) -> CGRect {
-        CGRect(
-            x: (center.x / pixel).rounded(.down) * pixel + pixel / 2 - size / 2,
-            y: (center.y / pixel).rounded(.down) * pixel + pixel / 2 - size / 2,
-            width: size,
-            height: size
-        )
-    }
-
     private static func columns(_ points: [CGPoint]) -> [(x: CGFloat, top: CGFloat, bottom: CGFloat)] {
         guard let first = points.first, let last = points.last else { return [] }
         func index(_ x: CGFloat) -> Int { Int((x / pixel).rounded(.down)) }

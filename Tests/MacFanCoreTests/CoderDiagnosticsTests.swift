@@ -47,16 +47,6 @@ final class CoderDiagnosticsTests: XCTestCase {
         XCTAssertEqual(ProjectEnergyGrouping.heating(groups, limit: 5).map(\.project), ["demo", "Google Chrome"])
     }
 
-    func testABarIsAShareOfTheWholeMac() {
-        let groups = [("app", 6.0), ("docker", 2)].map {
-            ProjectEnergyGroup(project: $0.0, topProcess: $0.0, watts: $0.1, processCount: 1, unmeasuredCount: 0)
-        }
-        XCTAssertEqual(ProjectEnergyGrouping.share(of: groups[0], among: groups, systemWatts: 24), 0.25, accuracy: 0.001)
-        XCTAssertEqual(ProjectEnergyGrouping.share(of: groups[0], among: groups, systemWatts: nil), 0.75, accuracy: 0.001)
-        XCTAssertEqual(ProjectEnergyGrouping.share(of: groups[0], among: groups, systemWatts: 3), 0.75, accuracy: 0.001, "a late reading of the whole never makes a bar overflow")
-        XCTAssertEqual(ProjectEnergyGrouping.share(of: groups[0], among: [], systemWatts: nil), 0)
-    }
-
     func testWattsWaitForASecondSample() {
         let groups = ProjectEnergyGrouping.groups(from: [sample(1, "node", energy: 9_000)], elapsed: nil)
         XCTAssertNil(groups[0].watts)

@@ -1,19 +1,5 @@
 import Foundation
 
-struct Insight: Identifiable, Equatable, Sendable {
-    enum Severity: Sendable {
-        case info
-        case notice
-        case warning
-    }
-
-    let id: String
-    let icon: String
-    let title: String
-    let detail: String
-    let severity: Severity
-}
-
 /// What the 24-hour recap concludes, with the measurement behind it.
 enum RecapAdvice: Equatable, Sendable {
     case slowFans(TimeInterval)
@@ -39,35 +25,6 @@ enum InsightsEngine {
     /// Current history rows carry successor-confirmed coverage; this cap keeps
     /// old data from turning sleep or an outage into a thermal claim.
     private static let dwellCap: TimeInterval = 30
-
-    static func insights(
-        history: [TelemetrySample],
-        now: Date,
-        uptime: TimeInterval?,
-        thermalStateRaw: Int?,
-        swapUsedBytes: UInt64?,
-        hardwareMaximumRPM: Double?,
-        unit: TemperatureUnit = .celsius
-    ) -> [Insight] {
-        var result: [Insight] = []
-
-        if let throttling = throttlingInsight(thermalStateRaw: thermalStateRaw) { result.append(throttling) }
-        if let peak = peakInsight(history: history, unit: unit) { result.append(peak) }
-        result.append(timeAboveInsight(history: history, now: now, unit: unit))
-        if let response = fanResponseInsight(history: history, hardwareMaximumRPM: hardwareMaximumRPM) { result.append(response) }
-        if let control = controlTimeInsight(history: history, now: now) { result.append(control) }
-        if let swap = swapInsight(swapUsedBytes: swapUsedBytes) { result.append(swap) }
-        if let uptime, uptime > 60 {
-            result.append(Insight(
-                id: "uptime",
-                icon: "clock",
-                title: LocalizedCopy.format("Uptime %@", Readout.duration(uptime)),
-                detail: LocalizedCopy.text("Time since the last macOS boot."),
-                severity: .info
-            ))
-        }
-        return result
-    }
 
     /// Seconds spent at or above the threshold, using per-sample dwell capped
     /// so history gaps are never counted.
@@ -152,119 +109,6 @@ enum InsightsEngine {
         return nil
     }
 
-    private static func throttlingInsight(thermalStateRaw: Int?) -> Insight? {
-        guard let thermalStateRaw else { return nil }
-        if thermalStateRaw >= 2 {
-            return Insight(
-                id: "throttling",
-                icon: "exclamationmark.triangle.fill",
-                title: LocalizedCopy.text("macOS is reporting thermal pressure"),
-                detail: LocalizedCopy.format("The system is limiting performance right now (state: %@).", thermalStateRaw == 3 ? LocalizedCopy.text("Critical") : LocalizedCopy.text("Serious")),
-                severity: .warning
-            )
-        }
-        return Insight(
-            id: "throttling",
-            icon: "checkmark.seal",
-            title: thermalStateRaw == 1 ? LocalizedCopy.text("Mild thermal pressure") : LocalizedCopy.text("Thermal pressure nominal"),
-            detail: thermalStateRaw == 1
-                ? LocalizedCopy.text("macOS reports a fair thermal state; performance is not yet limited.")
-                : LocalizedCopy.text("macOS reports a nominal thermal state right now."),
-            severity: thermalStateRaw == 1 ? .notice : .info
-        )
-    }
-
-    private static func peakInsight(history: [TelemetrySample], unit: TemperatureUnit) -> Insight? {
-        let peak = history.max {
-            ($0.displayMaximumTemperatureCelsius ?? -.infinity) < ($1.displayMaximumTemperatureCelsius ?? -.infinity)
-        }
-        guard let peak, let celsius = peak.displayMaximumTemperatureCelsius else { return nil }
-        return Insight(
-            id: "peak",
-            icon: "flame",
-            title: LocalizedCopy.format("Peak %@ at %@", unit.degreesWithUnit(celsius), Readout.time(peak.timestamp)),
-            detail: celsius >= hotThresholdCelsius
-                ? LocalizedCopy.format("The hottest recorded moment in the last 24 hours crossed the %@ line.", unit.degreesWithUnit(hotThresholdCelsius))
-                : LocalizedCopy.format("The hottest recorded moment in the last 24 hours stayed under %@.", unit.degreesWithUnit(hotThresholdCelsius)),
-            severity: celsius >= hotThresholdCelsius ? .notice : .info
-        )
-    }
-
-    private static func timeAboveInsight(history: [TelemetrySample], now: Date, unit: TemperatureUnit) -> Insight {
-        let seconds = secondsAbove(hotThresholdCelsius, history: history, now: now)
-        if seconds < 1 {
-            return Insight(
-                id: "time-above",
-                icon: "thermometer.low",
-                title: LocalizedCopy.format("No time above %@", unit.degreesWithUnit(hotThresholdCelsius)),
-                detail: LocalizedCopy.format("In the recorded last 24 hours the CPU never held %@ or more.", unit.degreesWithUnit(hotThresholdCelsius)),
-                severity: .info
-            )
-        }
-        return Insight(
-            id: "time-above",
-            icon: "thermometer.high",
-            title: LocalizedCopy.format("%@ above %@", Readout.duration(seconds), unit.degreesWithUnit(hotThresholdCelsius)),
-            detail: LocalizedCopy.format("Total recorded time at or above %@ in the last 24 hours.", unit.degreesWithUnit(hotThresholdCelsius)),
-            severity: .notice
-        )
-    }
-
-    private static func fanResponseInsight(history: [TelemetrySample], hardwareMaximumRPM: Double?) -> Insight? {
-        guard let hardwareMaximumRPM, hardwareMaximumRPM > 0 else { return nil }
-        let sawSpike = history.contains { ($0.displayMaximumTemperatureCelsius ?? -.infinity) >= hotThresholdCelsius }
-        guard sawSpike else { return nil }
-        if let delay = fanResponseSeconds(history: history, hardwareMaximumRPM: hardwareMaximumRPM) {
-            return Insight(
-                id: "fan-response",
-                icon: "fanblades",
-                title: LocalizedCopy.format("Fans hit near-max %@ after the spike", Readout.duration(delay)),
-                detail: LocalizedCopy.format("Delay between first crossing %@ and fans reaching 90%% of their maximum.", TemperatureUnit.current.degreesWithUnit(hotThresholdCelsius)),
-                severity: delay > 120 ? .notice : .info
-            )
-        }
-        return Insight(
-            id: "fan-response",
-            icon: "fanblades",
-            title: LocalizedCopy.text("No near-maximum fan event observed"),
-            detail: LocalizedCopy.format("CPU crossed %@, but recorded fan speed stayed under 90%% of maximum. A brief episode may not need full speed.", TemperatureUnit.current.degreesWithUnit(hotThresholdCelsius)),
-            severity: .info
-        )
-    }
-
-    private static func controlTimeInsight(history: [TelemetrySample], now: Date) -> Insight? {
-        var total: TimeInterval = 0
-        for (index, sample) in history.enumerated() {
-            if let durations = sample.modeDurations {
-                total += durations.reduce(0) { partial, entry in
-                    entry.key == .system ? partial : partial + max(0, entry.value)
-                }
-            } else if sample.mode != .system {
-                total += observedDwell(for: sample, at: index, history: history, now: now)
-            }
-        }
-        guard total >= 1 else { return nil }
-        return Insight(
-            id: "control-time",
-            icon: "wind",
-            title: LocalizedCopy.format("MacFan controlled the fans for %@", Readout.duration(total)),
-            detail: LocalizedCopy.text("Recorded time in Smart, Max or Manual mode over the last 24 hours."),
-            severity: .info
-        )
-    }
-
-    private static func swapInsight(swapUsedBytes: UInt64?) -> Insight? {
-        guard let swapUsedBytes, swapUsedBytes > 512 * 1_024 * 1_024 else { return nil }
-        let gigabytes = Double(swapUsedBytes) / 1_073_741_824
-        return Insight(
-            id: "swap",
-            icon: "memorychip",
-            title: LocalizedCopy.format("%.1f GB of swap in use", gigabytes),
-            detail: LocalizedCopy.text("Sustained swap use can add background I/O and heat."),
-            severity: gigabytes > 4 ? .warning : .notice
-        )
-    }
-
     private static func observedDwell(
         for sample: TelemetrySample,
         at index: Int,
@@ -277,6 +121,11 @@ enum InsightsEngine {
     }
 
     // MARK: - Recap figures
+
+    /// How much time the samples stand for. Sleep and outages count for nothing.
+    static func recordedSeconds(history: [TelemetrySample], now: Date) -> TimeInterval {
+        history.enumerated().reduce(0) { $0 + observedDwell(for: $1.element, at: $1.offset, history: history, now: now) }
+    }
 
     /// Coverage-weighted average temperature from recorded samples. Uses display CPU temp.
     static func averageTemperature(history: [TelemetrySample]) -> Double? {
@@ -315,31 +164,6 @@ enum InsightsEngine {
         return totals.mapValues { $0 / total }
     }
 
-    /// Observed temperature swing (max - min display CPU) across the history window. Uses extrema when present.
-    static func temperatureSwing(history: [TelemetrySample]) -> Double? {
-        let mins = history.compactMap(\.displayMinimumTemperatureCelsius)
-        let maxs = history.compactMap(\.displayMaximumTemperatureCelsius)
-        guard let overallMin = mins.min(), let overallMax = maxs.max(), overallMax > overallMin else { return nil }
-        return overallMax - overallMin
-    }
-
-    /// Distinct hot episodes: a rise above the threshold counts again only after
-    /// the temperature has settled three degrees below it.
-    static func hotEpisodeCount(history: [TelemetrySample], threshold: Double = hotThresholdCelsius) -> Int {
-        var count = 0
-        var isHot = false
-        for sample in history.sorted(by: { $0.timestamp < $1.timestamp }) {
-            guard let temperature = sample.displayMaximumTemperatureCelsius else { continue }
-            if temperature >= threshold, !isHot {
-                count += 1
-                isHot = true
-            } else if temperature < threshold - 3 {
-                isHot = false
-            }
-        }
-        return count
-    }
-
     /// Share of the recorded time spent below `ThermalPalette.violetMinimum`.
     static func coolShare(history: [TelemetrySample]) -> Double? {
         let shares = bandDistribution(history: history)
@@ -351,7 +175,9 @@ enum InsightsEngine {
     /// measurement supports it: a Mac that got hot without its fans reaching
     /// full speed is normal and is not a fault to report.
     static func recapAdvice(history: [TelemetrySample], hardwareMaximumRPM: Double?, now: Date) -> RecapAdvice? {
-        if let hardwareMaximumRPM,
+        // Between two buckets of five minutes every answer looks slow.
+        let steps = zip(history, history.dropFirst()).map { $1.timestamp.timeIntervalSince($0.timestamp) }.sorted()
+        if let hardwareMaximumRPM, let step = steps.isEmpty ? nil : steps[steps.count / 2], step <= 60,
            let delay = fanResponseSeconds(history: history, hardwareMaximumRPM: hardwareMaximumRPM),
            delay > 180 {
             return .slowFans(delay)

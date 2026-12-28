@@ -2,6 +2,8 @@ import Foundation
 
 enum MacFanHelperConstants {
     static let machServiceName = "local.macfan.helper"
+    /// What the app asks of the process that answers under that name.
+    static let helperRequirement = "identifier \"local.macfan.helper\""
     static let configurationPath = "/Library/Application Support/MacFan/helper-config.plist"
     static let appBundleIdentifier = "local.macfan"
     static let protocolVersion = 1

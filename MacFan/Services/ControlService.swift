@@ -589,7 +589,7 @@ actor LocalHelperControlBackend: FanControlBackend {
                 )
             }
         }
-        newConnection.setCodeSigningRequirement("identifier \"local.macfan.helper\"")
+        newConnection.setCodeSigningRequirement(MacFanHelperConstants.helperRequirement)
         newConnection.resume()
         let owned = HelperConnection(newConnection)
         connection = owned
