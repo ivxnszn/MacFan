@@ -157,8 +157,7 @@ final class MacFanUITests: XCTestCase {
             app.buttons["mode-smartBoost"].click()
             let quiet = app.buttons["smart-preset-90"]
             XCTAssertTrue(quiet.waitForExistence(timeout: 3))
-            quiet.click()
-            XCTAssertTrue(quiet.isSelected)
+            press(quiet, in: app)
             capture(app.windows.firstMatch, "smart-panel-\(style)")
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(quiet.waitForNonExistence(timeout: 3))
@@ -166,13 +165,22 @@ final class MacFanUITests: XCTestCase {
             if app.buttons["Unlock Manual"].waitForExistence(timeout: 2) { app.buttons["Unlock Manual"].click() }
             let curve = app.buttons["manual-curve"]
             XCTAssertTrue(curve.waitForExistence(timeout: 3))
-            curve.click()
-            XCTAssertTrue(curve.isSelected)
+            press(curve, in: app)
             let points = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Curve point"))
             XCTAssertGreaterThanOrEqual(points.count, 4, "\(style): the curve has nothing to drag")
             capture(app.windows.firstMatch, "manual-panel-\(style)")
             app.terminate()
         }
+    }
+
+    /// Clicks the place where a choice is drawn. That it is chosen afterwards is
+    /// the proof that nothing covers it, whatever accessibility says of a panel
+    /// that lies over a page that scrolls.
+    private func press(_ choice: XCUIElement, in app: XCUIApplication, line: UInt = #line) {
+        let isReported = choice.isHittable
+        choice.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        let isChosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: choice)
+        XCTAssertEqual(XCTWaiter.wait(for: [isChosen], timeout: 3), .completed, "A click does not reach \(choice) (hittable: \(isReported))\n\(app.debugDescription)", line: line)
     }
 
     /// Scrolls down until the element can be clicked, as a person would.
